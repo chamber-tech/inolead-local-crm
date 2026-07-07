@@ -26,7 +26,10 @@ Read before changes:
 - Created the initial source commit: `ab89418` (`Initial InoLead source commit`).
 - Confirmed GitHub CLI (`gh`) was not initially installed in this environment.
 - Installed GitHub CLI (`gh`) through Homebrew.
-- Started `gh auth login`; GitHub device authorization was not completed during this session.
+- Completed `gh auth login` as `chamber-tech`.
+- Created the private GitHub repository:
+  - `https://github.com/chamber-tech/inolead-local-crm`
+- Pushed local `main` to `origin/main`.
 - Hardened ignore rules for root runtime directories:
   - `data/`
   - `uploads/`
@@ -52,12 +55,9 @@ Read before changes:
 
 ## Risks
 
-- GitHub CLI is now installed, but it still needs an authenticated GitHub account before repository creation and push can proceed.
 - The repository should be created as private unless the owner explicitly chooses public visibility.
 
 ## Deferred Work
 
-- Complete `gh auth login`.
-- Create the private GitHub remote repository.
-- Add the remote URL.
-- Push the committed local repository to GitHub.
+- Optional: configure a public-facing repository description in GitHub.
+- Optional: set explicit Git author name/email if the auto-detected local author should be changed.
