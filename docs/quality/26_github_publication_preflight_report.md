@@ -22,7 +22,11 @@ Read before changes:
 ## GitHub Publication Work
 
 - Confirmed the project directory was not yet a Git repository.
-- Confirmed GitHub CLI (`gh`) is not installed in this environment.
+- Initialized a local Git repository.
+- Created the initial source commit: `ab89418` (`Initial InoLead source commit`).
+- Confirmed GitHub CLI (`gh`) was not initially installed in this environment.
+- Installed GitHub CLI (`gh`) through Homebrew.
+- Started `gh auth login`; GitHub device authorization was not completed during this session.
 - Hardened ignore rules for root runtime directories:
   - `data/`
   - `uploads/`
@@ -48,11 +52,12 @@ Read before changes:
 
 ## Risks
 
-- Remote GitHub repository creation still requires an authenticated GitHub path. The GitHub CLI is not currently installed.
+- GitHub CLI is now installed, but it still needs an authenticated GitHub account before repository creation and push can proceed.
 - The repository should be created as private unless the owner explicitly chooses public visibility.
 
 ## Deferred Work
 
-- Create the GitHub remote repository.
+- Complete `gh auth login`.
+- Create the private GitHub remote repository.
 - Add the remote URL.
 - Push the committed local repository to GitHub.
