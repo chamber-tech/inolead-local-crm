@@ -1,0 +1,280 @@
+import { db } from "../db";
+import { brandAssetsRepo } from "../db/repositories/brandAssets.repo";
+import { communicationEventsRepo } from "../db/repositories/communicationEvents.repo";
+import { contentQualityChecksRepo } from "../db/repositories/contentQualityChecks.repo";
+import { salesArtifactsRepo } from "../db/repositories/salesArtifacts.repo";
+import { checkContentQuality } from "./contentQuality.service";
+
+const proposalTypes = new Set(["executive_proposal", "short_business_proposal", "technical_scope_draft",
+  "meeting_follow_up_proposal", "custom_crm_workflow_proposal", "google_docs_proposal"]);
+const deckTypes = new Set(["executive_presentation_deck", "meeting_follow_up_deck", "google_slides_presentation"]);
+
+export function listProposalStudio() {
+  const artifacts = salesArtifactsRepo.list().map(withDerivedState);
+  const candidates = artifactCandidates();
+  const items = [...candidates, ...artifacts];
+  const order = ["proposal_opportunity", "presentation_needed", "scope_needed", "draft_needed",
+    "draft_ready", "brand_assets_missing", "export_ready", "exported_shared", "follow_up_needed", "archived"];
+  return { items, queues: order.map((key) => ({ key, count: items.filter((item: any) => item.queue === key).length, reason: queueReason(key) })),
+    brandAssets: brandAssetsRepo.list(), google: googleArtifactAvailability() };
+}
+
+export function getProposalStudioDetail(kind: string, id: number) {
+  if (kind === "candidate") {
+    const candidate = artifactCandidates().find((item: any) => Number(item.id) === Number(id));
+    if (!candidate) throw new Error("Artifact opportunity not found.");
+    return { item: candidate, context: contextFor(candidate.leadId, candidate.companyId, candidate.meetingId, candidate.sourceEventId),
+      versions: [], exports: [], quality: [] };
+  }
+  const artifact = requireArtifact(id);
+  return { item: withDerivedState(artifact), context: contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId),
+    versions: salesArtifactsRepo.listVersions(id), exports: salesArtifactsRepo.listExports(id),
+    quality: contentQualityChecksRepo.listForEntity("artifact", id) };
+}
+
+export function createBrandAsset(input: any) {
+  const asset = brandAssetsRepo.create(input);
+  if (input.scopeType === "artifact" && input.scopeId) recordArtifactEvent(input.scopeId, "brand_assets_added", "Brand assets added", "Review artifact readiness");
+  return asset;
+}
+export function updateBrandAsset(id: number, input: any) { return brandAssetsRepo.update(id, input); }
+
+export function createArtifact(input: any) {
+  const artifact = salesArtifactsRepo.create({ ...input, status: "requested" }) as any;
+  recordArtifactEvent(artifact.id, requestEventType(artifact), `${labelArtifactType(artifact.artifactType)} requested`, "Generate an outline or draft");
+  return getProposalStudioDetail("artifact", artifact.id);
+}
+
+export function updateArtifact(id: number, input: any) {
+  const artifact = requireArtifact(id);
+  if (input.markdownContent !== undefined || input.content !== undefined || input.outline !== undefined) {
+    salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, input.changeNote || "Manual edit before update");
+  }
+  const updated = salesArtifactsRepo.update(id, input) as any;
+  recordArtifactEvent(id, "artifact_updated", "Artifact updated", nextAction(updated), { status: updated.status });
+  return getProposalStudioDetail("artifact", id);
+}
+
+export function generateOutline(id: number, input: { userNotes?: string }) {
+  const artifact = requireArtifact(id);
+  if (artifact.markdownContent || artifact.outline?.length) salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, "Preserved before outline generation");
+  const context = contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId);
+  const outline = buildOutline(artifact, context, input.userNotes || "");
+  const updated = salesArtifactsRepo.update(id, { outline, status: "outline_ready", metadata: { ...artifact.metadata, outlineReviewed: false } }) as any;
+  recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_outline_created" : "artifact_updated",
+    "Artifact outline created", deckTypes.has(updated.artifactType) ? "Review outline before slide content" : "Generate draft content");
+  checkArtifactQuality(updated, "sales_artifact", outline.map((item: any) => `${item.title}: ${item.goal}`).join("\n"));
+  return getProposalStudioDetail("artifact", id);
+}
+
+export function generateDraft(id: number, input: { outlineConfirmed?: boolean; userNotes?: string }) {
+  const artifact = requireArtifact(id);
+  if (deckTypes.has(artifact.artifactType) && artifact.outline?.length && !input.outlineConfirmed && artifact.metadata?.outlineReviewed !== true) {
+    throw new Error("Review the deck outline or explicitly confirm it before generating slide content.");
+  }
+  if (artifact.markdownContent) salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, "Preserved before draft generation");
+  const context = contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId);
+  const content = deckTypes.has(artifact.artifactType)
+    ? buildDeckContent(artifact, context, input.userNotes || "")
+    : buildProposalContent(artifact, context, input.userNotes || "");
+  const markdown = renderMarkdown(artifact, content);
+  const updated = salesArtifactsRepo.update(id, { content, markdownContent: markdown, status: "draft_ready",
+    metadata: { ...artifact.metadata, outlineReviewed: Boolean(input.outlineConfirmed || artifact.metadata?.outlineReviewed) } }) as any;
+  recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_draft_created" : "proposal_draft_created",
+    `${labelArtifactType(updated.artifactType)} draft created`, "Review and approve for export");
+  checkArtifactQuality(updated, deckTypes.has(updated.artifactType) ? "presentation_deck" : proposalTypes.has(updated.artifactType) ? "proposal" : "sales_artifact", markdown);
+  return getProposalStudioDetail("artifact", id);
+}
+
+export function regenerateSection(id: number, input: { sectionKey: string; instruction?: string; mode: string }) {
+  const artifact = requireArtifact(id);
+  if (!artifact.markdownContent) throw new Error("Generate a draft before regenerating sections.");
+  salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, "Preserved before section regeneration");
+  const content = { ...artifact.content } as any;
+  const key = input.sectionKey;
+  content[key] = `${String(content[key] || key)}\n\nRevision note: ${input.instruction || "Refined for clarity and stronger source alignment."}`;
+  const updated = salesArtifactsRepo.update(id, { content, markdownContent: renderMarkdown(artifact, content), status: "draft_ready" }) as any;
+  recordArtifactEvent(id, "artifact_updated", `Section updated: ${key}`, "Review updated artifact");
+  checkArtifactQuality(updated, deckTypes.has(updated.artifactType) ? "presentation_deck" : "proposal", updated.markdownContent);
+  return getProposalStudioDetail("artifact", id);
+}
+
+export function reviewArtifact(id: number, input: { qualityOverride?: boolean; reviewNote?: string }) {
+  const artifact = requireArtifact(id);
+  if (!artifact.markdownContent) throw new Error("Generate or write artifact content before review.");
+  const quality = latestOrCheck(artifact);
+  if (quality.status === "blocked") throw new Error("Quality check blocked this artifact. Revise it before approving for export.");
+  if (quality.status === "warning" && !input.qualityOverride) throw new Error("Quality warnings require explicit approval before export readiness.");
+  salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, input.reviewNote || "Reviewed artifact");
+  const updated = salesArtifactsRepo.update(id, { status: "export_ready", metadata: { ...artifact.metadata,
+    reviewedAt: new Date().toISOString(), qualityOverride: input.qualityOverride || false, reviewNote: input.reviewNote || "" } }) as any;
+  recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_reviewed" : "proposal_reviewed",
+    "Artifact reviewed and approved for export", "Export explicitly when ready", { qualityStatus: quality.status });
+  return getProposalStudioDetail("artifact", id);
+}
+
+export function exportMarkdown(id: number, input: { qualityOverride?: boolean }) {
+  const artifact = requireArtifact(id);
+  if (!artifact.markdownContent) throw new Error("No reviewed content is available to export.");
+  const quality = latestOrCheck(artifact);
+  if (quality.status === "blocked") throw new Error("Blocked content cannot be exported.");
+  if (quality.status === "warning" && !input.qualityOverride && artifact.status !== "export_ready") throw new Error("Approve quality warnings before export.");
+  const filename = safeFilename(`${artifact.title || "inolead-artifact"}.md`);
+  const exportRow = salesArtifactsRepo.createExport(id, "markdown", { filename, safeDisplayName: filename }) as any;
+  const updated = salesArtifactsRepo.update(id, { status: "exported", exportFormat: "markdown", metadata: { ...artifact.metadata, lastExportId: exportRow.id } }) as any;
+  recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_exported" : "proposal_exported",
+    "Markdown export created", "Send manually and mark sent/shared when done", { exportId: exportRow.id, exportType: "markdown", filename });
+  return { detail: getProposalStudioDetail("artifact", id), export: exportRow, markdown: artifact.markdownContent, filename };
+}
+
+export function attachExternalLink(id: number, input: { url: string; label?: string }) {
+  const artifact = requireArtifact(id);
+  const exportRow = salesArtifactsRepo.createExport(id, "external_link", { label: input.label || "External artifact link" }, input.url) as any;
+  salesArtifactsRepo.update(id, { status: "exported", externalUrl: input.url, metadata: { ...artifact.metadata, lastExportId: exportRow.id } });
+  recordArtifactEvent(id, "artifact_exported", "External artifact link attached", "Send manually and mark sent/shared when done", { exportId: exportRow.id });
+  return { detail: getProposalStudioDetail("artifact", id), export: exportRow };
+}
+
+export function createGoogleDoc() { throw new Error("Google Docs creation is not configured in this local source yet. Export Markdown or attach an external link."); }
+export function createGoogleSlides() { throw new Error("Google Slides creation is not configured in this local source yet. Export Markdown or attach an external link."); }
+export function exportPdf() { throw new Error("PDF export tooling is not enabled in this phase. Use Markdown export for now."); }
+
+export function markArtifactSent(id: number, input: { channel: string; sentAt?: string; note?: string }) {
+  const artifact = requireArtifact(id);
+  if (!["exported", "export_ready", "sent"].includes(artifact.status)) throw new Error("Export or approve the artifact before marking it sent/shared.");
+  const updated = salesArtifactsRepo.update(id, { status: "sent", metadata: { ...artifact.metadata, sentChannel: input.channel, sentAt: input.sentAt || new Date().toISOString(), sentNote: input.note || "" } }) as any;
+  recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_sent" : "proposal_sent",
+    "Artifact marked sent/shared manually", "Schedule follow-up or wait for response", { channel: input.channel, sentAt: input.sentAt || "" });
+  return getProposalStudioDetail("artifact", id);
+}
+
+export function archiveArtifact(id: number, note = "") {
+  const artifact = requireArtifact(id);
+  salesArtifactsRepo.update(id, { status: "archived", metadata: { ...artifact.metadata, archivedNote: note } });
+  recordArtifactEvent(id, "artifact_archived", "Artifact archived", "Review archived artifact if needed");
+  return getProposalStudioDetail("artifact", id);
+}
+
+function artifactCandidates() {
+  const rows = db.prepare(`SELECT ce.*, l.name AS lead_name, l.job_title, l.priority_level, l.priority_score,
+    COALESCE(c.name, l.company) AS company_name FROM communication_events ce
+    LEFT JOIN leads l ON l.id=ce.lead_id LEFT JOIN companies c ON c.id=ce.company_id
+    WHERE ce.type IN ('proposal_requested','presentation_requested','proposal_opportunity','presentation_needed','scope_required','executive_deck_needed','follow_up_proposal_requested')
+      AND NOT EXISTS (SELECT 1 FROM sales_artifacts a WHERE a.source_event_id=ce.id)
+    ORDER BY ce.created_at DESC, ce.id DESC`).all() as any[];
+  const eventCandidates = rows.map((row) => ({ kind: "candidate", id: Number(row.id), key: `candidate-${row.id}`,
+    leadId: row.lead_id, companyId: row.company_id, meetingId: Number(row.metadata_json ? parseJson(row.metadata_json, {}).meetingId || 0 : 0) || null,
+    sourceEventId: row.id, artifactType: suggestedType(row.type), title: row.summary || labelEvent(row.type),
+    status: "requested", queue: queueForCandidate(row.type), leadName: row.lead_name || "", leadRole: row.job_title || "",
+    companyName: row.company_name || "", priorityLevel: row.priority_level || "", priorityScore: row.priority_score || 0,
+    objective: row.body || row.summary || labelEvent(row.type), recommendedAngle: row.next_action || row.summary || "",
+    nextAction: "Create artifact request", sourceLabel: labelEvent(row.type), brandMissing: true }));
+  const summaryRows = db.prepare(`SELECT s.*, m.source_communication_event_id, m.id AS meeting_id,
+    l.id AS lead_id, l.name AS lead_name, l.job_title, l.priority_level, l.priority_score,
+    COALESCE(c.id, m.company_id) AS company_id, COALESCE(c.name, l.company) AS company_name
+    FROM meeting_summaries s JOIN meetings m ON m.id=s.meeting_id
+    LEFT JOIN leads l ON l.id=s.lead_id LEFT JOIN companies c ON c.id=s.company_id
+    WHERE (s.proposal_requested=1 OR s.presentation_requested=1)
+      AND NOT EXISTS (SELECT 1 FROM sales_artifacts a WHERE a.meeting_id=s.meeting_id)
+    ORDER BY s.created_at DESC, s.id DESC`).all() as any[];
+  return [...eventCandidates, ...summaryRows.map((row) => ({ kind: "candidate", id: -Number(row.id), key: `summary-${row.id}`,
+    leadId: row.lead_id, companyId: row.company_id, meetingId: row.meeting_id, sourceEventId: row.source_communication_event_id || null,
+    artifactType: row.presentation_requested ? "executive_presentation_deck" : "meeting_follow_up_proposal",
+    title: row.presentation_requested ? "Presentation requested after meeting" : "Proposal requested after meeting",
+    status: "requested", queue: row.presentation_requested ? "presentation_needed" : "proposal_opportunity",
+    leadName: row.lead_name || "", leadRole: row.job_title || "", companyName: row.company_name || "",
+    priorityLevel: row.priority_level || "", priorityScore: row.priority_score || 0,
+    objective: row.next_recommended_action || row.summary || "Prepare a reviewed artifact from the meeting summary.",
+    recommendedAngle: row.result || row.summary || "", nextAction: "Create artifact request",
+    sourceLabel: "Meeting Summary", brandMissing: true }))];
+}
+
+function withDerivedState(artifact: any) {
+  return { ...artifact, kind: "artifact", key: `artifact-${artifact.id}`, queue: queueForArtifact(artifact),
+    brandMissing: !artifact.brandAssetId, nextAction: nextAction(artifact), sourceLabel: artifact.meetingId ? "Meeting" : artifact.sourceEventId ? "Timeline event" : "Manual request" };
+}
+function queueForCandidate(type: string) { if (type.includes("presentation") || type === "executive_deck_needed") return "presentation_needed"; if (type === "scope_required") return "scope_needed"; return "proposal_opportunity"; }
+function queueForArtifact(artifact: any) {
+  if (artifact.status === "archived") return "archived";
+  if (artifact.status === "sent") return "follow_up_needed";
+  if (artifact.status === "exported") return "exported_shared";
+  if (artifact.status === "export_ready" || artifact.status === "reviewed") return "export_ready";
+  if (!artifact.brandAssetId && (artifact.status === "draft_ready" || artifact.status === "outline_ready")) return "brand_assets_missing";
+  if (artifact.status === "draft_ready" || artifact.status === "outline_ready") return "draft_ready";
+  return "draft_needed";
+}
+function queueReason(key: string) { return ({ proposal_opportunity: "Proposal handoffs and requested proposals", presentation_needed: "Presentation or deck handoffs", scope_needed: "Technical scope or executive deck requests", draft_needed: "Requests that need outline or draft generation", draft_ready: "Drafts ready for human review", brand_assets_missing: "Visual export needs brand choices", export_ready: "Reviewed artifacts ready to export", exported_shared: "Exports created or links attached", follow_up_needed: "Sent/shared artifacts that need follow-up", archived: "Closed artifact records" } as Record<string, string>)[key] || "Review artifacts"; }
+function nextAction(artifact: any) { if (artifact.status === "requested") return "Generate outline"; if (artifact.status === "outline_ready") return deckTypes.has(artifact.artifactType) ? "Review outline and generate slides" : "Generate proposal draft"; if (artifact.status === "draft_ready") return "Review artifact"; if (!artifact.brandAssetId) return "Attach brand assets"; if (artifact.status === "export_ready" || artifact.status === "reviewed") return "Export Markdown"; if (artifact.status === "exported") return "Mark sent/shared"; if (artifact.status === "sent") return "Plan follow-up"; return "Review artifact"; }
+
+function contextFor(leadId?: number, companyId?: number, meetingId?: number, sourceEventId?: number) {
+  const lead = leadId ? db.prepare("SELECT * FROM leads WHERE id=?").get(leadId) : null;
+  const company = companyId ? db.prepare(`SELECT c.*, b.snapshot AS b3_snapshot, b.card AS b3_card FROM companies c LEFT JOIN b3_profiles b ON b.company_id=c.id WHERE c.id=?`).get(companyId) : null;
+  const meeting = meetingId ? db.prepare("SELECT * FROM meetings WHERE id=?").get(meetingId) : null;
+  const sourceEvent = sourceEventId ? communicationEventsRepo.get(sourceEventId) : null;
+  const latestSummary = meetingId ? db.prepare("SELECT * FROM meeting_summaries WHERE meeting_id=? ORDER BY created_at DESC LIMIT 1").get(meetingId) : null;
+  const companyInofit = companyId ? db.prepare("SELECT * FROM inofit_offers WHERE scope_type='company' AND company_id=? ORDER BY id DESC LIMIT 1").get(companyId) : null;
+  const leadInofit = leadId ? db.prepare("SELECT * FROM inofit_offers WHERE scope_type='lead_entry' AND lead_id=? ORDER BY id DESC LIMIT 1").get(leadId) : null;
+  const timeline = leadId ? communicationEventsRepo.listForLead(leadId).slice(0, 12) : [];
+  const evidence = db.prepare("SELECT source_type, source_label, confidence FROM source_evidence WHERE lead_id=? OR company_id=? ORDER BY created_at DESC LIMIT 8").all(leadId || -1, companyId || -1);
+  return { lead, company, meeting, sourceEvent, latestSummary, companyInofit, leadInofit, timeline, evidence };
+}
+
+function buildOutline(artifact: any, context: any, userNotes: string) {
+  const base = deckTypes.has(artifact.artifactType)
+    ? ["Cover", "Why This Conversation Matters", "Client / Company Context", "Business Challenge", "Opportunity", "Proposed Solution", "InoFamily Model", "Implementation Roadmap", "Expected Outcomes", "Next Steps"]
+    : ["Client/company context", "Current situation", "Business challenge", "Recommended solution", "InoFamily approach", "Proposed modules/features", "Implementation plan", "Assumptions", "Expected outcomes", "Next steps", "Commercial proposal placeholder"];
+  return base.map((title, index) => ({ id: `section_${index + 1}`, title, goal: sectionGoal(title, artifact, context, userNotes) }));
+}
+function buildProposalContent(artifact: any, context: any, userNotes: string) {
+  const company = context.company?.name || artifact.companyName || "the company";
+  const lead = context.lead?.name || artifact.leadName || "the lead";
+  return {
+    title: artifact.title,
+    client_context: `${company} is the account context for ${lead}. ${compact(context.company?.b3_snapshot || context.latestSummary?.summary || artifact.recommendedAngle || "Available public and CRM context should be reviewed before final use.", 500)}`,
+    current_situation: compact(context.latestSummary?.summary || context.sourceEvent?.summary || artifact.objective, 650),
+    business_challenge: compact(artifact.recommendedAngle || context.companyInofit?.offer || "The likely challenge should be validated with the client before making commitments.", 650),
+    recommended_solution: `A focused InoFamily engagement around ${artifact.objective}. The solution should remain modular, API-first, and aligned to confirmed operational needs.`,
+    inofamily_approach: "InoFamily builds custom-owned workflow systems, CRM layers, dashboards, portals, and integrations with reviewable scope and source-code ownership.",
+    modules: ["Discovery and scope confirmation", "Workflow and data model mapping", "Dashboard / CRM / portal module", "API-first integration layer", "Review, handover, and improvement cycle"],
+    implementation_plan: ["Confirm scope and decision stakeholders", "Prepare technical and business blueprint", "Build first operational module", "Review with users", "Iterate and hand over"],
+    assumptions: ["Commercial proposal to be completed by InoFamily.", "No pricing, dates, metrics, or case studies are asserted unless supplied by the user.", userNotes || "User notes not supplied."],
+    expected_outcomes: ["Clearer operational visibility", "More structured follow-up and decision workflow", "Better account-specific software fit"],
+    next_steps: "Review this draft, confirm scope and missing facts, then export only after approval."
+  };
+}
+function buildDeckContent(artifact: any, context: any, userNotes: string) {
+  const outline = artifact.outline?.length ? artifact.outline : buildOutline(artifact, context, userNotes);
+  return { title: artifact.title, slides: outline.map((item: any, index: number) => ({
+    slide: index + 1, title: item.title, headline: item.goal,
+    bullets: [compact(artifact.objective, 140), compact(artifact.recommendedAngle || context.companyInofit?.offer || "Validate the exact opportunity with the client.", 140), "Keep claims evidence-based and review before export."],
+    speaker_note: "Use this as a concise discussion aid, not a dense proposal page."
+  })) };
+}
+function renderMarkdown(artifact: any, content: any) {
+  if (Array.isArray(content.slides)) return [`# ${content.title || artifact.title}`, "", ...content.slides.flatMap((slide: any) => [`## Slide ${slide.slide}: ${slide.title}`, slide.headline || "", ...(slide.bullets || []).map((item: string) => `- ${item}`), slide.speaker_note ? `Note: ${slide.speaker_note}` : "", ""])].join("\n");
+  return [`# ${content.title || artifact.title}`, "", ...Object.entries(content).filter(([key]) => key !== "title").flatMap(([key, value]) => [`## ${key.replace(/_/g, " ")}`, Array.isArray(value) ? value.map((item) => `- ${item}`).join("\n") : String(value || ""), ""])].join("\n");
+}
+
+function checkArtifactQuality(artifact: any, contentType: "proposal" | "presentation_deck" | "sales_artifact", content: string) {
+  return checkContentQuality({ contentType, entityType: "artifact", entityId: artifact.id, relatedContentId: artifact.id,
+    content, sourceFacts: { leadName: artifact.leadName, companyName: artifact.companyName, role: artifact.leadRole,
+      pricingSupplied: false, hasSourceEvidence: true, confidence: "medium" } });
+}
+function latestOrCheck(artifact: any) { return contentQualityChecksRepo.latestForEntity("artifact", artifact.id) || checkArtifactQuality(artifact, deckTypes.has(artifact.artifactType) ? "presentation_deck" : proposalTypes.has(artifact.artifactType) ? "proposal" : "sales_artifact", artifact.markdownContent); }
+function recordArtifactEvent(artifactId: number, type: string, summary: string, nextAction: string, metadata: Record<string, unknown> = {}) {
+  const artifact = requireArtifact(artifactId);
+  if (!artifact.leadId) return null;
+  return communicationEventsRepo.create({ leadId: artifact.leadId, companyId: artifact.companyId, type, channel: "internal",
+    direction: "internal", status: "recorded", summary, body: "", source: "proposal_studio",
+    metadata: { artifactId, artifactType: artifact.artifactType, meetingId: artifact.meetingId || null, ...metadata }, nextAction });
+}
+function requireArtifact(id: number) { const artifact = salesArtifactsRepo.get(id) as any; if (!artifact) throw new Error("Sales artifact not found."); return artifact; }
+function requestEventType(artifact: any) { if (deckTypes.has(artifact.artifactType)) return "presentation_requested"; if (artifact.artifactType === "technical_scope_draft") return "scope_required"; return "proposal_requested"; }
+function labelEvent(type: string) { return type.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()); }
+function labelArtifactType(type: string) { return labelEvent(type); }
+function suggestedType(type: string) { if (type.includes("presentation") || type === "executive_deck_needed") return "executive_presentation_deck"; if (type === "scope_required") return "technical_scope_draft"; return "executive_proposal"; }
+function sectionGoal(title: string, artifact: any, context: any, userNotes: string) { return compact(`${title} for ${context.company?.name || artifact.companyName || "the account"}: ${artifact.objective}. ${userNotes}`, 260); }
+function compact(value: unknown, max = 220) { const text = String(value || "").replace(/\s+/g, " ").trim(); return text.length > max ? `${text.slice(0, max - 3)}...` : text; }
+function safeFilename(value: string) { return String(value || "inolead-artifact.md").replace(/[^\w.-]+/g, "-").replace(/-+/g, "-").slice(0, 120) || "inolead-artifact.md"; }
+function parseJson(value: string, fallback: any = {}) { try { return JSON.parse(value || ""); } catch { return fallback; } }
+function googleArtifactAvailability() { return { docsAvailable: false, slidesAvailable: false, reason: "Google Drive/Docs/Slides artifact creation is not configured in the current local source." }; }

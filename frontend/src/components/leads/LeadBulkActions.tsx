@@ -1,0 +1,3 @@
+import { Archive, FileDown, ScanSearch, X } from "lucide-react";
+
+export function LeadBulkActions({count,onClear,onArchive,onAudit,onExport,busy}:{count:number;onClear:()=>void;onArchive:()=>void;onAudit:()=>void;onExport:()=>void;busy:boolean}){if(!count)return null;return <div className="leadBulkActions"><b>{count} selected</b><button onClick={onAudit} disabled={busy}><ScanSearch size={15}/>Run audit</button><button onClick={onExport}><FileDown size={15}/>Export</button><button onClick={onArchive} disabled={busy}><Archive size={15}/>Archive selected</button><button className="iconButton" onClick={onClear} aria-label="Clear selection"><X size={16}/></button></div>}

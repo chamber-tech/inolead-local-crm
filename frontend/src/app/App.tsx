@@ -1,0 +1,105 @@
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Building2, CalendarDays, FileText, Gauge, MessageSquareText, Settings, Users } from "lucide-react";
+import type { Lang } from "../types/lead";
+import type { CommandAction } from "../types/command";
+import { AppShell } from "../components/layout";
+import {
+  AddLead,
+  copy,
+  EmailsPage,
+  LeadList,
+  SyncLogs
+} from "../pages/legacy-pages";
+
+const DashboardPage = lazy(() => import("../pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
+const LeadProfilePage = lazy(() => import("../pages/LeadProfilePage").then(m => ({ default: m.LeadProfilePage })));
+const CompaniesPage = lazy(() => import("../pages/CompaniesPage").then(m => ({ default: m.CompaniesPage })));
+const CompanyProfilePage = lazy(() => import("../pages/CompanyProfilePage").then(m => ({ default: m.CompanyProfilePage })));
+const AllLeadsPage = lazy(() => import("../pages/AllLeadsPage").then(m => ({ default: m.AllLeadsPage })));
+const LeadAutomationPage = lazy(() => import("../pages/LeadAutomationPage").then(m => ({ default: m.LeadAutomationPage })));
+const ConversationWorkspacePage = lazy(() => import("../pages/ConversationWorkspacePage").then(m => ({ default: m.ConversationWorkspacePage })));
+const MeetingsWorkspacePage = lazy(() => import("../pages/MeetingsWorkspacePage").then(m => ({ default: m.MeetingsWorkspacePage })));
+const ProposalStudioPage = lazy(() => import("../pages/ProposalStudioPage").then(m => ({ default: m.ProposalStudioPage })));
+const SettingsHealthPage = lazy(() => import("../pages/SettingsHealthPage").then(m => ({ default: m.SettingsHealthPage })));
+const AuditReprocessingPage = lazy(() => import("../pages/AuditReprocessingPage").then(m => ({ default: m.AuditReprocessingPage })));
+
+export default function App() {
+  const [page, setPage] = useState(() => localStorage.getItem("inolead-page") || "dashboard");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null);
+  const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
+  const t = copy[lang];
+
+  useEffect(() => {
+    localStorage.setItem("inolead-lang", lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+  }, [lang]);
+
+  useEffect(() => localStorage.setItem("inolead-page", page === "profile" ? "leads" : page === "companyProfile" ? "companies" : page), [page]);
+
+  const nav = [
+    ["dashboard", t.nav.dashboard, Gauge],
+    ["leads", t.nav.leads, Users],
+    ["companies", lang === "fa" ? "شرکت‌ها" : "Companies", Building2],
+    ["conversations", lang === "fa" ? "گفت‌وگوها" : "Conversations", MessageSquareText],
+    ["meetings", t.nav.meetings, CalendarDays],
+    ["proposals", lang === "fa" ? "پروپوزال‌ها" : "Proposals", FileText],
+    ["settings", t.nav.settings, Settings]
+  ] as const;
+  const openLead = (id: number) => { setSelectedId(id); setPage("profile"); };
+  const openCompany = (id: number, discovery = false) => { setSelectedCompanyId(id); setOpenCompanyDiscovery(discovery); setPage("companyProfile"); };
+  const handleCommandAction = (action: CommandAction) => {
+    if (action.type === "copy_summary" && action.summary) {
+      navigator.clipboard?.writeText(action.summary);
+      return;
+    }
+    if (action.entityType === "lead" && action.entityId) return openLead(action.entityId);
+    if (action.entityType === "company" && action.entityId) return openCompany(action.entityId);
+    if (action.page === "profile" && action.entityId) return openLead(action.entityId);
+    if (action.page === "companyProfile" && action.entityId) return openCompany(action.entityId);
+    if (action.page) setPage(action.page);
+  };
+  const hiddenPageTitles: Record<string, string> = {
+    automation: t.nav.automation,
+    archived: t.nav.archived,
+    emails: t.nav.emails,
+    audit: lang === "fa" ? "ممیزی" : "Audit",
+    logs: t.nav.logs
+  };
+  const pageTitle = page === "profile" ? (lang === "fa" ? "پروفایل لید" : "Lead Profile")
+    : page === "companyProfile" ? (lang === "fa" ? "پروفایل شرکت" : "Company Profile")
+      : nav.find(([key]) => key === page)?.[1] || hiddenPageTitles[page] || t.nav.leads;
+
+  return <AppShell
+    page={page}
+    nav={nav.map(([key, label, icon]) => ({ key, label, icon }))}
+    title={pageTitle}
+    workspace={t.workspace}
+    searchPlaceholder={t.search}
+    languageLabel={t.language}
+    automationLabel={t.nav.automation}
+    onNavigate={setPage}
+    onToggleLanguage={() => setLang(lang === "fa" ? "en" : "fa")}
+    onCommandAction={handleCommandAction}
+  >
+        <Suspense fallback={<div className="page-fallback" />}>
+        {page === "dashboard" && <DashboardPage t={t} lang={lang} onOpen={openLead} onNavigate={setPage} />}
+        {page === "add" && <AddLead t={t} onOpen={openLead} />}
+        {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} />}
+        {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} />}
+        {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
+        {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
+        {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} />}
+        {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} />}
+        {page === "proposals" && <ProposalStudioPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} />}
+        {page === "emails" && <EmailsPage t={t} lang={lang} />}
+        {page === "settings" && <SettingsHealthPage onNavigate={setPage} />}
+        {page === "audit" && <AuditReprocessingPage onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} />}
+        {page === "logs" && <SyncLogs t={t} />}
+        {page === "profile" && selectedId && <LeadProfilePage id={selectedId} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} />}
+        {page === "companyProfile" && selectedCompanyId && <CompanyProfilePage id={selectedCompanyId} onOpenLead={openLead} onNavigate={setPage} initialDiscovery={openCompanyDiscovery} />}
+        </Suspense>
+  </AppShell>;
+}

@@ -1,0 +1,99 @@
+export type DashboardBriefPayload = {
+  why_this_matters?: string;
+  why_this_lead_matters?: string;
+  best_angle?: string;
+  say_this?: string;
+  avoid_this?: string;
+  next_action?: string;
+  recommended_action?: string;
+  recommended_entry_strategy?: string;
+  next_company_action?: string;
+  asset_needed?: string;
+  risk?: string;
+  confidence?: string;
+  lead_name?: string;
+  company_name?: string;
+  meeting_goal?: string;
+  context?: string;
+  current_message_weakness?: string;
+  missing_context?: string;
+  suggested_improvement?: string;
+  recommended_angle?: string;
+  desired_outcome?: string;
+  key_questions?: string[];
+  deadline?: string | null;
+  [key: string]: unknown;
+};
+
+export type ImportanceLevel = "critical" | "high" | "medium" | "low" | "hidden";
+
+export const importanceClass: Record<ImportanceLevel, string> = {
+  critical: "is-critical-hero",
+  high: "is-high-widget",
+  medium: "is-medium-card",
+  low: "is-low-chip",
+  hidden: "is-hidden-detail"
+};
+
+export type DashboardBrief = {
+  id: string;
+  brief_type: string;
+  entity_type: "lead" | "company" | "opportunity" | "meeting" | "daily";
+  entity_id: number | null;
+  title: string;
+  summary: string;
+  payload: DashboardBriefPayload;
+  priority: "critical" | "high" | "medium" | "low";
+  severity: "none" | "info" | "warning" | "critical";
+  status: "active" | "dismissed" | "snoozed" | "expired";
+  expires_at: string | null;
+  generated_at: string;
+  source_hash: string;
+  model: "deterministic" | "gemini" | "vertex";
+  prompt_version: string;
+};
+
+export type CriticalAction = {
+  type?: string;
+  lead_id?: number;
+  leadId?: number;
+  company_id?: number;
+  companyId?: number;
+  meeting_id?: number;
+  title?: string;
+  name?: string;
+  company?: string;
+  priorityLevel?: string;
+  priorityScore?: number;
+  priority?: string;
+  next_action?: string;
+  dueDate?: string;
+  lastMessageSent?: string;
+  lastAnswer?: string;
+  followupId?: number;
+  reason?: string;
+};
+
+export type ImportantEvent = {
+  id: number;
+  leadId?: number;
+  title?: string;
+  startsAt?: string;
+  name?: string;
+  prep_brief_id?: string | null;
+};
+
+export type QuietState = { show: boolean; title: string; next_focus: string };
+
+export type DashboardCommandCenter = {
+  critical_actions: CriticalAction[];
+  decision_briefs: DashboardBrief[];
+  upcoming_important_events: ImportantEvent[];
+  strategic_company_watch: DashboardBrief[];
+  message_improvement_queue: DashboardBrief[];
+  meeting_prep_queue: DashboardBrief[];
+  relationship_risks: DashboardBrief[];
+  quiet_state: QuietState;
+  daily_brief: DashboardBrief | null;
+  generation_mode?: string;
+};

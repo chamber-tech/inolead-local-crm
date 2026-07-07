@@ -1,0 +1,28 @@
+import { Clipboard, ShieldCheck, Sparkles } from "lucide-react";
+import type { ContentQualityResult } from "../../types/contentQuality";
+import { ContentQualityBadge } from "./ContentQualityBadge";
+
+export function ContentQualityPanel({ quality, compact=false, busy=false, localError, localNotice, onOpen, onCheck, onAiReview, onApproveWarning }: {
+  quality?:ContentQualityResult|null;compact?:boolean;busy?:boolean;localError?:string;localNotice?:string;onOpen?:()=>void;onCheck?:()=>void;onAiReview?:()=>void;onApproveWarning?:()=>void;
+}) {
+  const issueCount=(quality?.issues.length||0)+(quality?.blockedReasons.length||0);const warningCount=quality?.warnings.length||0;
+  const copySummary=async()=>{const lines=[`Quality: ${quality?.status||"not checked"}`,quality?.score!=null?`Score: ${quality.score}`:"",...((quality?.blockedReasons||[]).map(value=>`Blocked: ${value}`)),...((quality?.issues||[]).map(value=>`Issue: ${value}`)),...((quality?.warnings||[]).map(value=>`Warning: ${value}`)),...((quality?.suggestions||[]).map(value=>`Suggestion: ${value}`))].filter(Boolean);await navigator.clipboard.writeText(lines.join("\n"));};
+  if(compact)return <div className="contentQualityCompact"><ContentQualityBadge quality={quality} compact/><span>{quality?`${issueCount} issues · ${warningCount} warnings`:"Run a local quality check before approval."}</span><button onClick={onOpen}>Details</button></div>;
+  return <section className="contentQualityPanel">
+    <header><div><span className="uiEyebrow">Content Quality Gate</span><h3>Review status</h3></div><ContentQualityBadge quality={quality}/></header>
+    <dl><div><dt>Score</dt><dd>{quality?.score??"—"}</dd></div><div><dt>Issues</dt><dd>{issueCount}</dd></div><div><dt>Warnings</dt><dd>{warningCount}</dd></div><div><dt>Confidence</dt><dd>{quality?.confidence||"—"}</dd></div><div><dt>Checked by</dt><dd>{quality?.checkedBy||"—"}</dd></div><div><dt>Last checked</dt><dd>{formatDate(quality?.checkedAt)}</dd></div></dl>
+    {!quality&&!busy&&!localError&&<p className="qualityEmptyNote">No content has been checked yet. Run a quality check to see results.</p>}
+    {quality&&<div className="qualityFindings">{quality.blockedReasons.length>0&&<FindingList title="Blocked reasons" values={quality.blockedReasons} tone="blocked"/>}{quality.issues.length>0&&<FindingList title="Top issues" values={quality.issues}/>}{quality.warnings.length>0&&<FindingList title="Warnings" values={quality.warnings} tone="warning"/>}{quality.suggestions.length>0&&<FindingList title="Suggested fixes" values={quality.suggestions} tone="suggestion"/>}{quality.checkedBy!=="deterministic"&&<AiAssessment metadata={quality.metadata}/>}</div>}
+    <div className="qualityActions">
+      {onCheck&&<button onClick={onCheck} disabled={busy}><ShieldCheck size={15}/>{busy?"Checking\u2026":"Run Quality Check"}</button>}
+      {onAiReview&&<button onClick={onAiReview} disabled={busy}><Sparkles size={15}/>{busy?"Running AI\u2026":"Run AI Review"}</button>}
+      {quality&&<button onClick={()=>void copySummary()}><Clipboard size={15}/>Copy Quality Summary</button>}
+      {quality?.status==="warning"&&onApproveWarning&&<button className="primary" onClick={onApproveWarning} disabled={busy}>Approve with Warning</button>}
+    </div>
+    {localError&&<div className="qualityFeedback qualityFeedback-error" role="alert">{localError}</div>}
+    {localNotice&&<div className="qualityFeedback qualityFeedback-notice" role="status">{localNotice}</div>}
+  </section>;
+}
+function FindingList({title,values,tone="issue"}:{title:string;values:string[];tone?:string}){return <div className={`qualityFinding tone-${tone}`}><b>{title}</b><ul>{values.slice(0,5).map(value=><li key={value}>{value}</li>)}</ul></div>;}
+function AiAssessment({metadata}:{metadata?:Record<string,unknown>}){const rows=[["Risk",metadata?.riskLevel],["Recommended action",metadata?.recommendedAction],["Tone",metadata?.toneAssessment],["Personalization",metadata?.personalizationAssessment]].filter((row)=>Boolean(row[1]));return rows.length?<div className="qualityAiAssessment"><b>AI assessment</b>{rows.map(([label,value])=><div key={String(label)}><span>{String(label)}</span><p>{String(value)}</p></div>)}</div>:null;}
+function formatDate(value?:string){if(!value)return"Not checked";const date=new Date(value);return Number.isNaN(date.getTime())?value:date.toLocaleString();}

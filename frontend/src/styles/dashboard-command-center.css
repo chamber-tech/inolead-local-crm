@@ -1,0 +1,580 @@
+.decisionDashboard { display: grid; gap: var(--space-3); min-width: 0; }
+.dashboardIntro { min-height: 48px; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+.dashboardIntro h1 { margin: 2px 0 0; font-size: 24px; }
+.dashboardFreshness { display: flex; align-items: center; gap: var(--space-2); color: var(--text-muted); font-size: var(--text-xs); }
+.dashboardFreshness > svg { color: var(--accent-secondary); }
+.dashboardFreshness > span { display: grid; gap: 1px; }
+.dashboardFreshness small { color: var(--text-soft); font-size: 9px; }
+
+.dashboardCommandGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 326px;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+.dashboardCommandGrid > .heroActionCard { min-height: 230px; }
+.dashboardCommandGrid > .heroActionCard .heroActionCopy { align-self: center; }
+.dashboardCommandGrid > .heroActionCard h2 { max-width: 740px; font-size: clamp(25px, 3vw, 40px); line-height: 1.12; }
+.dashboardCommandGrid > .heroActionCard p { max-width: 760px; font-size: 14px; line-height: 1.65; }
+.criticalHero { background: #171717; }
+.quietHero { background: #272727; }
+.heroSecondaryAction { color: white; border-color: rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); }
+.heroSecondaryAction:hover { color: white; border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .13); }
+.heroSignal { min-width: 150px; padding: var(--space-4); display: grid; justify-items: center; align-content: center; gap: var(--space-2); border-inline-start: 1px solid rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .68); text-align: center; }
+.heroSignal > svg:first-child { color: var(--accent-primary); }
+.heroSignal .uiChip { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); color: white; }
+.heroSignal span:last-of-type { max-width: 110px; font-size: var(--text-xs); font-weight: 700; }
+
+.watchRail { height: 100%; min-height: 230px; padding: var(--space-4); background: rgba(255, 255, 255, .78); }
+.watchRail .widgetHeader { margin-bottom: var(--space-2); }
+.watchList { display: grid; gap: 1px; }
+.watchItem { width: 100%; min-height: 50px; padding: 6px 2px; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 14px; align-items: center; gap: 7px; border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; background: transparent; white-space: normal; text-align: start; }
+.watchItem:last-child { border-bottom: 0; }
+.watchItem:hover { background: rgba(0, 0, 0, .025); }
+.watchIcon { width: 29px; height: 29px; display: grid; place-items: center; border: 1px solid var(--border-soft); border-radius: 50%; color: #555; }
+.watchIcon.risk { color: var(--accent-primary); border-color: rgba(255, 77, 46, .22); }
+.watchIcon.meeting { color: #126da0; border-color: rgba(0, 166, 255, .2); }
+.watchCopy { min-width: 0; display: grid; gap: 1px; }
+.watchCopy strong, .watchCopy small, .watchCopy em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watchCopy strong { font-size: 12px; }
+.watchCopy small { color: var(--text-muted); font-size: 10px; }
+.watchCopy em { color: var(--text-main); font-size: 10px; font-style: normal; font-weight: 700; }
+.watchChevron { color: var(--text-soft); }
+[dir="rtl"] .watchChevron { transform: rotate(180deg); }
+
+.dashboardBriefSection { min-width: 0; padding: var(--space-3) 0 0; border-top: 1px solid var(--border-soft); }
+.dashboardBriefSection > header { padding: 0 var(--space-2); display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.dashboardBriefSection > header h2 { margin-top: 2px; font-size: var(--text-lg); }
+.dashboardBriefSection > header > span { color: var(--text-muted); font-size: var(--text-xs); }
+.countInspectButton { min-height: 28px; padding: 4px 8px; border-color: transparent; background: transparent; color: var(--text-muted); font-size: var(--text-xs); }
+.countInspectButton:hover { border-color: rgba(0, 166, 255, .2); background: rgba(0, 166, 255, .04); color: #0872a9; }
+.dashboardBriefSection .deckViewport { grid-auto-columns: minmax(300px, 45%); padding-block: var(--space-3); }
+.dashboardBriefSection .deckItem { height: 190px; min-height: 190px; }
+.dashboardBriefSection .deckItem:has(.sparseBrief) { height:auto; min-height:0; align-self:start; }
+.dashboardBriefSection .sparseBrief { height:auto !important; min-height:132px; }
+.dashboardBriefSection .decisionBriefCard { overflow: hidden; }
+.dashboardBriefSection .decisionBriefCard > p,
+.dashboardBriefSection .briefSignal span,
+.dashboardBriefSection .briefGuidance span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.dashboardBriefSection .decisionBriefCard > p { -webkit-line-clamp: 2; }
+.dashboardBriefSection .briefSignal span { -webkit-line-clamp: 2; }
+.briefGuidance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.briefGuidance span { padding: 7px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-xs); color: var(--text-muted); font-size: var(--text-xs); line-height: 1.45; -webkit-line-clamp: 2; }
+.briefGuidance b { display: block; margin-bottom: 2px; color: var(--text-main); font-size: 10px; text-transform: uppercase; }
+
+.urgentQueue { padding: var(--space-3); }
+.urgentQueue .widgetHeader { margin-bottom: var(--space-2); }
+.urgentQueueItems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.urgentQueueItems > button { min-width: 0; min-height: 62px; padding: var(--space-2); display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); white-space: normal; text-align: start; }
+.urgentQueueItems > button > span:first-child { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--bg-soft); }
+.urgentQueueItems > button > span:nth-child(2) { min-width: 0; display: grid; }
+.urgentQueueItems strong, .urgentQueueItems small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.urgentQueueItems strong { font-size: 11px; }
+.urgentQueueItems small { color: var(--text-muted); font-size: 10px; }
+
+.dashboardQuietNote { display: flex; align-items: center; gap: var(--space-3); }
+.dashboardQuietNote span { color: var(--text-muted); }
+.dashboardErrorPanel { max-width: 680px; margin: 8vh auto 0; }
+.dashboardSkeleton { position: relative; overflow: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: #e9e9e6; }
+.dashboardSkeleton::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .35); animation: dashboardPulse 1.4s ease-in-out infinite alternate; }
+.heroSkeleton { min-height: 230px; }
+.railSkeleton { min-height: 230px; }
+.deckSkeleton { min-height: 240px; }
+@keyframes dashboardPulse { to { opacity: .25; } }
+
+.dashboardDetailModal .overlayBody { display: grid; gap: var(--space-4); }
+.detailRisk { display: flex; }
+.detailEntityContext { min-height: 34px; padding: 7px 10px; display: flex; align-items: center; gap: 7px; border: 1px solid rgba(0, 166, 255, .17); border-radius: var(--radius-xs); background: rgba(0, 166, 255, .035); color: #075f90; font-size: var(--text-xs); font-weight: 750; }
+.detailEntityContext.muted { border-color: var(--border-soft); background: rgba(255, 255, 255, .45); color: var(--text-muted); }
+.briefDetailRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.briefDetailRows section { padding: var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: rgba(255, 255, 255, .56); }
+.briefDetailRows span { color: var(--text-muted); font-size: var(--text-xs); font-weight: 700; }
+.briefDetailRows p { margin: 4px 0 0; line-height: 1.6; }
+.detailFallback { margin: 0; color: var(--text-muted); }
+.detailFreshness { padding-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; border-top: 1px solid var(--border-soft); color: var(--text-soft); font-size: 9px; }
+.detailActions { padding-top: var(--space-3); display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); border-top: 1px solid var(--border-soft); }
+
+.relationshipPathDetail,
+.companyOpportunityDetail,
+.meetingQuestions,
+.missingPrepBrief { padding: var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: rgba(255, 255, 255, .48); }
+.relationshipPathDetail > header,
+.companyOpportunityDetail > header { display: flex; align-items: center; gap: var(--space-2); }
+.relationshipPathDetail > header span,
+.companyOpportunityDetail > header span,
+.meetingQuestions > span { color: var(--text-muted); font-size: 10px; font-weight: 750; }
+.relationshipPathDetail h3,
+.companyOpportunityDetail h3 { margin-top: 2px; font-size: 15px; }
+.relationshipCounts { margin: var(--space-3) 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--border-soft); }
+.relationshipCounts span { padding: 8px; display: grid; justify-items: center; gap: 2px; color: var(--text-muted); font-size: 9px; text-align: center; }
+.relationshipCounts span + span { border-inline-start: 1px solid var(--border-soft); }
+.relationshipCounts b { color: var(--text-main); font-size: 18px; }
+.relationshipLeadList { max-height: 184px; display: grid; overflow: auto; }
+.relationshipLeadList > div { min-height: 44px; padding: 6px 2px; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 7px; border-bottom: 1px solid var(--border-soft); }
+.relationshipLeadList > div:last-child { border-bottom: 0; }
+.relationshipLeadList > div > span { display: grid; }
+.relationshipLeadList small { color: var(--text-muted); font-size: 9px; }
+.relationshipLeadList button { min-height: 28px; padding: 4px 8px; }
+.relationshipRecommendation { margin: 0 0 var(--space-2); padding: 8px 9px; display: grid; gap: 3px; border: 1px solid rgba(0, 166, 255, .15); border-radius: var(--radius-xs); background: rgba(0, 166, 255, .03); color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+.relationshipRecommendation b { color: var(--text-main); font-size: 9px; }
+.companyOpportunityDetail > p { margin: var(--space-3) 0 0; display: grid; gap: 3px; color: var(--text-muted); line-height: 1.5; }
+.companyOpportunityDetail > p b { color: var(--text-main); font-size: 10px; }
+.meetingQuestions ul { margin: 8px 0 0; padding-inline-start: 20px; color: var(--text-muted); line-height: 1.6; }
+.missingPrepBrief { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.missingPrepBrief p { margin: 2px 0 0; color: var(--text-muted); font-size: var(--text-xs); }
+
+.dashboardDrilldownDrawer { width: min(660px, 100%); }
+.dashboardDrilldownContent { display: grid; gap: var(--space-3); }
+.drilldownExplanation { padding: var(--space-3); display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--space-2); border: 1px solid rgba(0, 166, 255, .17); border-radius: var(--radius-xs); background: rgba(0, 166, 255, .035); }
+.drilldownExplanation > svg { color: #0872a9; }
+.drilldownExplanation p { margin: 3px 0 0; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.55; }
+.drilldownCategoryRail { display: flex; gap: 1px; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: rgba(255, 255, 255, .5); }
+.drilldownCategoryRail > div { min-width: 105px; padding: 9px 10px; display: grid; gap: 2px; border-inline-start: 1px solid var(--border-soft); }
+.drilldownCategoryRail > div:first-child { border-inline-start: 0; }
+.drilldownCategoryRail strong { font-size: 17px; }
+.drilldownCategoryRail span { color: var(--text-muted); font-size: 9px; }
+.drilldownMicrocopy { margin: -5px 0 0; color: var(--text-soft); font-size: 9px; }
+.drilldownList { min-height: 0; display: grid; gap: var(--space-2); }
+.drilldownItem { padding: var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: rgba(255, 255, 255, .55); }
+.drilldownItem > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.drilldownItem h3 { margin: 2px 0 0; font-size: 14px; }
+.drilldownItem header small { color: var(--text-muted); font-size: 10px; }
+.drilldownType { display: flex; align-items: center; gap: 5px; color: #0872a9; font-size: 9px; font-weight: 800; }
+.drilldownItem dl { margin: var(--space-3) 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.drilldownItem dl > div { min-width: 0; padding: 7px 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: rgba(255, 255, 255, .48); }
+.drilldownItem dt { color: var(--text-soft); font-size: 9px; font-weight: 750; }
+.drilldownItem dd { margin: 3px 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.45; }
+.drilldownItem > footer { margin-top: var(--space-3); padding-top: var(--space-2); display: flex; justify-content: flex-end; gap: var(--space-2); border-top: 1px solid var(--border-soft); }
+.drilldownItem > footer button { min-height: 30px; padding: 5px 8px; }
+.followupGroup { display: grid; gap: var(--space-2); }
+.followupGroup > header { display: flex; align-items: center; justify-content: space-between; }
+.followupGroup > header h3 { font-size: 14px; }
+.recommendedAction { margin: var(--space-2) 0 0; display: grid; gap: 3px; color: var(--text-muted); font-size: 11px; }
+.recommendedAction b { color: var(--text-main); font-size: 9px; }
+.briefDrilldownItem { width: 100%; min-height: 68px; padding: 9px; display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: var(--space-2); background: rgba(255, 255, 255, .55); text-align: start; white-space: normal; }
+.briefDrilldownItem > span:first-child { min-width: 0; display: grid; gap: 2px; }
+.briefDrilldownItem small { color: #0872a9; font-size: 9px; }
+.briefDrilldownItem strong { font-size: 12px; }
+.briefDrilldownItem em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 10px; font-style: normal; }
+.briefDrilldownItem > span:nth-child(2) { display: flex; gap: 4px; }
+
+@media (max-width: 1080px) {
+  .dashboardCommandGrid { grid-template-columns: minmax(0, 1fr) 286px; }
+  .dashboardCommandGrid > .heroActionCard { grid-template-columns: minmax(0, 1fr); }
+  .heroSignal { min-width: 0; grid-auto-flow: column; justify-content: start; border-inline-start: 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+}
+
+@media (max-width: 780px) {
+  .decisionDashboard { gap: var(--space-3); }
+  .dashboardIntro { align-items: flex-start; }
+  .dashboardFreshness > span { display: none; }
+  .dashboardCommandGrid { display: flex; flex-direction: column; }
+  .dashboardCommandGrid > .heroActionCard { min-height: 230px; }
+  .watchRail { min-height: 0; }
+  .watchItem:nth-child(n+4) { display: none; }
+  .dashboardBriefSection .deckViewport { grid-auto-columns: 86%; }
+  .urgentQueueItems { grid-template-columns: 1fr; }
+  .briefDetailRows { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .dashboardIntro h1 { font-size: 21px; }
+  .dashboardCommandGrid > .heroActionCard { padding: var(--space-5); }
+  .dashboardCommandGrid > .heroActionCard h2 { font-size: 25px; }
+  .heroSignal { display: none; }
+}
+
+/* Phase 8B: fixed-height laptop cockpit. Mobile keeps the stacked flow above. */
+@media (min-width: 781px) {
+  .premiumShell:has(.decisionDashboard) {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .premiumWorkspace:has(.decisionDashboard) {
+    height: calc(100vh - var(--space-6));
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .premiumWorkspace:has(.decisionDashboard) > .commandBar {
+    position: relative;
+    top: auto;
+    grid-row: 1;
+  }
+  .premiumWorkspace:has(.decisionDashboard) > main {
+    height: 100%;
+    min-height: 0;
+    padding: 8px var(--space-2) 0;
+    overflow: hidden;
+  }
+  .decisionDashboard {
+    --dashboard-hero-height: clamp(238px, 32vh, 292px);
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(270px, 22vw, 318px);
+    grid-template-rows: 38px var(--dashboard-hero-height) minmax(0, 1fr);
+    gap: 10px var(--space-3);
+    overflow: hidden;
+  }
+  .dashboardIntro {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-height: 0;
+    align-items: center;
+  }
+  .dashboardIntro h1 { font-size: 22px; line-height: 1; }
+  .dashboardCommandGrid { display: contents; }
+  .dashboardCommandGrid > .heroActionCard {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+    height: 100%;
+    padding: clamp(20px, 2.4vw, 34px);
+    overflow: hidden;
+  }
+  .dashboardCommandGrid > .heroActionCard h2 {
+    max-width: 820px;
+    margin: 4px 0 8px;
+    font-size: clamp(34px, 3vw, 42px);
+    line-height: 1.06;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .dashboardCommandGrid > .heroActionCard p {
+    max-width: 820px;
+    margin-bottom: var(--space-3);
+    font-size: 14px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .dashboardCommandGrid > .heroActionCard .heroActionControls { gap: 7px; }
+  .dashboardCommandGrid > .heroActionCard .heroActionControls .uiChip { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .2); color: white; }
+  .watchRail {
+    grid-column: 2;
+    grid-row: 2;
+    height: 100%;
+    min-height: 0;
+    padding: var(--space-3);
+    overflow: hidden;
+  }
+  .watchRail .widgetHeader { margin-bottom: 3px; }
+  .watchRail .widgetHeader h2 { font-size: 16px; }
+  .watchItem { min-height: 56px; max-height: 62px; padding: 5px 0; }
+  .watchCopy strong { font-size: 12px; }
+  .watchCopy small, .watchCopy em { max-width: 100%; font-size: 10px; }
+  .dashboardBriefSection {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0;
+    height: clamp(220px, 31vh, 278px);
+    align-self: start;
+    padding-top: 7px;
+    display: grid;
+    grid-template-rows: 32px minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .decisionDashboard:not(:has(.urgentQueue)) .dashboardBriefSection { grid-column: 1 / -1; }
+  .dashboardBriefSection > header { min-height: 0; align-items: center; }
+  .dashboardBriefSection > header h2 { font-size: 17px; }
+  .dashboardBriefSection .uiDeck {
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 32px;
+    overflow: hidden;
+  }
+  .dashboardBriefSection .deckViewport {
+    min-height: 0;
+    height: 100%;
+    padding: 5px 5%;
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    overflow: hidden;
+    scroll-snap-type: none;
+  }
+  .dashboardBriefSection .deckItem {
+    flex: 0 0 22%;
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    opacity: .52;
+    transform: scale(.9);
+    transform-origin: center;
+  }
+  .dashboardBriefSection .deckItem.active {
+    flex-basis: 56%;
+    opacity: 1;
+    transform: scale(1);
+  }
+  .dashboardBriefSection .decisionBriefCard { height: 100%; padding: var(--space-3); gap: 7px; }
+  .dashboardBriefSection .decisionBriefCard h3 { font-size: 19px; line-height: 1.12; }
+  .dashboardBriefSection .decisionBriefCard > p { font-size: 12px; line-height: 1.45; -webkit-line-clamp: 2; }
+  .dashboardBriefSection .briefSignal { font-size: 11px; }
+  .dashboardBriefSection .briefGuidance { gap: 5px; }
+  .dashboardBriefSection .briefGuidance span { padding: 5px 6px; -webkit-line-clamp: 1; }
+  .dashboardBriefSection .decisionBriefCard footer { padding-top: 6px; font-size: 11px; }
+  .urgentQueue {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    min-height: 0;
+    max-height: 74px;
+    padding: 5px;
+    overflow: hidden;
+  }
+  .urgentQueueTrigger {
+    width: 100%;
+    height: 62px;
+    min-height: 62px;
+    padding: 6px 8px;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto 16px;
+    align-items: center;
+    gap: 7px;
+    border: 0;
+    background: transparent;
+    text-align: start;
+  }
+  .urgentQueueTrigger:hover { background: rgba(0, 0, 0, .025); }
+  .urgentQueueIcon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; background: var(--bg-soft); }
+  .urgentQueueCopy { min-width: 0; display: grid; gap: 1px; }
+  .urgentQueueCopy strong, .urgentQueueCopy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .urgentQueueCopy strong { font-size: 11px; }
+  .urgentQueueCopy small { color: var(--text-muted); font-size: 10px; }
+  .dashboardQuietNote { grid-column: 2; grid-row: 3; align-self: start; max-height: 74px; overflow: hidden; }
+  .is-critical-hero { z-index: 2; }
+  .is-high-widget { z-index: 1; }
+  .is-medium-card { z-index: 0; }
+  .is-low-chip { box-shadow: none; }
+  .is-hidden-detail { display: none; }
+}
+
+@media (min-width: 781px) and (max-height: 800px) {
+  .decisionDashboard {
+    --dashboard-hero-height: clamp(220px, 31vh, 248px);
+    grid-template-rows: 32px var(--dashboard-hero-height) minmax(0, 1fr);
+    gap-block: 8px;
+  }
+  .dashboardIntro .uiEyebrow, .dashboardFreshness > span { display: none; }
+  .dashboardIntro h1 { font-size: 20px; }
+  .dashboardCommandGrid > .heroActionCard { padding: 20px 24px; }
+  .dashboardCommandGrid > .heroActionCard h2 { font-size: clamp(30px, 2.6vw, 36px); }
+  .watchItem { min-height: 50px; }
+  .dashboardBriefSection { grid-template-rows: 28px minmax(0, 1fr); }
+  .dashboardBriefSection .briefGuidance { display: none; }
+  .urgentQueue { max-height: 66px; }
+  .urgentQueueTrigger { height: 54px; min-height: 54px; }
+}
+
+@media (max-width: 780px) {
+  .urgentQueue { padding: var(--space-2); }
+  .urgentQueueTrigger { width: 100%; min-height: 58px; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 16px; align-items: center; gap: var(--space-2); border: 0; background: transparent; text-align: start; }
+  .urgentQueueIcon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 50%; background: var(--bg-soft); }
+  .urgentQueueCopy { min-width: 0; display: grid; }
+  .urgentQueueCopy strong, .urgentQueueCopy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .urgentQueueCopy small { color: var(--text-muted); font-size: 10px; }
+}
+
+/* Phase 8C: viewport-filling intelligence cockpit and stronger decision hierarchy. */
+.heroIntelligence {
+  width: 220px;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  color: white;
+}
+.actionTarget {
+  position: relative;
+  width: 158px;
+  height: 158px;
+  display: grid;
+  place-items: center;
+  color: #d9f4ff;
+  border-radius: 50%;
+  box-shadow: 0 0 52px rgba(0, 166, 255, .13), inset 0 0 28px rgba(0, 166, 255, .08);
+}
+.targetOrbit { position: absolute; border: 1px solid rgba(94, 205, 255, .36); border-radius: 50%; }
+.orbitOuter { inset: 0; }
+.orbitMiddle { inset: 22px; border-color: rgba(94, 205, 255, .5); }
+.orbitInner { inset: 48px; border-color: rgba(94, 205, 255, .72); background: rgba(0, 166, 255, .06); }
+.actionTarget::before,
+.actionTarget::after { content: ""; position: absolute; background: rgba(94, 205, 255, .25); }
+.actionTarget::before { width: 1px; height: 100%; }
+.actionTarget::after { width: 100%; height: 1px; }
+.targetNode { position: absolute; width: 8px; height: 8px; border: 2px solid #171717; border-radius: 50%; background: var(--accent-secondary); box-shadow: 0 0 12px rgba(0, 166, 255, .8); }
+.targetNodeOne { top: 27px; right: 38px; }
+.targetNodeTwo { bottom: 35px; left: 25px; }
+.targetReadout { display: grid; justify-items: center; gap: 3px; text-align: center; }
+.targetReadout > span { display: flex; align-items: center; gap: 5px; color: #8edaff; font-size: 10px; font-weight: 800; }
+.targetReadout strong { font-size: 17px; }
+.targetReadout small { color: rgba(255, 255, 255, .55); font-size: 10px; }
+.heroMonochromePriority .uiChip.tone-urgent,
+.decisionDashboard .decisionBriefCard .priorityChip.tone-urgent {
+  color: rgba(255, 255, 255, .82);
+  border-color: rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .07);
+}
+.decisionDashboard .decisionBriefCard .priorityChip.tone-urgent {
+  color: #555;
+  border-color: var(--border-soft);
+  background: rgba(255, 255, 255, .72);
+}
+.watchType { color: #0872a9; font-size: 9px; font-weight: 850; }
+.watchMeta { display: grid; justify-items: end; gap: 5px; }
+.watchCta { color: #0872a9; font-size: 9px; font-weight: 800; }
+.watchItem-risk { box-shadow: inset 2px 0 0 #4d4d4d; }
+.watchItem-meeting,
+.watchItem-company { box-shadow: inset 2px 0 0 rgba(0, 166, 255, .65); }
+[dir="rtl"] .watchItem-risk { box-shadow: inset -2px 0 0 #4d4d4d; }
+[dir="rtl"] .watchItem-meeting,
+[dir="rtl"] .watchItem-company { box-shadow: inset -2px 0 0 rgba(0, 166, 255, .65); }
+.watchIcon.risk { color: #4d4d4d; border-color: rgba(0, 0, 0, .14); }
+.watchIcon.company { color: #0872a9; border-color: rgba(0, 166, 255, .24); }
+
+.decisionStack { background: rgba(255, 255, 255, .76); }
+.decisionStack > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.decisionStack > header h2 { margin-top: 2px; font-size: 17px; }
+.decisionStackSignal { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-secondary); box-shadow: 0 0 0 5px rgba(0, 166, 255, .09), 0 0 16px rgba(0, 166, 255, .4); }
+.decisionStackItems { min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.decisionStackItems > button {
+  min-width: 0;
+  padding: 8px 2px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: transparent;
+  text-align: start;
+  white-space: normal;
+}
+.decisionStackItems > button:last-child { border-bottom: 0; }
+.decisionStackItems > button:hover:not(:disabled) { background: rgba(0, 166, 255, .035); }
+.decisionStackItems > button:disabled { opacity: .62; }
+.decisionStackIcon { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid var(--border-soft); border-radius: 50%; color: #555; }
+.decisionStackIcon.intelligence { color: #0872a9; border-color: rgba(0, 166, 255, .25); background: rgba(0, 166, 255, .05); }
+.decisionStackItems > button > span:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
+.decisionStackItems small { color: var(--text-muted); font-size: 9px; font-weight: 750; }
+.decisionStackItems strong { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 11px; line-height: 1.35; }
+.decisionStackAction { color: #0872a9; font-size: 10px; font-weight: 800; }
+
+@media (min-width: 781px) {
+  .decisionDashboard {
+    --dashboard-main-height: minmax(300px, 43%);
+    grid-template-columns: minmax(0, 8fr) minmax(300px, 4fr);
+    grid-template-rows: 38px var(--dashboard-main-height) minmax(260px, 1fr);
+    gap: 10px 12px;
+  }
+  .dashboardCommandGrid > .heroActionCard {
+    grid-template-columns: minmax(0, 1fr) clamp(176px, 17vw, 230px);
+    padding: clamp(24px, 2.6vw, 38px);
+    box-shadow: var(--shadow-float), inset -120px 0 190px rgba(0, 166, 255, .055);
+  }
+  [dir="rtl"] .dashboardCommandGrid > .heroActionCard { box-shadow: var(--shadow-float), inset 120px 0 190px rgba(0, 166, 255, .055); }
+  .dashboardCommandGrid > .heroActionCard .heroActionCopy { align-self: center; }
+  .dashboardCommandGrid > .heroActionCard .heroActionCopy,
+  .dashboardCommandGrid > .heroActionCard .heroActionAside { min-width: 0; }
+  .dashboardCommandGrid > .heroActionCard h2 { max-width: 720px; font-size: clamp(31px, 2.8vw, 42px); }
+  .dashboardCommandGrid > .heroActionCard p { max-width: 700px; -webkit-line-clamp: 3; }
+  .dashboardCommandGrid > .heroActionCard .heroActionAside { align-self: stretch; display: grid; place-items: center; border-inline-start: 1px solid rgba(255, 255, 255, .1); }
+
+  .watchRail { padding: 16px; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .watchRail .widgetHeader { margin-bottom: 8px; }
+  .watchRail .widgetHeader h2 { font-size: 18px; }
+  .watchList { height: auto; min-height: 0; grid-template-rows: 1.16fr 1fr 1fr; gap: 0; }
+  .watchItem { min-height: 0; max-height: none; height: 100%; padding: 8px 5px 8px 9px; grid-template-columns: 32px minmax(0, 1fr) auto 14px; }
+  [dir="rtl"] .watchItem { padding: 8px 9px 8px 5px; }
+  .watchItemPrimary { background: rgba(0, 0, 0, .018); }
+  .watchCopy { gap: 2px; }
+  .watchCopy strong { font-size: 12px; }
+  .watchCopy small,
+  .watchCopy em { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-height: 1.3; }
+  .watchItemPrimary .watchCopy small { -webkit-line-clamp: 2; }
+
+  .dashboardBriefSection {
+    height: 100%;
+    align-self: stretch;
+    padding-top: 10px;
+    grid-template-rows: 38px minmax(0, 1fr);
+  }
+  .dashboardBriefSection .uiDeck { grid-template-rows: minmax(0, 1fr) 34px; }
+  .dashboardBriefSection .deckViewport { padding: 8px 4%; gap: 12px; }
+  .dashboardBriefSection .deckItem { flex-basis: 19%; opacity: .38; transform: scale(.9); }
+  .dashboardBriefSection .deckItem.active { flex-basis: 62%; }
+  .dashboardBriefSection .deckItem.active .decisionBriefCard { border-color: rgba(0, 166, 255, .62); box-shadow: 0 12px 32px rgba(0, 0, 0, .08), inset 3px 0 0 var(--accent-secondary); }
+  [dir="rtl"] .dashboardBriefSection .deckItem.active .decisionBriefCard { box-shadow: 0 12px 32px rgba(0, 0, 0, .08), inset -3px 0 0 var(--accent-secondary); }
+  .dashboardBriefSection .decisionBriefCard { padding: 15px; gap: 9px; }
+  .dashboardBriefSection .decisionBriefCard h3 { font-size: 20px; }
+  .dashboardBriefSection .briefDecisionFields { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 8px; }
+  .dashboardBriefSection .briefField { min-width: 0; padding: 8px; border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: rgba(255, 255, 255, .54); }
+  .dashboardBriefSection .briefField b { display: block; margin-bottom: 3px; color: var(--text-main); font-size: 9px; text-transform: uppercase; }
+  .dashboardBriefSection .briefField span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--text-muted); font-size: 11px; line-height: 1.35; }
+  .dashboardBriefSection .briefSignal { display: grid; grid-template-columns: 16px minmax(0, 1fr); color: #0872a9; }
+  .dashboardBriefSection .briefGuidance span { -webkit-line-clamp: 2; }
+  .dashboardBriefSection .deckItem:not(.active) .briefDecisionFields,
+  .dashboardBriefSection .deckItem:not(.active) .briefGuidance,
+  .dashboardBriefSection .deckItem:not(.active) .briefRiskNote { display: none; }
+  .dashboardBriefSection .deckItem:not(.active) .decisionBriefCard h3 { font-size: 16px; }
+
+  .urgentQueue.decisionStack {
+    height: 100%;
+    max-height: none;
+    align-self: stretch;
+    padding: 15px;
+    display: grid;
+    grid-template-rows: 40px minmax(0, 1fr);
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 781px) and (max-height: 800px) {
+  .decisionDashboard {
+    grid-template-rows: 32px minmax(280px, 42%) minmax(250px, 1fr);
+    gap-block: 8px;
+  }
+  .dashboardCommandGrid > .heroActionCard { padding: 22px 26px; grid-template-columns: minmax(0, 1fr) 180px; }
+  .dashboardCommandGrid > .heroActionCard h2 { font-size: clamp(29px, 2.5vw, 35px); }
+  .actionTarget { width: 128px; height: 128px; }
+  .orbitMiddle { inset: 18px; }
+  .orbitInner { inset: 39px; }
+  .targetReadout { gap: 1px; }
+  .watchRail { padding: 12px; }
+  .watchList { height: auto; }
+  .watchItem { padding-block: 5px; }
+  .watchItemPrimary .watchCopy small { -webkit-line-clamp: 1; }
+  .dashboardBriefSection { grid-template-rows: 32px minmax(0, 1fr); }
+  .dashboardBriefSection .briefGuidance { display: grid; }
+  .dashboardBriefSection .briefGuidance span { -webkit-line-clamp: 1; }
+  .urgentQueue.decisionStack { max-height: none; padding: 12px; grid-template-rows: 35px minmax(0, 1fr); }
+  .decisionStackItems > button { padding-block: 5px; }
+  .dashboardFreshness > span { display: grid; }
+}
+
+@media (min-width: 781px) and (max-width: 1180px) {
+  .heroIntelligence { width: 170px; }
+  .dashboardCommandGrid > .heroActionCard { grid-template-columns: minmax(0, 1fr) 170px; }
+  .watchMeta .uiChip { display: none; }
+}
+
+@media (max-width: 780px) {
+  .heroIntelligence { width: 100%; grid-template-columns: 120px minmax(0, 1fr); justify-items: start; }
+  .actionTarget { width: 112px; height: 112px; }
+  .orbitMiddle { inset: 16px; }
+  .orbitInner { inset: 34px; }
+  .targetReadout { justify-items: start; text-align: start; }
+  .watchMeta { display: none; }
+  .decisionStack { padding: var(--space-3); }
+  .decisionStackItems > button { min-height: 64px; }
+}

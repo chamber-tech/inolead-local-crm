@@ -1,0 +1,316 @@
+import { AlertTriangle, Bot, CheckCircle2, Shield, Zap } from "lucide-react";
+import { useState } from "react";
+import type { AuditItem, ReprocessingMode } from "../../types/audit";
+import {
+  REPROCESSING_MODE_DESCRIPTIONS,
+  REPROCESSING_MODE_LABELS,
+} from "../../types/audit";
+
+const MODES: ReprocessingMode[] = [
+  "audit_only",
+  "safe_auto_fix",
+  "review_required",
+  "ai_refresh_selected",
+  "full_refresh_selected",
+];
+
+function modeRisk(mode: ReprocessingMode): "safe" | "moderate" | "high" {
+  if (mode === "audit_only" || mode === "review_required") return "safe";
+  if (mode === "safe_auto_fix") return "moderate";
+  return "high";
+}
+
+export function AuditActionPreview({
+  selectedItems,
+  latestRunId,
+  onCreateJob,
+  onRunAudit,
+  creating,
+}: {
+  selectedItems: AuditItem[];
+  latestRunId: number | null;
+  onCreateJob: (mode: ReprocessingMode, itemIds: number[], auditRunId: number | null) => void;
+  onRunAudit: () => void;
+  creating?: boolean;
+}) {
+  const [mode, setMode] = useState<ReprocessingMode>("audit_only");
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [typedConfirm, setTypedConfirm] = useState("");
+
+  const count = selectedItems.length;
+  const risk = modeRisk(mode);
+  const requiresAi = mode === "ai_refresh_selected" || mode === "full_refresh_selected";
+  const requiresTyped = mode === "full_refresh_selected";
+  const description = REPROCESSING_MODE_DESCRIPTIONS[mode];
+  const modeLabel = REPROCESSING_MODE_LABELS[mode];
+
+  const canSubmit =
+    mode === "audit_only"
+      ? true
+      : count > 0 && (!requiresTyped || typedConfirm.toLowerCase() === "confirm");
+
+  function handleAction() {
+    if (mode === "audit_only") {
+      onRunAudit();
+      return;
+    }
+    if (count === 0) return;
+    setShowConfirm(true);
+  }
+
+  function handleConfirm() {
+    setShowConfirm(false);
+    setTypedConfirm("");
+    onCreateJob(
+      mode,
+      selectedItems.map((i) => i.id),
+      latestRunId,
+    );
+  }
+
+  return (
+    <>
+      <div className="auditActionPanel">
+        <div className="auditActionHeader">
+          <h3>Action & Preview</h3>
+          <p>Select findings, choose a mode, and confirm before any change runs.</p>
+        </div>
+
+        <div className="auditActionBody">
+          <div className="auditActionStat">
+            <span>Selected findings</span>
+            <strong
+              style={{
+                color: count > 0 ? "var(--accent-secondary)" : "var(--text-muted)",
+              }}
+            >
+              {count}
+            </strong>
+          </div>
+
+          <div>
+            <label
+              style={{
+                display: "block",
+                fontSize: "var(--text-xs)",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+                color: "var(--text-muted)",
+                marginBottom: 6,
+              }}
+            >
+              Mode
+            </label>
+            <select
+              className="auditModeSelect"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as ReprocessingMode)}
+            >
+              {MODES.map((m) => (
+                <option key={m} value={m}>
+                  {REPROCESSING_MODE_LABELS[m]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div
+            className={`auditActionModeInfo${risk === "moderate" ? " warning" : risk === "high" ? " danger" : ""}`}
+          >
+            {description}
+          </div>
+
+          <div className="auditActionDivider" />
+
+          <div className="auditActionStat">
+            <span>Requires AI</span>
+            <strong style={{ color: requiresAi ? "#005a99" : "var(--text-soft)" }}>
+              {requiresAi ? "Yes" : "No"}
+            </strong>
+          </div>
+          <div className="auditActionStat">
+            <span>Risk level</span>
+            <strong
+              style={{
+                color:
+                  risk === "safe"
+                    ? "var(--success)"
+                    : risk === "moderate"
+                    ? "#915f00"
+                    : "var(--danger)",
+              }}
+            >
+              {risk === "safe" ? "Safe" : risk === "moderate" ? "Moderate" : "High"}
+            </strong>
+          </div>
+          <div className="auditActionStat">
+            <span>Confirmation needed</span>
+            <strong>{mode !== "audit_only" ? "Yes" : "No"}</strong>
+          </div>
+
+          {selectedItems.length > 0 && mode !== "audit_only" && (
+            <>
+              <div className="auditActionDivider" />
+              <div
+                style={{
+                  fontSize: "var(--text-xs)",
+                  color: "var(--text-muted)",
+                  lineHeight: 1.5,
+                }}
+              >
+                <strong style={{ color: "var(--text-main)" }}>Affected entities:</strong>
+                <ul
+                  style={{
+                    margin: "4px 0 0",
+                    paddingLeft: 14,
+                    display: "grid",
+                    gap: 2,
+                  }}
+                >
+                  {[
+                    ...new Set(
+                      selectedItems.map(
+                        (i) =>
+                          `${i.entity_type}: ${i.entity_name || `#${i.entity_id}`}`,
+                      ),
+                    ),
+                  ]
+                    .slice(0, 6)
+                    .map((label) => (
+                      <li key={label}>{label}</li>
+                    ))}
+                  {selectedItems.length > 6 && (
+                    <li>…and {selectedItems.length - 6} more</li>
+                  )}
+                </ul>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="auditActionFooter">
+          {mode === "audit_only" ? (
+            <button
+              className="btn primary"
+              onClick={handleAction}
+              disabled={creating}
+              style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", height: 36, justifyContent: "center", fontSize: "var(--text-sm)" }}
+            >
+              <CheckCircle2 size={15} />
+              {creating ? "Running audit…" : "Run Audit Only"}
+            </button>
+          ) : (
+            <button
+              className="btn primary"
+              onClick={handleAction}
+              disabled={count === 0 || creating}
+              title={count === 0 ? "Select findings first" : undefined}
+              style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", height: 36, justifyContent: "center", fontSize: "var(--text-sm)" }}
+            >
+              <Zap size={15} />
+              {creating
+                ? "Creating job…"
+                : count === 0
+                ? "Select findings first"
+                : `Create ${modeLabel} Job`}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Confirmation modal */}
+      {showConfirm && (
+        <div className="auditConfirmOverlay" onClick={() => setShowConfirm(false)}>
+          <div className="auditConfirmBox" onClick={(e) => e.stopPropagation()}>
+            <div className="auditConfirmHeader">
+              <h3>
+                {risk === "high" ? (
+                  <span style={{ color: "var(--danger)", display: "flex", alignItems: "center", gap: 7 }}>
+                    <AlertTriangle size={18} /> Confirm {modeLabel}
+                  </span>
+                ) : requiresAi ? (
+                  <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <Bot size={18} /> Confirm AI Refresh
+                  </span>
+                ) : (
+                  <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <Shield size={18} /> Confirm {modeLabel}
+                  </span>
+                )}
+              </h3>
+              <p>{description}</p>
+            </div>
+            <div className="auditConfirmBody">
+              <div className="auditActionStat">
+                <span>Selected items</span>
+                <strong>{count}</strong>
+              </div>
+              <div className="auditActionStat">
+                <span>Mode</span>
+                <strong>{modeLabel}</strong>
+              </div>
+              {requiresAi && (
+                <div
+                  className="auditActionModeInfo warning"
+                  style={{ fontSize: "var(--text-xs)" }}
+                >
+                  AI will be called only for the {count} selected finding
+                  {count !== 1 ? "s" : ""}. Output will be reviewable before use. No messages
+                  will be sent. No calendar events will be created.
+                </div>
+              )}
+              {requiresTyped && (
+                <div>
+                  <label
+                    style={{
+                      display: "block",
+                      fontSize: "var(--text-xs)",
+                      fontWeight: 700,
+                      marginBottom: 6,
+                      color: "var(--danger)",
+                    }}
+                  >
+                    Type <strong>confirm</strong> to proceed with full refresh:
+                  </label>
+                  <input
+                    type="text"
+                    value={typedConfirm}
+                    onChange={(e) => setTypedConfirm(e.target.value)}
+                    placeholder="confirm"
+                    style={{
+                      width: "100%",
+                      height: 36,
+                      padding: "0 10px",
+                      border: "1px solid var(--border-strong)",
+                      borderRadius: "var(--radius-xs)",
+                      fontSize: "var(--text-sm)",
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+            <div className="auditConfirmFooter">
+              <button
+                className="btn"
+                onClick={() => {
+                  setShowConfirm(false);
+                  setTypedConfirm("");
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn primary"
+                disabled={!canSubmit}
+                onClick={handleConfirm}
+              >
+                Confirm & Create Job
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

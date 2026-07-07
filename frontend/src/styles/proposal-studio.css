@@ -1,0 +1,226 @@
+.proposalStudioPage {
+  display: grid;
+  gap: var(--space-4);
+  color: var(--text-main);
+}
+
+.proposalHero {
+  min-height: 116px;
+  padding: var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, rgba(255, 107, 53, .12), rgba(255, 255, 255, .86) 42%),
+    rgba(255, 255, 255, .76);
+  box-shadow: var(--shadow-soft);
+}
+
+.proposalHero h1 { margin: 2px 0 5px; font-size: clamp(24px, 3vw, 34px); letter-spacing: 0; }
+.proposalHero p { margin: 0; color: var(--text-muted); max-width: 720px; }
+.proposalHeroActions, .artifactPrimaryActions, .artifactDetailCard footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.proposalHeroActions button, .artifactPrimaryActions button, .artifactDetailCard footer button,
+.artifactQueueRail button, .artifactListStrip button, .drawerForm button, .exportOptions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+}
+
+.studioNotice {
+  padding: 10px 13px;
+  border: 1px solid rgba(34, 197, 94, .25);
+  border-radius: var(--radius-md);
+  background: rgba(34, 197, 94, .08);
+  color: #127849;
+  font-weight: 700;
+}
+.studioNotice.error { border-color: rgba(255, 107, 53, .3); background: rgba(255, 107, 53, .08); color: #a6401f; }
+
+.proposalStudioGrid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.artifactQueueRail, .artifactStudioPanel, .artifactContextRail > .contextRailStack > section,
+.artifactDetailCard, .artifactListStrip, .drawerForm, .exportOptions {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, .82);
+  box-shadow: var(--shadow-soft);
+}
+
+.artifactQueueRail { padding: var(--space-3); position: sticky; top: 84px; display: grid; gap: 8px; }
+.artifactQueueRail button {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: start;
+  border-color: transparent;
+  background: transparent;
+}
+.artifactQueueRail button span { font-weight: 800; }
+.artifactQueueRail button b {
+  min-width: 28px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 107, 53, .1);
+  color: var(--accent-primary);
+}
+.artifactQueueRail button small { grid-column: 1 / -1; color: var(--text-muted); line-height: 1.35; }
+.artifactQueueRail button.active {
+  border-color: rgba(255, 107, 53, .28);
+  background: rgba(255, 107, 53, .08);
+}
+
+.artifactStudioPanel { padding: var(--space-3); min-width: 0; display: grid; gap: var(--space-3); }
+.artifactListStrip {
+  padding: 8px;
+  display: grid;
+  gap: 7px;
+  max-height: 230px;
+  overflow: auto;
+}
+.artifactListStrip button {
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 11px;
+  justify-content: start;
+  border-color: transparent;
+  background: rgba(246, 246, 246, .72);
+  text-align: start;
+}
+.artifactListStrip button.selected {
+  border-color: rgba(255, 107, 53, .32);
+  background: #fff7f4;
+}
+.artifactListStrip button span { min-width: 0; display: grid; gap: 2px; flex: 1; }
+.artifactListStrip b, .artifactListStrip small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifactListStrip small { color: var(--text-muted); }
+.artifactListStrip em { font-size: 11px; color: var(--text-muted); font-style: normal; }
+
+.artifactDetailCard { padding: var(--space-4); display: grid; gap: var(--space-4); min-width: 0; }
+.artifactDetailCard > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.artifactDetailCard h2 { margin: 2px 0 5px; font-size: 24px; letter-spacing: 0; }
+.artifactDetailCard h3 { margin: 0; font-size: 18px; }
+.artifactDetailCard p { margin: 0; color: var(--text-muted); }
+.artifactStatusStack { display: grid; justify-items: end; gap: 6px; }
+.artifactStatus {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-soft);
+  background: rgba(246, 246, 246, .85);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+.artifactStatus.status-export_ready, .artifactStatus.status-draft_ready { background: rgba(34, 197, 94, .08); border-color: rgba(34, 197, 94, .2); color: #127849; }
+.artifactStatus.status-requested, .artifactStatus.status-outline_ready { background: rgba(255, 107, 53, .08); border-color: rgba(255, 107, 53, .22); color: #a6401f; }
+
+.artifactPrimaryActions { padding: 8px; border-radius: var(--radius-md); background: rgba(246, 246, 246, .72); }
+.artifactSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.artifactSummaryGrid article {
+  min-height: 86px;
+  padding: 11px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, .8);
+}
+.artifactSummaryGrid span { color: var(--text-muted); font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.artifactSummaryGrid p { margin-top: 5px; color: var(--text-main); font-weight: 700; line-height: 1.42; }
+
+.artifactBodyPreview {
+  min-height: 360px;
+  padding: var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, .68);
+}
+.markdownPreview { display: grid; gap: 7px; max-height: 540px; overflow: auto; }
+.markdownPreview h4 { margin: 14px 0 2px; font-size: 15px; }
+.markdownPreview p { color: var(--text-main); line-height: 1.6; }
+.outlineGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.outlineGrid article { padding: 11px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: rgba(246, 246, 246, .56); }
+.outlineGrid b { display: block; margin-bottom: 4px; }
+.outlineGrid p { line-height: 1.45; }
+
+.artifactDetailCard footer {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-soft);
+}
+
+.contextRailStack { display: grid; gap: var(--space-3); position: sticky; top: 84px; }
+.artifactContextRail section { padding: var(--space-3); }
+.artifactContextRail h3 { margin: 3px 0 8px; font-size: 17px; letter-spacing: 0; }
+.artifactContextRail p { margin: 0; color: var(--text-muted); line-height: 1.5; }
+.evidenceList { display: grid; gap: 8px; }
+.evidenceList p {
+  padding: 9px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(246, 246, 246, .55);
+}
+.evidenceList b, .evidenceList span { display: block; }
+.evidenceList span { font-size: 12px; color: var(--text-muted); }
+
+.drawerForm, .exportOptions { padding: var(--space-3); display: grid; gap: var(--space-3); box-shadow: none; }
+.drawerForm label, .exportOptions label { display: grid; gap: 6px; color: var(--text-muted); font-weight: 800; }
+.drawerForm input, .drawerForm textarea, .drawerForm select, .exportOptions input {
+  width: 100%;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, .88);
+  padding: 10px 12px;
+  color: var(--text-main);
+  font: inherit;
+}
+.drawerForm textarea, .artifactEditor { resize: vertical; line-height: 1.55; }
+.colorFields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.exportOptions { align-content: start; }
+.exportOptions .primary, .drawerForm .primary, .proposalHeroActions .primary,
+.artifactPrimaryActions .primary {
+  background: var(--accent-primary);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 10px 22px rgba(255, 107, 53, .18);
+}
+.premiumEmptyState.compact { min-height: 86px; box-shadow: none; }
+
+@media (max-width: 1280px) {
+  .proposalStudioGrid { grid-template-columns: 220px minmax(0, 1fr); }
+  .artifactContextRail { grid-column: 1 / -1; }
+  .contextRailStack { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .proposalHero, .artifactDetailCard > header { align-items: stretch; flex-direction: column; }
+  .proposalStudioGrid, .contextRailStack, .artifactSummaryGrid, .outlineGrid { grid-template-columns: 1fr; }
+  .artifactQueueRail, .contextRailStack { position: static; }
+}

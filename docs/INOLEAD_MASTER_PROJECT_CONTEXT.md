@@ -1,0 +1,736 @@
+# InoLead Master Project Context
+
+Last updated: 2026-06-30
+
+This is the authoritative handoff document for the current local InoLead codebase. A new AI/Codex/developer should start here, then inspect the latest source and the latest `docs/quality/*.md` report before making changes. This document is based on the current repository source and the existing quality reports, not on memory or earlier continuation prompts.
+
+## 1. Project Identity
+
+- Product name: InoLead Local CRM.
+- Business owner: HamidReza / InoFamily, as indicated by the product context, outreach signature, and local CRM positioning.
+- Main purpose: a local-first lead intelligence and outreach CRM for Oman/GCC business development. It turns Google Sheet rows, LinkedIn-profile PDFs, account context, P3/B3 intelligence, InoFit offer logic, outreach drafts, replies, meetings, and follow-ups into a review-first sales workflow.
+- Local-first nature: the app runs locally with a React/Vite frontend, Express backend, and SQLite database. Google, Gmail, Calendar, Sheets, and Gemini/Vertex are integrations, not the primary datastore.
+- InoFamily positioning: InoFamily is positioned as a builder of custom enterprise software, workflow systems, dashboards, internal platforms, and owned source-code systems for strategic business needs.
+- Oman/GCC context: the CRM is optimized for Omani and GCC lead research, relationship building, partnership/investment/consulting angles, respectful executive outreach, bilingual Persian/English UI needs, and culturally careful communication.
+
+## 2. Non-Negotiable Rules
+
+These rules override convenience and speed.
+
+- Never rename `WebAdress`; preserve Google Sheets compatibility exactly.
+- Never reset, delete, or destructively migrate SQLite data.
+- Use additive, idempotent, non-destructive migrations only.
+- No AI on page load.
+- No AI on every keystroke.
+- No auto-send.
+- LinkedIn and WhatsApp are copy-only workflows.
+- Gmail send requires explicit user confirmation.
+- Google Calendar, Meet, Docs, Slides, and Drive mutations require explicit user confirmation.
+- No raw JSON or `[object Object]` may appear in UI.
+- No secrets or tokens may be exposed to the frontend.
+- Do not inspect, print, summarize, copy, or expose `.env.local` secrets.
+- Do not add new behavior to `frontend/src/pages/legacy-pages.tsx`.
+- All generated content must be reviewable and editable before use.
+- Content that is sent, copied, exported, or saved as final must have a review path.
+- Every implementation phase must run `npm run lint:structure`, `npm run typecheck`, `npm run check`, and `npm run build`.
+- Every implementation phase must create or update an appropriate report under `docs/quality/`.
+- Future clean source archives must respect `.gitignore` and exclude `.env.local`, SQLite databases, `node_modules`, `dist`, `.DS_Store`, `__MACOSX`, build artifacts, uploads, and runtime data.
+
+## 3. Current Technical Stack
+
+- Frontend: React 19, Vite 6, TypeScript 5.7, lucide-react icons.
+- Backend: Node.js, Express 4, TypeScript, CommonJS output.
+- Database: local SQLite through `better-sqlite3`, WAL mode, foreign keys enabled.
+- AI provider/service layer: `@google/genai`; backend facade in `backend/src/services/ai/core.ts` and `backend/src/services/ai/aiClient.ts`. Supports Gemini API key mode and Google Vertex AI Application Default Credentials mode through configuration.
+- Google integrations: OAuth, Google Sheets, Google Calendar/Meet, Gmail, and Google Cloud ADC reauth endpoint. Implemented behind backend service facades in `backend/src/services/google/`.
+- File/PDF handling: `multer` upload middleware and `pdf-parse` extraction.
+- Validation: Zod schemas in `backend/src/schemas/`.
+- Build/check commands:
+  - `npm run lint:structure`
+  - `npm run typecheck`
+  - `npm run check`
+  - `npm run build`
+  - backend-only: `npm run check --workspace backend`, `npm run build --workspace backend`
+  - frontend-only: `npm run build --workspace frontend`
+
+## 4. Repository Structure
+
+Important current paths:
+
+- Root:
+  - `package.json`: workspace scripts and shared commands.
+  - `scripts/lint-structure.mjs`: structural guardrails.
+  - `scripts/clean.mjs`: cleanup utility; local data is excluded unless explicitly requested.
+  - `docs/quality/*.md`: phase reports and source-of-truth implementation history.
+  - `docs/INOLEAD_MASTER_PROJECT_CONTEXT.md`: this handoff document.
+  - `AGENTS.md`: short operational rules for future coding agents.
+- Frontend:
+  - `frontend/src/main.tsx`: React entrypoint.
+  - `frontend/src/app/App.tsx`: app shell, navigation, route selection.
+  - `frontend/src/app/routes.ts`: route/page type list.
+  - `frontend/src/app/providers.tsx`: provider surface.
+  - `frontend/src/pages/`: page-level screens including Dashboard, All Leads, Lead Profile, Companies, Company Profile, Lead Automation, Conversation Workspace, Meetings Workspace, and legacy pages.
+  - `frontend/src/components/layout/`: command shell and global app layout.
+  - `frontend/src/components/ui/`: shared premium primitives, chips, modals, drawers, empty states.
+  - `frontend/src/components/intelligence/`: reusable decision brief/deck/intelligence surfaces.
+  - `frontend/src/components/dashboard/`: command-center dashboard modules.
+  - `frontend/src/components/leads/`: lead profile, operational cards, filters, queues, P3 carousel.
+  - `frontend/src/components/companies/`: company intelligence panels.
+  - `frontend/src/components/automation/`: lead automation studio components.
+  - `frontend/src/components/messages/`: conversation/outreach workspace components.
+  - `frontend/src/components/meetings/`: meetings workspace components currently present in source.
+  - `frontend/src/components/quality/`: content quality badge/panel/drawer.
+  - `frontend/src/api/`: frontend API clients by feature.
+  - `frontend/src/types/`: shared frontend type models.
+  - `frontend/src/styles/`: design tokens, premium shell, page-specific CSS, print styles.
+- Backend:
+  - `backend/src/server.ts`: backend startup.
+  - `backend/src/app.ts`: Express app composition and route mounting.
+  - `backend/src/db.ts`: base schema, migration runner, SQLite connection.
+  - `backend/src/db/*.ts`: additive migrations.
+  - `backend/src/db/repositories/`: DB repository boundaries.
+  - `backend/src/routes/`: modular API routes.
+  - `backend/src/services/`: business logic, AI, Google, automation, communication, meetings, audit.
+  - `backend/src/services/briefs/`: deterministic decision brief services.
+  - `backend/src/services/audit/`: audit and reprocessing services.
+  - `backend/src/schemas/`: Zod request schemas.
+  - `backend/standards/`: InoLead source standards and ethical rules.
+  - `backend/data/`: runtime SQLite data; must not be included in clean source archives.
+  - `backend/uploads/`: runtime uploads; must not be included in clean source archives.
+
+## 5. Current Architecture
+
+- Frontend shell and routing: `App.tsx` keeps a local `page` state, persists the selected route in localStorage, applies RTL/LTR and language state, and renders the selected page inside `AppShell`.
+- Backend modular routing: `backend/src/app.ts` mounts feature routers under `/api`: health, dashboard, companies, company matching, settings, leads, followups, PDF, automation, audit, briefs, Google, meetings, sync, communication, and content quality.
+- Service/repository boundaries: routes parse/validate input and delegate to services or repositories. Repositories isolate direct SQL for entities such as companies, B3 profiles, InoFit offers, automation runs, communication events, decision briefs, audit runs, and content quality checks.
+- AI service facade: `aiClient.ts` re-exports `core.ts` functions. UI actions call backend routes explicitly; the backend calls Gemini/Vertex only for requested generation/review operations.
+- Google service facades: `googleAuth`, `googleSheets`, `googleCalendar`, and `googleGmail` re-export functions from Google core services. Google mutations are behind explicit API calls.
+- Local SQLite persistence: `db.ts` creates base tables and applies migrations in order. Runtime data is local.
+- Account-based intelligence model: Phase 4 introduced company/account tables and scoped intelligence while preserving legacy lead-level data.
+- Communication timeline: Phase 14 introduced `communication_events` as the source of truth for drafts, sent messages, replies, follow-ups, and future artifact handoffs.
+- Content quality gate: Phase 14B introduced stored deterministic and optional AI quality checks.
+- Audit/reprocessing backend: Phase 9 introduced deterministic intelligence audit and guarded reprocessing queues.
+- Meetings lifecycle: source currently contains a Meetings Workspace, meeting lifecycle migration, routes, services, and UI. There is no matching `docs/quality` Phase 15 report in the repository, so treat this area as present in code but not formally completed until validated and reported.
+
+## 6. Core Domain Model
+
+- Lead: an individual person. Lead data includes identity, role, contact methods, priority, message state, P3 intelligence, and lead-entry fit.
+- Company / Account: an organization. Companies can exist independently from leads.
+- Lead-company role: a link between a lead and a company, including role title, primary flag, confidence, and source.
+- P3: person/profile intelligence. P3 belongs to Lead.
+- B3: business/account intelligence. B3 belongs to Company, not Lead. Legacy `b3_analysis` remains readable for backward compatibility.
+- Company InoFit: account-level fit and offer logic. It belongs to Company.
+- Lead Entry InoFit: explains how to enter a company through a specific lead. It belongs to Lead plus Company context.
+- Opportunity InoFit: opportunity-scoped fit and offer logic. It belongs to Opportunity.
+- Outreach: generated or reviewed message content for a lead, but it must use company context where available.
+- Communication Event: timeline record for drafts, sent messages, copied messages, replies, follow-ups, meeting/proposal/presentation handoffs, and future artifact placeholders.
+- Decision Brief: short operational recommendation used by dashboard, lead profile, company profile, and meeting prep. Briefs are not long reports.
+- Content Quality Check: stored validation result for generated/reviewed content. It contains status, score, issues, warnings, suggestions, blocked reasons, and confidence.
+- Audit Finding: deterministic issue found by the audit system, such as missing data, stale briefs, missing B3, weak message, or unresolved company match.
+- Reprocessing Job: guarded queue that can apply safe deterministic fixes or prepare selected AI-refresh work without silent overwrite.
+- Meeting: scheduled or proposed conversation linked to lead/company and communication events. Current source includes meeting brief, transcript, summary, and post-meeting follow-up support.
+- Sales Artifact: future/quality-gate content type for proposals, decks, and exportable sales assets. Content quality support exists; full Proposal/Presentation/Export Studio is not formally implemented in reported phases.
+
+## 7. Database and Migrations
+
+Base tables created in `backend/src/db.ts`:
+
+- `schema_migrations`
+- `settings`
+- `google_tokens`
+- `leads`
+- `p3_analysis`
+- `b3_analysis` legacy lead-level B3
+- `inofit_offers` legacy name, later migrated/scoped by Phase 4
+- `outreach_events` legacy outreach table
+- `followups`
+- `meetings`
+- `sync_logs`
+- `lead_pdf_sources`
+
+Additive/current migration files:
+
+- `backend/src/db/accountBasedMigration.ts`
+  - migration id: `2026-06-27-account-based-intelligence-v1`
+  - creates `companies`, `lead_company_roles`, `b3_profiles`, scoped `inofit_offers`, `opportunities`, `opportunity_leads`, `source_evidence`, `company_match_candidates`, `automation_runs`, `decision_briefs`
+  - adds nullable `leads.primary_company_id`
+  - renames old `inofit_offers` to `inofit_offers_legacy` when needed
+  - backfills companies, roles, scoped InoFit, company B3 where safe, and source evidence
+- `backend/src/db.ts`
+  - migration id: `2026-06-27-add-operational-indexes`
+  - migration id: `2026-06-27-company-matching-v1`
+  - migration id: `2026-06-27-decision-brief-system-v1`
+- `backend/src/db/intelligenceAuditMigration.ts`
+  - creates `intelligence_audit_runs`, `intelligence_audit_items`, `reprocessing_jobs`, `reprocessing_job_items`
+- `backend/src/db/communicationEventsMigration.ts`
+  - migration id: `2026-06-29-communication-events-v1`
+  - creates `communication_events`
+  - backfills legacy outreach, replies, follow-ups, and meetings into timeline events
+- `backend/src/db/contentQualityChecksMigration.ts`
+  - migration id: `2026-06-30-content-quality-checks-v1`
+  - creates `content_quality_checks`
+- `backend/src/db/meetingLifecycleMigration.ts`
+  - migration id: `2026-06-30-meeting-lifecycle-v1`
+  - adds meeting lifecycle columns and creates `meeting_summaries`, `meeting_brief_reviews`, `meeting_source_events`, `meeting_transcripts`
+  - present in source, but no Phase 15 quality report exists yet
+
+Legacy tables must remain readable:
+
+- `b3_analysis`
+- `inofit_offers_legacy`
+- `outreach_events`
+- `followups`
+- original lead columns used by Google Sheets
+
+Destructive migrations are forbidden. Existing legacy data must remain usable while new account-based records are added alongside it.
+
+## 8. API Map
+
+All routes are mounted under `/api`.
+
+Health/dashboard:
+
+- `GET /health`: service health.
+- `GET /dashboard`: legacy dashboard summary.
+- `GET /dashboard/command-center`: deterministic cached command center, decision briefs, urgent queues, audit signal.
+
+Leads:
+
+- `GET /leads`: list leads; supports `view=not-sent` and `view=archived`.
+- `GET /leads-operational-context`: operational truth for All Leads, company state, intelligence readiness, audit hints.
+- `POST /leads`: create lead, complete staged automation if provided, optional auto sheet push.
+- `POST /leads/duplicates`: duplicate check.
+- `GET /leads/:id`: lead detail.
+- `PUT /leads/:id`: update lead.
+- `GET /leads/:id/source-evidence`: lead evidence.
+- `POST /leads/:id/mark-sent`, `/mark-replied`, `/archive`, `/restore`: lifecycle actions.
+
+Companies/accounts:
+
+- `GET /companies`: company list with known leads, B3/InoFit status, opportunity summary.
+- `POST /companies`: create company.
+- `GET /companies/:id`: company profile bundle.
+- `PATCH /companies/:id`: update company.
+- `GET /companies/:id/source-evidence`: company evidence.
+- `GET /companies/:id/timeline`: account activity timeline.
+- `GET /companies/:id/leads`: linked leads.
+- `GET /companies/:id/opportunities`: opportunities.
+- `POST /companies/:id/generate-b3`: explicit company B3 generation/reuse.
+- `POST /companies/:id/generate-inofit`: explicit company InoFit generation/reuse; requires B3.
+
+Company matching:
+
+- `POST /companies/match`: match or apply company match.
+- `GET /company-match-candidates`: pending candidates.
+- `POST /company-match-candidates/:id/accept`: accept candidate and link lead.
+- `POST /company-match-candidates/:id/reject`: reject, optionally create new company.
+- `POST /company-match-candidates/:id/ignore`: leave unassigned.
+
+Automation:
+
+- `POST /ai/analyze-lead`: legacy AI analysis.
+- `GET /automation/runs/:id`: automation run status.
+- `POST /automation/check-pdf-duplicate`: duplicate preview from PDF.
+- `POST /automation/research-from-pdf`: staged account-aware PDF research.
+- `POST /automation/run-from-pdf`: full account automation from PDF.
+- `POST /automation/research-from-lead`: run automation on existing lead.
+- `POST /automation/b3`: generate/reuse company B3.
+- `POST /automation/opportunities`: generate InoFit/opportunity fit.
+- `POST /automation/outreach`: generate selected outreach.
+- `POST /leads/:id/build-p3`, `/build-b3`, `/build-inofit`: explicit missing-intelligence actions from lead surfaces.
+
+Conversations/communication events:
+
+- `GET /conversations`: queue/list workspace data.
+- `GET /leads/:id/communication-events`: lead timeline.
+- `POST /leads/:id/communication-events`: create event.
+- `PUT /communication-events/:id`: update event.
+- `POST /communication-events/:id/replace`: replace current draft with versioning.
+- `POST /communication-events/:id/mark-sent`: explicit sent confirmation.
+- `POST /communication-events/:id/record-copy`: record manual copy.
+- `POST /leads/:id/replies`: capture reply.
+- `POST /communication-events/:id/generate-response`: explicit suggested response generation.
+- `POST /leads/:id/generate-follow-up`: explicit no-reply follow-up draft.
+- `POST /leads/:id/generate-outreach`: explicit outreach draft.
+- `POST /leads/:id/communication-handoff`: meeting/proposal/presentation handoff event only.
+
+Content quality:
+
+- `POST /content-quality/check`: deterministic quality check.
+- `POST /content-quality/ai-review`: optional AI review with `confirm: true`; does not rewrite content.
+- `GET /content-quality/entity/:entityType/:entityId`: list checks.
+- `GET /content-quality/:id`: get one check.
+
+Audit/reprocessing:
+
+- `POST /audit/intelligence/run`: deterministic audit run.
+- `GET /audit/intelligence/runs`: list runs.
+- `GET /audit/intelligence/runs/:id`: run detail.
+- `GET /audit/intelligence/items`: filter items.
+- `POST /audit/intelligence/items/:id/resolve`: resolve item.
+- `POST /audit/intelligence/items/:id/ignore`: ignore item.
+- `POST /reprocessing/jobs`: create guarded job.
+- `GET /reprocessing/jobs`, `GET /reprocessing/jobs/:id`: inspect jobs.
+- `POST /reprocessing/jobs/:id/run`: run with explicit confirmation.
+- `POST /reprocessing/jobs/:id/cancel`: cancel.
+
+Google/Sheets/Gmail/Calendar/Meet:
+
+- `GET /google/status`: OAuth status, no token exposure.
+- `GET /google/auth-url`: OAuth start URL.
+- `GET /google/oauth-callback`: OAuth callback.
+- `POST /google/disconnect`: disconnect.
+- `POST /google-cloud/reauth`: starts local Google Cloud ADC login.
+- `POST /google/sheets/test`: test sheet access.
+- `POST /google/sheets/pull`: pull leads from sheet.
+- `POST /google/sheets/push`: push leads to sheet.
+- `POST /google/calendar/test`: test Calendar access.
+- `GET /google/calendar/events`: list calendar events.
+- `POST /google/calendar/create-event`: explicit Calendar/Meet event creation.
+- `GET /google/gmail/messages`: list Gmail messages.
+- `POST /google/gmail/send`: explicit Gmail send.
+
+Settings/sync logs:
+
+- `GET /settings`, `PUT /settings`: sheet settings and sync mode.
+- `GET /sync/logs`: sync log list.
+
+Meetings:
+
+- `GET /meetings`, `POST /meetings`: legacy meeting list/create.
+- `GET /meeting-workspace`: meeting lifecycle workspace.
+- `GET /meeting-workspace/:kind/:id`: meeting/opportunity detail.
+- `POST /meeting-opportunities/:id/propose`: record proposed meeting times.
+- `POST /meeting-workspace/manual`: create local meeting.
+- `POST /meeting-workspace/calendar`: create Google Calendar/Meet meeting with confirmation.
+- `POST /meetings/:id/brief/generate`, `/brief/review`: prep brief lifecycle.
+- `POST /meetings/:id/held`: mark held.
+- `POST /meetings/:id/transcripts`: explicit transcript/notes import.
+- `POST /meetings/:id/summary/generate`, `/summaries`: draft/save summary.
+- `POST /meetings/:id/post-follow-up/generate`, `/post-follow-up/:eventId/mark-sent`: post-meeting follow-up.
+- `POST /meetings/:id/handoffs`: meeting-to-proposal/presentation/scope handoffs.
+
+## 9. Frontend Route Map
+
+The app uses page-state routing, not a browser router.
+
+- Dashboard (`dashboard`)
+  - Purpose: decision/action command center.
+  - Data source: `/dashboard/command-center`.
+  - Components: `DashboardHero`, `WatchRail`, `UrgentQueue`, `DecisionBriefDeck`, drilldown/detail modals.
+  - AI on load: no; deterministic cached brief refresh only.
+  - Safety: summary surfaces only, no long report dumps.
+- All Leads (`leads`)
+  - Purpose: operational lead manager, work queues, filters, bulk actions.
+  - Data source: `/leads`, `/leads-operational-context`, audit APIs as needed.
+  - Components: `LeadWorkQueue`, `LeadOperationalCard`, `LeadFilters`, `LeadBulkActions`, intelligence chips.
+  - AI on load: no.
+  - Safety: lead status and company truth must reflect stored data.
+- Lead Profile (`profile`)
+  - Purpose: complete lead intelligence profile.
+  - Data source: `/leads/:id`, decision brief, source evidence, related company/brief/audit data.
+  - Components: `LeadProfileHeader`, `LeadDecisionBrief`, `LeadProfileSections`, `P3Carousel`, quality/evidence views.
+  - AI on load: no.
+  - Safety: P3 remains lead-level; B3 shown through company context where available.
+- Companies (`companies`)
+  - Purpose: account list and company intelligence overview.
+  - Data source: `/companies`.
+  - Components: company list and action cards.
+  - AI on load: no.
+- Company Profile (`companyProfile`)
+  - Purpose: account intelligence, relationship map, B3/InoFit, contact discovery, evidence, audit.
+  - Data source: `/companies/:id`, company evidence/timeline/briefs/audit.
+  - Components: `CompanyHero`, `CompanyPanels`, `CompanyEntryBrief`.
+  - AI on load: no.
+  - Safety: company B3 and Company InoFit are explicit actions.
+- Lead Automation (`automation`)
+  - Purpose: review-first PDF/existing-lead automation studio.
+  - Data source: automation APIs and leads APIs.
+  - Components: `PdfUploadCard`, `AutomationStepper`, `CompanyMatchPanel`, `AutomationResultPreview`, `SourceEvidencePreview`, `OutreachDraftPanel`.
+  - AI on load: no; AI only after explicit button clicks.
+  - Safety: duplicate PDFs are blocked early; existing lead overwrite requires confirmation; company matching gates company intelligence.
+- Conversations (`conversations`)
+  - Purpose: outreach, replies, follow-ups, commercial handoffs.
+  - Data source: `/conversations`, `/leads/:id/communication-events`, content quality APIs.
+  - Components: queue rail, review panel, context rail, message/reply/follow-up/quality drawers.
+  - AI on load: no.
+  - Safety: LinkedIn/WhatsApp copy-only, Gmail confirmation-only, quality gate before reviewed/sent state.
+- Meetings (`meetings`)
+  - Purpose: meeting lifecycle workspace currently present in source.
+  - Data source: `/meeting-workspace` and meeting lifecycle endpoints.
+  - Components: `MeetingQueueRail`, `MeetingReviewPanel`, `MeetingContextRail`, meeting drawers.
+  - AI on load: no; brief/summary/follow-up AI actions are explicit.
+  - Safety: Google Calendar/Meet creation requires confirmation; transcript import is explicit.
+- Archive/Nurture (`archived`)
+  - Purpose: legacy archived lead list.
+  - Data source: `/leads?view=archived`.
+  - Components: legacy `LeadList`.
+  - AI on load: no.
+- Emails (`emails`)
+  - Purpose: legacy email helper surface.
+  - Data source: legacy Google/Gmail endpoints where used.
+  - AI on load: no.
+- Settings (`settings`)
+  - Purpose: Google/Sheets/sync settings.
+  - Data source: `/settings`, Google status/test/pull/push routes.
+  - Safety: no secret exposure.
+- Sync Logs (`logs`)
+  - Purpose: legacy sync log viewer.
+  - Data source: `/sync/logs`.
+
+## 10. Phase History
+
+Phase 0 Cleanup/Safety (`00`-`03` reports):
+
+- Changed: repo hygiene, API safety, PDF/database safety, operational indexes, verification checklist.
+- Important files: cleanup reports, structure lint, base docs.
+- Safety: preserve SQLite, exclude runtime artifacts, verify Google/PDF/database risk areas.
+- Risks: external Google OAuth/scopes can still expire; local environment secrets must remain local.
+- Deferred: deeper modularization and account model.
+
+Phase 1 Frontend Extraction (`04_frontend_extraction_report.md`):
+
+- Changed: frontend extraction out of the initial monolithic surface.
+- Important files: frontend page/component structure.
+- Safety: compatibility boundary preserved.
+- Risks/deferred: further extraction order documented.
+
+Phase 2 Design Tokens (`05_design_tokens_report.md`):
+
+- Changed: design token foundation.
+- Important files: `frontend/src/styles/tokens.css`, base/style imports.
+- Safety: no runtime behavior change.
+- Deferred: full page redesign.
+
+Phase 3 Backend Modularization (`06_backend_modularization_report.md`):
+
+- Changed: backend app/server/routes/services modularized.
+- Important files: `backend/src/app.ts`, `backend/src/server.ts`, `backend/src/routes/*`, `backend/src/services/*`.
+- Safety: integration routes preserved.
+- Deferred: account/company tables and data migration.
+
+Phase 4 Account-Based Migration (`07_account_based_migration_report.md`):
+
+- Changed: account-based data model; companies, roles, company-level B3, scoped InoFit, opportunities, evidence, automation runs, decision briefs.
+- Safety: existing lead data and legacy lead-level B3/InoFit preserved.
+- Risk: some leads may remain unlinked if no safe company match exists.
+- Deferred: stronger company matching.
+
+Phase 5 Company Matching / Account Automation (`08_company_matching_pipeline_report.md`):
+
+- Changed: company matching service, candidate lifecycle APIs, account-aware automation pipeline.
+- Safety: confidence thresholds, pending confirmation for ambiguous matches, no Google changes.
+- Deferred: UI redesign and deeper public crawling.
+
+Phase 6 Decision Briefs (`09_decision_briefs_report.md`):
+
+- Changed: deterministic decision brief system and command center data.
+- Safety: no heavy AI by default; cached deterministic generation.
+- Deferred: richer AI refinement and UI overhaul.
+
+Phase 7 Premium UI System (`10_ui_system_report.md`):
+
+- Changed: Premium Monochrome Glass Command UI foundation and primitives.
+- Safety: no full page redesign yet.
+- Deferred: page-specific redesigns.
+
+Phase 8 Dashboard Redesign and Corrections (`11_dashboard_redesign_report.md`):
+
+- Changed: dashboard became a decision/action command center with visual hierarchy, drilldowns, explainability, and fixes through 8B, 8C, and final corrections.
+- Safety: no AI on dashboard load; no backend/Google/data compatibility changes.
+- Deferred: non-dashboard pages.
+
+Phase 9 Intelligence Audit & Reprocessing Backend (`12_intelligence_audit_reprocessing_report.md`):
+
+- Changed: deterministic audit and guarded reprocessing queue.
+- Safety: audit is read-only except audit/queue tables; AI refresh requires explicit selected items and confirmation.
+- Deferred: audit UI and broader automatic repairs.
+
+Phase 10 Lead Profile Redesign (`13_lead_profile_redesign_report.md`):
+
+- Changed: lead profile became a compact intelligence workspace.
+- Data: lead details, decision brief, related company leads, cached briefs, audit items, source evidence.
+- Safety: no AI on load.
+- Deferred: further interaction polish.
+
+Phase 11 Company Intelligence UI (`14_company_intelligence_ui_report.md`):
+
+- Changed: Companies and Company Profile account intelligence UI.
+- Safety: company B3/InoFit explicit.
+- Deferred: truth/audit polish completed in 11B.
+
+Phase 11B Entity UI Truth & Polish (`14b_entity_ui_truth_and_polish_report.md`):
+
+- Changed: audit mapping corrections, completion stack, lead/company/profile truth fixes, dashboard deck micro-fix.
+- Risk: legacy location extraction noise remains displayed as stored.
+- Deferred: All Leads redesign.
+
+Phase 12 All Leads Redesign (`15_all_leads_redesign_report.md`):
+
+- Changed: operational queues, filters, deck/list/table views, bulk actions, intelligence/audit truth chips.
+- Safety: no new AI-on-load behavior.
+- Deferred: company match truth correction.
+
+Phase 12B Company Match Truth Correction (`15b_all_leads_company_truth_report.md`):
+
+- Changed: All Leads company truth mapping, queue priority, filters, chips.
+- Safety: backend adapter uses live truth; no stored data rewrite.
+- Deferred: Lead Automation Studio.
+
+Phase 13 Lead Automation Studio (`16_lead_automation_studio_report.md`):
+
+- Changed: dedicated review-first AI workflow studio replacing routed legacy automation page.
+- Safety: duplicate check, company match gates, generated/reused/skipped/pending summary, review before save.
+- Deferred: later conversation and meeting workspaces.
+
+Phase 13B Lead Automation UI Layout Fix (`16b_lead_automation_ui_layout_fix_report.md`):
+
+- Changed: command bar overlap, grid/right-rail overlap, save confirmation, responsive behavior.
+- Safety: UI-only; no Google/data model changes.
+- Deferred: Phase 14 and later.
+
+Phase 14 Conversation & Outreach Workspace (`17_conversation_outreach_workspace_report.md`):
+
+- Changed: conversation workspace, communication timeline, reply capture, suggested response, no-reply follow-up, future artifact event types, commercial handoff.
+- Safety: no auto-send; Gmail explicit; LinkedIn/WhatsApp copy-only; proposal/presentation/meeting handoffs are placeholders only.
+- Deferred: Meetings lifecycle and Proposal/Presentation/Export Studio.
+
+Phase 14B Content Quality Gate Foundation (`17b_content_quality_gate_foundation_report.md`):
+
+- Changed: stored content quality layer, deterministic checks, optional AI review, conversation integration.
+- Safety: AI review requires explicit confirmation and does not rewrite/send/create files.
+- Deferred: full Phase 15/16 integrations and audit UI.
+
+Unreported current source:
+
+- The code currently includes meeting lifecycle migration, services, APIs, UI, and frontend types/components. Because there is no `docs/quality` Phase 15 report, treat it as source-present but not formally completed/released until validated and documented.
+
+## 11. Current Known Data Truth
+
+Historical/current-at-report-time observations from quality reports:
+
+- Phase 5 reported 59 existing leads readable on a copied database.
+- Phase 5 reported two Phase 4 leads without safely identified company.
+- Phase 7 manual verification referenced 63 leads in the UI.
+- Phase 12/12B reports include queue/company-truth counts that were valid at report time.
+- Phase 14 introduced communication event backfill and timeline event counts at report time.
+- Phase 14B reported deterministic content quality examples and existing database sanity checks at report time.
+
+These numbers may change. The app must compute live truth from SQLite using current tables and APIs. Do not hardcode report-time counts into UI or logic.
+
+## 12. UI/UX System Rules
+
+The intended UI system is Premium Monochrome Glass Command UI:
+
+- Use white, warm white, gray, charcoal, and black as the base.
+- Coral is reserved for primary or urgent action.
+- Cyan is reserved for intelligence/focus highlights.
+- Avoid colorful generic admin-dashboard styling.
+- Avoid equal-size generic KPI grids when the page is decision-oriented.
+- Prefer decision-first pages: one clear next action where possible.
+- Use asymmetric layouts where content density differs.
+- Use modals/drawers for detail; do not dump long reports on main surfaces.
+- Avoid large raw markdown blocks, raw JSON, `[object Object]`, and long unstructured text panels.
+- Use compact cards, chips, tabs, segmented controls, drawers, and explicit actions.
+
+Visual QA requirement:
+
+- Passing build is not enough.
+- For UI work, use browser/Playwright screenshots where possible.
+- Check at 1440x900, 1366x768, 1280x800, and mobile width.
+- If build passes but UI is visually broken, create a fix phase before continuing.
+
+## 13. AI and Safety Rules
+
+- AI must be explicit and review-first.
+- No AI on page load.
+- No AI on every keystroke.
+- No bulk AI regeneration unless explicitly designed and confirmed.
+- AI output must never overwrite content silently.
+- Generated content must pass the Content Quality Gate where applicable.
+- Deterministic checks should run before AI review.
+- AI quality review requires explicit confirmation.
+- AI review must not rewrite, send, export, or create Google files automatically.
+- User-facing generation buttons must show loading/error states.
+- Google Cloud/Vertex reauth errors should be surfaced with a clear re-authenticate path, not raw confusing errors.
+
+## 14. Content Quality Gate
+
+Implemented in Phase 14B.
+
+Supported content types:
+
+- `p3_profile`
+- `b3_profile`
+- `lead_inofit`
+- `company_inofit`
+- `outreach_message`
+- `suggested_reply`
+- `follow_up_message`
+- `captured_reply_summary`
+- `meeting_brief`
+- `meeting_summary`
+- `proposal`
+- `presentation_deck`
+- `sales_artifact`
+- `generic_note`
+
+Supported entity types:
+
+- `lead`
+- `company`
+- `meeting`
+- `artifact`
+- `communication_event`
+- `system`
+
+Statuses:
+
+- `passed`
+- `warning`
+- `blocked`
+- `not_checked`
+
+Stored fields include content hash, score, issues, warnings, suggestions, blocked reasons, confidence, checked-by mode, timestamps, and metadata.
+
+Deterministic validation catches empty content, raw JSON, `[object Object]`, unresolved placeholders, auto-send flags, unsupported pricing, unsupported contact information, false prior-relationship claims, unconfirmed meeting claims, aggressive tone, missing CTA, overlong channel messages, and sales-artifact risks.
+
+AI review behavior:
+
+- Requires `confirm: true`.
+- Uses deterministic result as input.
+- Stores review output.
+- Does not rewrite the content.
+- Does not approve/send/export automatically.
+
+Approval behavior:
+
+- Passed content can be saved as reviewed.
+- Warning content can be approved with explicit warning override where integrated.
+- Blocked content cannot be approved for send/export.
+- Mark Sent and Gmail send require reviewed state where integrated.
+- Historical content is not bulk-checked automatically.
+
+## 15. Conversation & Outreach Lifecycle
+
+Phase 14 behavior:
+
+- Message draft: created from existing message or explicit generation.
+- Review: user edits and saves reviewed draft.
+- Replacement: replacing a draft keeps the previous version in timeline.
+- Copy/manual send: LinkedIn and WhatsApp are copied manually; copying is logged.
+- Mark sent: explicit confirmation required.
+- Gmail: explicit confirmation required; sends only reviewed email drafts through backend.
+- Reply capture: user manually records lead reply and channel.
+- Suggested response: explicit AI draft based on captured reply and context.
+- No-reply follow-up: explicit generation on available channel; no automatic send.
+- Commercial handoff: meeting/proposal/presentation needed states create timeline events and next action only.
+- Future-compatible event types include proposal, presentation, brand assets, transcript, summary, and post-meeting follow-up placeholders.
+- Timeline truth: `communication_events` should be treated as the current source of truth for conversation state.
+
+## 16. Current Roadmap
+
+Because the repository contains Phase 15 meeting code but no Phase 15 quality report, the next safe step is to validate and document that work before moving to Phase 16.
+
+Recommended next phases:
+
+1. Phase 15 Validation / Meetings Workspace & Meeting Lifecycle Completion
+   - Goal: verify current meeting lifecycle source, fix only necessary issues, and create the missing Phase 15 quality report.
+   - Guardrails: no Google Calendar/Meet mutation without explicit confirmation; no transcript import without explicit user input; no AI summary on load.
+   - Expected report: `docs/quality/18_meetings_workspace_report.md` or a clearly named Phase 15 report.
+   - Acceptance: meeting queues, manual scheduling, Calendar/Meet scheduling, prep brief review, transcript import, summary draft/save, and post-meeting follow-up are safe and validated.
+2. Phase 16 Proposal, Presentation & Export Studio
+   - Goal: proposal/deck/export workspace using company/lead/opportunity context and content quality gate.
+   - Guardrails: no Google Slides/Drive mutation without confirmation; no generated artifact is final until reviewed; brand assets must be explicit.
+   - Expected report: `docs/quality/19_proposal_presentation_export_report.md`.
+   - Acceptance: drafts are reviewable/editable, export-safe, and linked to timeline without raw JSON.
+3. Phase 17 Settings, Sync Logs & Integration Health Center
+   - Goal: modernize settings, sync logs, OAuth/ADC reauth visibility, Google health.
+   - Guardrails: no secret exposure, no token printing, preserve Sheets `WebAdress`.
+   - Expected report: `docs/quality/20_settings_integration_health_report.md`.
+4. Phase 18 Ask InoLead, Global Search & Notification Center
+   - Goal: assistant/search/notification layer over local CRM state.
+   - Guardrails: actions require confirmation; AI cannot mutate records silently.
+   - Expected report: `docs/quality/21_ask_inolead_search_notifications_report.md`.
+5. Phase 19 Audit & Reprocessing UI
+   - Goal: UI over Phase 9 audit/reprocessing backend and content quality history.
+   - Guardrails: no bulk AI or destructive reprocessing without explicit selection and confirmation.
+   - Expected report: `docs/quality/22_audit_reprocessing_ui_report.md`.
+6. Phase 20 Final QA / Release Candidate
+   - Goal: end-to-end validation, archive hygiene, source packaging rules, visual QA.
+   - Guardrails: exclude runtime files and secrets; respect `.gitignore`.
+   - Expected report: `docs/quality/23_release_candidate_report.md`.
+
+## 17. How Codex Must Work From Now On
+
+- Inspect current source first.
+- Read this document and the latest `docs/quality/*.md` report before changing code.
+- Make small phase-based changes.
+- Never make broad rewrites without instruction.
+- Preserve Google Sheets compatibility and `WebAdress`.
+- Preserve SQLite data and legacy tables.
+- Do not add behavior to `legacy-pages.tsx`.
+- Run required commands: `npm run lint:structure`, `npm run typecheck`, `npm run check`, `npm run build`.
+- Create or update a quality report.
+- List changed files.
+- List known risks and deferred items.
+- Ask for screenshot/visual QA when UI is involved.
+- If build passes but UI is visually broken, stop and create a fix phase before continuing.
+- Do not inspect or expose `.env.local`.
+- Do not include local/runtime files in future clean source archives.
+
+## 18. Recommended New Chat Bootstrap Prompt
+
+Copy/paste this into a new AI/Codex chat:
+
+```text
+We are continuing the local InoLead CRM project.
+
+Use docs/INOLEAD_MASTER_PROJECT_CONTEXT.md as the source of truth. Do not assume memory from prior chats.
+
+First inspect the current source code and the latest docs/quality/*.md report. Ask which phase was last completed if it is unclear, and request the latest quality report if one is missing.
+
+Respect all non-negotiable rules:
+- never rename WebAdress
+- never reset/delete SQLite data
+- additive/idempotent migrations only
+- no AI on page load or every keystroke
+- no auto-send
+- LinkedIn/WhatsApp are copy-only
+- Gmail and Google mutations require explicit confirmation
+- no secrets/tokens exposed or inspected from .env.local
+- no raw JSON or [object Object] in UI
+- do not add behavior to legacy-pages.tsx
+- run lint/typecheck/check/build
+- create a quality report for every phase
+
+Before implementing anything, confirm the current completed phase and any mismatches between the plan and actual source.
+```
+
+## 19. Source Archive Hygiene
+
+Future clean source archives must not include local/runtime files. Respect `.gitignore` and exclude:
+
+- `.env.local`, `.env`, `.env.*.local`
+- SQLite files and WAL/SHM files
+- `backend/data/`
+- `backend/uploads/`
+- `node_modules/`
+- `dist/`, `frontend/dist/`, `backend/dist/`
+- `.DS_Store`
+- `__MACOSX/`
+- `*.tsbuildinfo`
+- coverage and other generated outputs
+
+## 20. Verification Contract
+
+For implementation phases, run:
+
+```bash
+npm run lint:structure
+npm run typecheck
+npm run check
+npm run build
+```
+
+Documentation-only phases should still run these commands unless unavailable. If a command fails, report the exact failure and do not claim completion.

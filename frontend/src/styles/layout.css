@@ -1,0 +1,3 @@
+/* Shared application geometry. Screen-specific rules remain in pages.css. */
+.shell { min-width: 0; }
+.workspace, main { min-width: 0; }

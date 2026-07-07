@@ -1,0 +1,121 @@
+.glassPanel,
+.glass-panel {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: var(--blur-glass);
+}
+.glassPanel { padding: var(--space-4); }
+.glassPanel.importance-critical { padding: var(--space-6); box-shadow: var(--shadow-float); }
+.glassPanel.importance-high { padding: var(--space-5); }
+.glassPanel.importance-low { padding: var(--space-3); box-shadow: none; background: var(--bg-glass-muted); }
+.glassPanel.importance-hidden { display: none; }
+
+.floatingWidget { min-width: 0; }
+.widgetHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.widgetHeader h2 { margin-top: 2px; font-size: var(--text-lg); }
+.widgetActions, .actionBar, .heroActionControls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.actionBar { justify-content: flex-end; padding: var(--space-2) 0; }
+
+.heroActionCard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-5); align-items: center; background: var(--bg-dark-glass); color: var(--text-invert); border-color: rgba(255, 255, 255, .16); }
+.heroActionCard h2 { margin: 4px 0 6px; font-size: clamp(20px, 2vw, 30px); }
+.heroActionCard p { max-width: 680px; margin: 0 0 var(--space-4); color: rgba(255, 255, 255, .7); }
+.heroActionCard .uiEyebrow { color: rgba(255, 255, 255, .55); }
+
+.uiChip {
+  max-width: 100%;
+  min-height: 24px;
+  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .66);
+  color: #505050;
+  font-size: var(--text-xs);
+  font-weight: 750;
+  line-height: 1.25;
+}
+.uiChip.tone-active { color: #154f3a; border-color: rgba(24, 160, 88, .22); background: rgba(24, 160, 88, .08); }
+.uiChip.tone-urgent { color: #9f311c; border-color: rgba(255, 77, 46, .3); background: rgba(255, 77, 46, .08); }
+.uiChip.tone-ai { color: #075f90; border-color: rgba(0, 166, 255, .25); background: rgba(0, 166, 255, .07); }
+.uiChip.tone-success { color: #175e3d; border-color: rgba(24, 160, 88, .22); background: rgba(24, 160, 88, .07); }
+.uiChip.tone-warning { color: #685817; border-color: rgba(154, 125, 0, .25); background: rgba(154, 125, 0, .07); }
+.priorityChip { min-width: 34px; justify-content: center; }
+
+.nextActionButton { min-height: 36px; padding: 6px 11px; justify-content: space-between; background: var(--accent-primary); color: white; border-color: var(--accent-primary); }
+.nextActionButton:hover { background: #e83f22; border-color: #e83f22; }
+.iconButton { width: 34px; height: 34px; min-height: 34px; padding: 0; border-radius: var(--radius-xs); background: rgba(255, 255, 255, .64); }
+
+.premiumEmptyState { min-height: 160px; padding: var(--space-6); display: grid; justify-items: center; align-content: center; gap: var(--space-2); text-align: center; color: var(--text-muted); }
+.premiumEmptyState strong { color: var(--text-main); }
+.premiumEmptyState p { margin: 0; max-width: 420px; }
+.emptyStateIcon { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--border-soft); border-radius: 50%; background: rgba(255, 255, 255, .62); }
+
+.compactStatsRail { margin: 0; display: flex; align-items: stretch; gap: 1px; overflow-x: auto; }
+.compactStatsRail > div { min-width: 110px; padding: var(--space-2) var(--space-3); border-inline-start: 1px solid var(--border-soft); }
+.compactStatsRail > div:first-child { border-inline-start: 0; }
+.compactStatsRail dt { color: var(--text-muted); font-size: var(--text-xs); }
+.compactStatsRail dd { margin: 2px 0 0; font-size: var(--text-lg); font-weight: 800; }
+
+.overlayOpen { overflow: hidden; }
+.glassOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  padding: clamp(12px, 4vw, 48px);
+  display: grid;
+  place-items: center;
+  background: rgba(15, 15, 15, .32);
+  backdrop-filter: blur(12px);
+}
+.glassDialog, .sideDrawer {
+  width: min(920px, 100%);
+  max-height: min(86vh, 860px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(252, 252, 250, .92);
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dark);
+  backdrop-filter: var(--blur-glass);
+}
+.glassDialog.messageModal {
+  width: min(820px, 100%);
+  max-height: min(86vh, 760px);
+  padding: 0;
+  overflow: hidden;
+  background: rgba(252, 252, 250, .92);
+  border-color: rgba(255, 255, 255, .72);
+}
+.premiumMessageModal > .overlayActionBar { margin: 0; }
+.premiumMessageModal > .overlayBody { overflow: auto; }
+.overlayActionBar { min-height: 66px; padding: var(--space-4) var(--space-5); display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--border-soft); }
+.overlayActionBar > div:first-child { min-width: 0; }
+.overlayActionBar h2 { font-size: var(--text-lg); }
+.overlaySummary { margin-top: 3px; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.overlayActions { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
+.overlayBody { padding: var(--space-5); overflow: auto; overscroll-behavior: contain; }
+.drawerOverlay { place-items: stretch end; padding: var(--space-3); z-index: var(--z-drawer); }
+.sideDrawer { width: min(520px, 100%); height: 100%; max-height: none; border-radius: var(--radius-lg); }
+[dir="rtl"] .drawerOverlay { place-items: stretch start; }
+
+@media (max-width: 620px) {
+  .glassOverlay { padding: 0; align-items: end; }
+  .glassDialog, .sideDrawer { max-height: 92vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .sideDrawer { height: 92vh; width: 100%; }
+  .overlayActionBar { align-items: flex-start; padding: var(--space-4); }
+  .overlayBody { padding: var(--space-4); }
+  .overlayActions { flex-wrap: wrap; justify-content: flex-end; }
+  .heroActionCard { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+@media print {
+  .glassOverlay { display: none !important; }
+}

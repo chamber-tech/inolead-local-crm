@@ -1,0 +1,63 @@
+[
+  {
+    "viewport": "1440x900",
+    "primaryNav": [
+      "Dashboard",
+      "All Leads",
+      "Companies",
+      "Conversations",
+      "Meetings",
+      "Proposals"
+    ],
+    "pickerOptionsAfterSearch": 30,
+    "pickerCountText": "60 matches, refine your search",
+    "selectedByKeyboard": "Abdul Khaliq Mahmood Al-Balushi",
+    "status": "passed"
+  },
+  {
+    "viewport": "1366x768",
+    "primaryNav": [
+      "Dashboard",
+      "All Leads",
+      "Companies",
+      "Conversations",
+      "Meetings",
+      "Proposals"
+    ],
+    "pickerOptionsAfterSearch": 30,
+    "pickerCountText": "60 matches, refine your search",
+    "selectedByKeyboard": "Abdul Khaliq Mahmood Al-Balushi",
+    "status": "passed"
+  },
+  {
+    "viewport": "1280x800",
+    "primaryNav": [
+      "Dashboard",
+      "All Leads",
+      "Companies",
+      "Conversations",
+      "Meetings",
+      "Proposals"
+    ],
+    "pickerOptionsAfterSearch": 30,
+    "pickerCountText": "60 matches, refine your search",
+    "selectedByKeyboard": "Abdul Khaliq Mahmood Al-Balushi",
+    "status": "passed"
+  },
+  {
+    "viewport": "1024x768",
+    "primaryNav": "collapsed icon rail with 6 primary buttons",
+    "pickerOptionsAfterSearch": 30,
+    "pickerCountText": "60 matches, refine your search",
+    "selectedByKeyboard": "Abdul Khaliq Mahmood Al-Balushi",
+    "status": "passed"
+  },
+  {
+    "viewport": "390x844",
+    "primaryNav": "collapsed icon rail with 6 primary buttons",
+    "pickerOptionsAfterSearch": 30,
+    "pickerCountText": "60 matches, refine your search",
+    "selectedByKeyboard": "Alsalt Al Nabhani",
+    "status": "passed"
+  }
+]

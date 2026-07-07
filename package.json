@@ -1,0 +1,25 @@
+{
+  "name": "inolead-local-crm",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first InoLead CRM with Google Sheets, Calendar, PDF import, and Gemini analysis.",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
+    "build": "npm run build --workspace backend && npm run build --workspace frontend",
+    "start": "npm run start --workspace backend",
+    "check": "npm run check --workspace backend && npm run build --workspace frontend",
+    "typecheck": "npm run check --workspace backend && npm run build --workspace frontend",
+    "clean": "node scripts/clean.mjs",
+    "clean:local-data": "node scripts/clean.mjs --include-local-data",
+    "lint:structure": "node scripts/lint-structure.mjs",
+    "validate:phase6": "npm run build --workspace backend && node scripts/validate-phase6.mjs",
+    "qa": "npm run clean && npm install && npm run check && npm run build"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

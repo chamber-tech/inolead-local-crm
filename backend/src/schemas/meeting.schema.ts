@@ -1,0 +1,1 @@
+export { meetingSchema } from "../schemas";
