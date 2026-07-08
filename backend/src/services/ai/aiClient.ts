@@ -4,6 +4,7 @@ export {
   generateB3Automation,
   generateFollowup,
   generateOpportunityAutomation,
+  generateProposalDraftAutomation,
   generateSelectedOutreachAutomation,
   generateSuggestedResponse,
   generateMeetingSummaryDraft,

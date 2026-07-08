@@ -1,17 +1,7 @@
-import { GoogleGenAI } from "@google/genai";
-import { config } from "../../config";
 import { loadOperatingStandards } from "../../standards";
-
-function client() {
-  if (config.genai.apiKey && !config.genai.useVertex) {
-    return new GoogleGenAI({ apiKey: config.genai.apiKey });
-  }
-  return new GoogleGenAI({
-    vertexai: true,
-    project: config.genai.project,
-    location: config.genai.location
-  } as any);
-}
+import { runAiTask } from "./providerRouter";
+import type { AiTask } from "./providerTypes";
+import { googleClient } from "./providers/googleProvider";
 
 export async function analyzeLead(pdfText: string) {
   if (!pdfText.trim()) throw new Error("No PDF text was extracted.");
@@ -44,7 +34,7 @@ Priority Score, Priority Level, Contact Category, Message Type, and Priority Act
 Profile text:
 ${pdfText.slice(0, 30000)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "lead_discovery" });
 }
 
 export async function generateFollowup(lead: any) {
@@ -69,7 +59,7 @@ ${standards}
 Lead:
 ${JSON.stringify(lead, null, 2)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "message_draft" });
 }
 
 export async function improveMessage(lead: any, message: string) {
@@ -87,7 +77,7 @@ ${JSON.stringify(lead, null, 2)}
 Current message:
 ${message}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "improve_message" });
 }
 
 export async function generateSuggestedResponse(lead: any, reply: string, channel?: string, instruction?: string) {
@@ -111,7 +101,7 @@ ${JSON.stringify(lead, null, 2)}
 Captured reply:
 ${reply}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "message_draft" });
 }
 
 export async function generateMeetingSummaryDraft(context: any, sourceText: string) {
@@ -135,7 +125,7 @@ ${JSON.stringify(context, null, 2)}
 Meeting notes or transcript:
 ${sourceText.slice(0, 30000)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "meeting_prep" });
 }
 
 export async function generatePostMeetingFollowUpDraft(context: any, channel: string, kind: string) {
@@ -155,7 +145,7 @@ Follow-up kind: ${kind}
 Context:
 ${JSON.stringify(context, null, 2)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "message_draft" });
 }
 
 export async function reviewContentQuality(input: any, deterministicResult: any) {
@@ -177,7 +167,7 @@ ${JSON.stringify(input, null, 2).slice(0, 30000)}
 Deterministic result:
 ${JSON.stringify(deterministicResult, null, 2).slice(0, 12000)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "content_quality_review" });
 }
 
 export async function researchLeadAutomation(pdfText: string) {
@@ -242,7 +232,7 @@ JSON shape:
 PDF text:
 ${pdfText.slice(0, 30000)}
 `;
-  return generateJson(prompt, { useSearch: true });
+  return generateJson(prompt, { task: "lead_discovery", useSearch: true });
 }
 
 export async function researchExistingLeadAutomation(lead: any) {
@@ -313,7 +303,7 @@ JSON shape:
 CRM lead:
 ${JSON.stringify(lead, null, 2).slice(0, 25000)}
 `;
-  return generateJson(prompt, { useSearch: true });
+  return generateJson(prompt, { task: "lead_discovery", useSearch: true });
 }
 
 export async function generateB3Automation(input: any) {
@@ -349,7 +339,7 @@ JSON shape:
 Input:
 ${JSON.stringify(input, null, 2).slice(0, 45000)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "b3_synthesis" });
 }
 
 export async function generateOpportunityAutomation(input: any) {
@@ -393,7 +383,34 @@ JSON shape:
 Input:
 ${JSON.stringify(input, null, 2).slice(0, 45000)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "next_best_action" });
+}
+
+export async function generateProposalDraftAutomation(input: any) {
+  const standards = loadOperatingStandards();
+  const prompt = `
+Create a review-first InoFamily proposal or offer draft for InoLead.
+Return valid JSON only with these keys:
+title, client_context, current_situation, business_challenge, recommended_solution,
+inofamily_approach, modules, implementation_plan, assumptions, expected_outcomes, next_steps.
+
+Operating standards:
+${standards}
+
+Rules:
+- This is a draft for human review and editing, not a final proposal.
+- Do not include pricing, timelines, metrics, case studies, legal terms, or delivery commitments unless supplied in the input.
+- Do not claim any Google Docs, Slides, Drive, email, LinkedIn, WhatsApp, or export action happened.
+- Keep claims grounded in the provided CRM/company/meeting/source context.
+- Use hypothesis language where evidence is incomplete.
+- Make the draft practical, executive, specific, and suitable for Markdown review.
+- Use arrays for modules, implementation_plan, assumptions, and expected_outcomes.
+- Keep sections concise enough for a proposal studio preview.
+
+Input:
+${JSON.stringify(input, null, 2).slice(0, 45000)}
+`;
+  return generateJson(prompt, { task: "proposal_draft" });
 }
 
 export async function generateSelectedOutreachAutomation(input: any) {
@@ -433,33 +450,21 @@ JSON shape:
 Input:
 ${JSON.stringify(input, null, 2).slice(0, 45000)}
 `;
-  return generateJson(prompt);
+  return generateJson(prompt, { task: "message_draft" });
 }
 
-async function generateJson(prompt: string, options: { useSearch?: boolean } = {}) {
-  const ai = client();
-  const configObj: any = { responseMimeType: "application/json" };
-  if (options.useSearch) configObj.tools = [{ googleSearch: {} }];
-  let response: any;
-  try {
-    response = await generateWithRetry(ai, {
-      model: "gemini-2.5-flash",
-      contents: prompt,
-      config: configObj
-    });
-  } catch (error) {
-    if (!options.useSearch || isQuotaError(error)) throw friendlyAiError(error);
-    response = await generateWithRetry(ai, {
-      model: "gemini-2.5-flash",
-      contents: `${prompt}\n\nThe live Google Search tool was unavailable in this environment. Return the same JSON shape using only the supplied PDF text and include precise externalSearchQueries plus evidenceLimitations.`,
-      config: { responseMimeType: "application/json" }
-    });
-  }
-  const text = (response as any).text || "";
-  return parseJsonOrRepair(ai, text);
+async function generateJson(prompt: string, options: { task?: AiTask; useSearch?: boolean } = {}) {
+  const response = await runAiTask({
+    task: options.task || "generic_completion",
+    prompt,
+    responseMimeType: "application/json",
+    useSearch: options.useSearch
+  });
+  const text = response.text || "";
+  return parseJsonOrRepair(text);
 }
 
-async function parseJsonOrRepair(ai: GoogleGenAI, text: string) {
+async function parseJsonOrRepair(text: string) {
   try {
     return JSON.parse(text);
   } catch {
@@ -468,15 +473,16 @@ async function parseJsonOrRepair(ai: GoogleGenAI, text: string) {
       try {
         return JSON.parse(match[0]);
       } catch {
-        return repairJson(ai, match[0]);
+        return repairJson(match[0]);
       }
     }
-    return repairJson(ai, text);
+    return repairJson(text);
   }
 }
 
-async function repairJson(ai: GoogleGenAI, brokenText: string) {
-  const response = await generateWithRetry(ai, {
+async function repairJson(brokenText: string) {
+  const ai = googleClient();
+  const response = await ai.models.generateContent({
     model: "gemini-2.5-flash",
     contents: `
 Repair the following malformed JSON into valid JSON.
@@ -499,44 +505,4 @@ ${brokenText.slice(0, 60000)}
     if (!match) throw new Error("Gemini returned malformed JSON and repair failed.");
     return JSON.parse(match[0]);
   }
-}
-
-async function generateWithRetry(ai: GoogleGenAI, request: any) {
-  let lastError: unknown;
-  for (const delayMs of [0, 1500, 3500]) {
-    if (delayMs) await sleep(delayMs);
-    try {
-      return await ai.models.generateContent(request as any);
-    } catch (error) {
-      lastError = error;
-      if (!isQuotaError(error)) throw error;
-    }
-  }
-  throw friendlyAiError(lastError);
-}
-
-function isQuotaError(error: unknown) {
-  const text = error instanceof Error ? error.message : JSON.stringify(error);
-  return text.includes('"code":429') || text.includes("RESOURCE_EXHAUSTED") || text.includes("Resource exhausted");
-}
-
-function friendlyAiError(error: unknown) {
-  if (isQuotaError(error)) {
-    return new Error("Gemini/Vertex quota is temporarily exhausted. Please wait a minute and retry this step; your workflow state is preserved.");
-  }
-  if (isGoogleCloudReauthError(error)) {
-    return new Error(
-      "Google Cloud / Vertex AI session expired. Please re-authenticate Google Cloud Application Default Credentials, then retry Create message."
-    );
-  }
-  return error instanceof Error ? error : new Error(String(error));
-}
-
-function isGoogleCloudReauthError(error: unknown) {
-  const text = error instanceof Error ? error.message : JSON.stringify(error);
-  return text.includes("invalid_grant") || text.includes("invalid_rapt");
-}
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

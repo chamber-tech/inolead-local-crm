@@ -26,5 +26,28 @@ export const config = {
     project: process.env.GOOGLE_CLOUD_PROJECT || "",
     location: process.env.GOOGLE_CLOUD_LOCATION || "global",
     apiKey: process.env.GEMINI_API_KEY || ""
+  },
+  aiProviders: {
+    mode: process.env.AI_PROVIDER_MODE || "google_only",
+    azure: {
+      endpoint: process.env.AZURE_OPENAI_ENDPOINT || "",
+      apiKey: process.env.AZURE_OPENAI_API_KEY || "",
+      apiVersion: process.env.AZURE_OPENAI_API_VERSION || "",
+      deployments: {
+        fast: process.env.AZURE_OPENAI_DEPLOYMENT_FAST || "",
+        structured: process.env.AZURE_OPENAI_DEPLOYMENT_STRUCTURED || "",
+        strong: process.env.AZURE_OPENAI_DEPLOYMENT_STRONG || "",
+        cheap: process.env.AZURE_OPENAI_DEPLOYMENT_CHEAP || ""
+      }
+    },
+    aws: {
+      region: process.env.AWS_REGION || "",
+      profile: process.env.AWS_PROFILE || "",
+      models: {
+        fast: process.env.AWS_BEDROCK_MODEL_FAST || "",
+        strong: process.env.AWS_BEDROCK_MODEL_STRONG || "",
+        reviewer: process.env.AWS_BEDROCK_MODEL_REVIEWER || ""
+      }
+    }
   }
 };

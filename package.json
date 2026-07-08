@@ -13,6 +13,7 @@
     "clean:local-data": "node scripts/clean.mjs --include-local-data",
     "lint:structure": "node scripts/lint-structure.mjs",
     "validate:phase6": "npm run build --workspace backend && node scripts/validate-phase6.mjs",
+    "ai:smoke": "npm run ai:smoke --workspace backend --",
     "qa": "npm run clean && npm install && npm run check && npm run build"
   },
   "workspaces": [

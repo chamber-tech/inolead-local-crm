@@ -22,6 +22,7 @@ import { systemHealthRouter } from "./routes/systemHealth.routes";
 import { searchRouter } from "./routes/search.routes";
 import { askRouter } from "./routes/ask.routes";
 import { notificationsRouter } from "./routes/notifications.routes";
+import { aiProvidersRouter } from "./routes/aiProviders.routes";
 
 export function createApp() {
   const app = express();
@@ -54,6 +55,7 @@ export function createApp() {
   app.use("/api", searchRouter);
   app.use("/api", askRouter);
   app.use("/api", notificationsRouter);
+  app.use("/api", aiProvidersRouter);
   app.use(apiErrorHandler);
   return app;
 }
