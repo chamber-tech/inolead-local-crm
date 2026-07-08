@@ -2,22 +2,26 @@ import { Clipboard, ShieldCheck, Sparkles } from "lucide-react";
 import type { ContentQualityResult } from "../../types/contentQuality";
 import { ContentQualityBadge } from "./ContentQualityBadge";
 
-export function ContentQualityPanel({ quality, compact=false, busy=false, localError, localNotice, onOpen, onCheck, onAiReview, onApproveWarning }: {
-  quality?:ContentQualityResult|null;compact?:boolean;busy?:boolean;localError?:string;localNotice?:string;onOpen?:()=>void;onCheck?:()=>void;onAiReview?:()=>void;onApproveWarning?:()=>void;
+export function ContentQualityPanel({ quality, compact=false, busy=false, checking=false, aiRunning=false, missingContext, localError, localNotice, onOpen, onCheck, onAiReview, onApproveWarning }: {
+  quality?:ContentQualityResult|null;compact?:boolean;busy?:boolean;checking?:boolean;aiRunning?:boolean;missingContext?:string;localError?:string;localNotice?:string;onOpen?:()=>void;onCheck?:()=>void;onAiReview?:()=>void;onApproveWarning?:()=>void;
 }) {
-  const issueCount=(quality?.issues.length||0)+(quality?.blockedReasons.length||0);const warningCount=quality?.warnings.length||0;
+  const issueCount=(quality?.issues.length||0)+(quality?.blockedReasons.length||0);const warningCount=quality?.warnings.length||0;const actionBusy=busy||checking||aiRunning;
   const copySummary=async()=>{const lines=[`Quality: ${quality?.status||"not checked"}`,quality?.score!=null?`Score: ${quality.score}`:"",...((quality?.blockedReasons||[]).map(value=>`Blocked: ${value}`)),...((quality?.issues||[]).map(value=>`Issue: ${value}`)),...((quality?.warnings||[]).map(value=>`Warning: ${value}`)),...((quality?.suggestions||[]).map(value=>`Suggestion: ${value}`))].filter(Boolean);await navigator.clipboard.writeText(lines.join("\n"));};
   if(compact)return <div className="contentQualityCompact"><ContentQualityBadge quality={quality} compact/><span>{quality?`${issueCount} issues · ${warningCount} warnings`:"Run a local quality check before approval."}</span><button onClick={onOpen}>Details</button></div>;
   return <section className="contentQualityPanel">
     <header><div><span className="uiEyebrow">Content Quality Gate</span><h3>Review status</h3></div><ContentQualityBadge quality={quality}/></header>
     <dl><div><dt>Score</dt><dd>{quality?.score??"—"}</dd></div><div><dt>Issues</dt><dd>{issueCount}</dd></div><div><dt>Warnings</dt><dd>{warningCount}</dd></div><div><dt>Confidence</dt><dd>{quality?.confidence||"—"}</dd></div><div><dt>Checked by</dt><dd>{quality?.checkedBy||"—"}</dd></div><div><dt>Last checked</dt><dd>{formatDate(quality?.checkedAt)}</dd></div></dl>
-    {!quality&&!busy&&!localError&&<p className="qualityEmptyNote">No content has been checked yet. Run a quality check to see results.</p>}
+    {checking&&<div className="qualityFeedback qualityFeedback-notice" role="status">Checking deterministic rules only. No AI review is running.</div>}
+    {aiRunning&&<div className="qualityFeedback qualityFeedback-notice" role="status">Running AI review. Content will not be rewritten, approved, exported, or sent.</div>}
+    {missingContext&&<div className="qualityFeedback qualityFeedback-warning" role="status">{missingContext}</div>}
+    {!quality&&!actionBusy&&!localError&&!missingContext&&<p className="qualityEmptyNote">Not checked yet. Run Quality Check to see deterministic results before approval.</p>}
+    {quality?.checkedBy==="deterministic"&&!aiRunning&&<p className="qualityEmptyNote">AI review is available as a separate confirmed action. It will only add review feedback.</p>}
     {quality&&<div className="qualityFindings">{quality.blockedReasons.length>0&&<FindingList title="Blocked reasons" values={quality.blockedReasons} tone="blocked"/>}{quality.issues.length>0&&<FindingList title="Top issues" values={quality.issues}/>}{quality.warnings.length>0&&<FindingList title="Warnings" values={quality.warnings} tone="warning"/>}{quality.suggestions.length>0&&<FindingList title="Suggested fixes" values={quality.suggestions} tone="suggestion"/>}{quality.checkedBy!=="deterministic"&&<AiAssessment metadata={quality.metadata}/>}</div>}
     <div className="qualityActions">
-      {onCheck&&<button onClick={onCheck} disabled={busy}><ShieldCheck size={15}/>{busy?"Checking\u2026":"Run Quality Check"}</button>}
-      {onAiReview&&<button onClick={onAiReview} disabled={busy}><Sparkles size={15}/>{busy?"Running AI\u2026":"Run AI Review"}</button>}
+      {onCheck&&<button onClick={onCheck} disabled={actionBusy||Boolean(missingContext)}><ShieldCheck size={15}/>{checking?"Checking...":"Run Quality Check"}</button>}
+      {onAiReview&&<button onClick={onAiReview} disabled={actionBusy||Boolean(missingContext)}><Sparkles size={15}/>{aiRunning?"Running AI...":"Run AI Review"}</button>}
       {quality&&<button onClick={()=>void copySummary()}><Clipboard size={15}/>Copy Quality Summary</button>}
-      {quality?.status==="warning"&&onApproveWarning&&<button className="primary" onClick={onApproveWarning} disabled={busy}>Approve with Warning</button>}
+      {quality?.status==="warning"&&onApproveWarning&&<button className="primary" onClick={onApproveWarning} disabled={actionBusy}>Approve with Warning</button>}
     </div>
     {localError&&<div className="qualityFeedback qualityFeedback-error" role="alert">{localError}</div>}
     {localNotice&&<div className="qualityFeedback qualityFeedback-notice" role="status">{localNotice}</div>}

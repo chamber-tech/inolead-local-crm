@@ -25,4 +25,7 @@
 .qualityFeedback{padding:8px 10px;border-radius:6px;font-size:12px;line-height:1.45}
 .qualityFeedback-error{border:1px solid rgba(217,45,32,.22);background:rgba(217,45,32,.055);color:#a33228}
 .qualityFeedback-notice{border:1px solid rgba(24,160,88,.22);background:rgba(24,160,88,.07);color:#175e3d}
+.qualityFeedback-warning{border:1px solid rgba(154,125,0,.22);background:rgba(154,125,0,.055);color:#765d10}
 .qualityEmptyNote{margin:0;padding:8px 10px;border:1px solid var(--border-soft);border-radius:6px;color:var(--text-muted);font-size:12px}
+.qualityConfirmModal{display:grid;gap:14px}
+.qualityConfirmModal p{margin:0;color:var(--text-muted);line-height:1.55}

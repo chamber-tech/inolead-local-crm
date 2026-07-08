@@ -136,7 +136,7 @@
   min-height: 58px;
   padding: var(--space-2) var(--space-3);
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(260px, 520px) minmax(280px, 1fr);
+  grid-template-columns: minmax(140px, .8fr) minmax(260px, 560px) minmax(190px, .8fr);
   align-items: center;
   gap: var(--space-3);
   background: var(--bg-glass-strong);
@@ -147,7 +147,7 @@
 }
 
 .commandContext { min-width: 0; }
-.commandContext strong { display: block; margin-top: 1px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commandContext strong { display: block; margin-top: 1px; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uiEyebrow { color: var(--text-soft); font-size: var(--text-xs); font-weight: 750; text-transform: uppercase; }
 
 .globalCommandInput {
@@ -168,9 +168,8 @@
 .commandTools { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .commandTools button { min-height: 34px; flex: 0 0 auto; }
 .askInoLead { border-color: rgba(0, 166, 255, .22); color: #075f90; background: rgba(0, 166, 255, .06); }
-.languageButton { background: rgba(255, 255, 255, .68); }
-.userMenuButton { padding: 3px 7px 3px 3px; background: rgba(255, 255, 255, .68); }
-.userMenuButton > span { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: #222; color: #fff; font-size: 10px; font-weight: 800; }
+.languageButton { width: 38px; min-width: 38px; padding: 0 8px; justify-content: center; background: rgba(255, 255, 255, .68); font-size: 11px; font-weight: 850; letter-spacing: 0; }
+.languageButton span { line-height: 1; }
 .riskIndicator { position: relative; }
 .riskIndicator i { position: absolute; inset: 5px 5px auto auto; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-primary); }
 [dir="rtl"] .riskIndicator i { inset: 5px auto auto 5px; }
@@ -181,8 +180,8 @@
   .premiumBrand > div:nth-child(2), .quickCommand span, .premiumSidebar nav button span, .sidebarFoot div { display: none; }
   .quickCommand, .premiumSidebar nav button { justify-content: center; }
   .commandBar { grid-template-columns: minmax(120px, .7fr) minmax(220px, 1.3fr) auto; }
-  .askInoLead span, .languageButton { font-size: 0; gap: 0; }
-  .askInoLead, .languageButton { width: 34px; padding: 0; justify-content: center; }
+  .askInoLead span { font-size: 0; }
+  .askInoLead { width: 34px; padding: 0; justify-content: center; }
 }
 
 @media (max-width: 720px) {
@@ -205,7 +204,7 @@
   .commandBar { top: 0; border-radius: 0; grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; gap: var(--space-2); }
   .globalCommandInput { grid-column: 1 / -1; grid-row: 2; }
   .commandTools { gap: 4px; }
-  .commandContext .uiEyebrow, .askInoLead span, .userMenuButton { display: none; }
+  .askInoLead span { display: none; }
   .askInoLead { display: inline-flex; }
   .premiumWorkspace > main { padding: var(--space-3) var(--space-3) 82px; }
 }

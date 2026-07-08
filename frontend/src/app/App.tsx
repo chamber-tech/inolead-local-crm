@@ -27,6 +27,7 @@ export default function App() {
   const [page, setPage] = useState(() => localStorage.getItem("inolead-page") || "dashboard");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null);
+  const [conversationTarget, setConversationTarget] = useState<{ leadId: number; intent: "reply" | "followUp" | "viewConversation" } | null>(null);
   const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
@@ -50,6 +51,7 @@ export default function App() {
   ] as const;
   const openLead = (id: number) => { setSelectedId(id); setPage("profile"); };
   const openCompany = (id: number, discovery = false) => { setSelectedCompanyId(id); setOpenCompanyDiscovery(discovery); setPage("companyProfile"); };
+  const openConversation = (leadId: number, intent: "reply" | "followUp" | "viewConversation" = "viewConversation") => { setConversationTarget({ leadId, intent }); setPage("conversations"); };
   const handleCommandAction = (action: CommandAction) => {
     if (action.type === "copy_summary" && action.summary) {
       navigator.clipboard?.writeText(action.summary);
@@ -76,9 +78,9 @@ export default function App() {
     page={page}
     nav={nav.map(([key, label, icon]) => ({ key, label, icon }))}
     title={pageTitle}
-    workspace={t.workspace}
     searchPlaceholder={t.search}
-    languageLabel={t.language}
+    languageLabel={lang === "fa" ? "FA" : "EN"}
+    languageTitle={lang === "fa" ? "Switch to English" : "Switch to Persian"}
     automationLabel={t.nav.automation}
     onNavigate={setPage}
     onToggleLanguage={() => setLang(lang === "fa" ? "en" : "fa")}
@@ -88,11 +90,11 @@ export default function App() {
         {page === "dashboard" && <DashboardPage t={t} lang={lang} onOpen={openLead} onNavigate={setPage} />}
         {page === "add" && <AddLead t={t} onOpen={openLead} />}
         {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} />}
-        {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} />}
+        {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
         {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} />}
-        {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} />}
+        {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} initialLeadId={conversationTarget?.leadId} initialIntent={conversationTarget?.intent} />}
         {page === "proposals" && <ProposalStudioPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} />}
         {page === "emails" && <EmailsPage t={t} lang={lang} />}
         {page === "settings" && <SettingsHealthPage onNavigate={setPage} />}

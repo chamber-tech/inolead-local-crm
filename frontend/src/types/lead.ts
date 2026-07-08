@@ -19,6 +19,7 @@ export type Lead = {
   priorityAction?: string;
   company?: string;
   jobTitle?: string;
+  roleTitle?: string;
   location?: string;
   linkedinUrl?: string;
   status?: string;

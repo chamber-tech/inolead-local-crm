@@ -6,13 +6,13 @@ import type { CommandAction } from "../../types/command";
 
 export type ShellNavItem = { key: string; label: string; icon: LucideIcon };
 
-export function AppShell({ page, nav, title, workspace, searchPlaceholder, languageLabel, automationLabel = "Lead Automation", onNavigate, onToggleLanguage, onCommandAction, children }: {
+export function AppShell({ page, nav, title, searchPlaceholder, languageLabel, languageTitle, automationLabel = "Lead Automation", onNavigate, onToggleLanguage, onCommandAction, children }: {
   page: string;
   nav: ShellNavItem[];
   title: string;
-  workspace: string;
   searchPlaceholder: string;
   languageLabel: string;
+  languageTitle: string;
   automationLabel?: string;
   onNavigate: (page: string) => void;
   onToggleLanguage: () => void;
@@ -35,7 +35,7 @@ export function AppShell({ page, nav, title, workspace, searchPlaceholder, langu
       <div className="sidebarFoot"><span className="systemPulse" /><div><strong>Local system</strong><small>Ready</small></div></div>
     </aside>
     <div className="premiumWorkspace">
-      <CommandBar workspace={workspace} title={title} searchPlaceholder={searchPlaceholder} languageLabel={languageLabel} onToggleLanguage={onToggleLanguage} onCommandAction={onCommandAction} />
+      <CommandBar title={title} searchPlaceholder={searchPlaceholder} languageLabel={languageLabel} languageTitle={languageTitle} onToggleLanguage={onToggleLanguage} onCommandAction={onCommandAction} />
       <main>{children}</main>
     </div>
   </div>;

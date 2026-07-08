@@ -1,15 +1,15 @@
-import { Bell, Bot, Languages, Search, Settings } from "lucide-react";
+import { Bell, Bot, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { commandApi } from "../../api/command.api";
 import { AskInoLeadPanel, GlobalCommandPalette, NotificationCenter } from "../command";
 import { GlassModal, SideDrawer } from "../ui";
 import type { CommandAction } from "../../types/command";
 
-export function CommandBar({ workspace, title, searchPlaceholder, languageLabel, onToggleLanguage, onCommandAction }: {
-  workspace: string;
+export function CommandBar({ title, searchPlaceholder, languageLabel, languageTitle, onToggleLanguage, onCommandAction }: {
   title: string;
   searchPlaceholder: string;
   languageLabel: string;
+  languageTitle: string;
   onToggleLanguage: () => void;
   onCommandAction: (action: CommandAction) => void;
 }) {
@@ -55,7 +55,7 @@ export function CommandBar({ workspace, title, searchPlaceholder, languageLabel,
   };
 
   return <header className="commandBar">
-    <div className="commandContext"><span className="uiEyebrow">{workspace}</span><strong>{title}</strong></div>
+    <div className="commandContext"><strong>{title}</strong></div>
     <div className="globalCommandInput" onClick={() => setPanel("search")}>
       <Search size={16} aria-hidden="true" />
       <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} onFocus={() => { if (!closingRef.current) setPanel("search"); }} placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
@@ -64,8 +64,7 @@ export function CommandBar({ workspace, title, searchPlaceholder, languageLabel,
     <div className="commandTools">
       <button className="askInoLead" aria-label="Ask InoLead" title="Ask InoLead" onClick={() => setPanel("ask")}><Bot size={17} /><span>Ask InoLead</span></button>
       <button className="iconButton riskIndicator" aria-label="Notifications and risks" title="Notifications and risks" onClick={() => setPanel("notifications")}><Bell size={17} />{notificationCount > 0 && <i />}</button>
-      <button className="languageButton" onClick={onToggleLanguage} aria-label={`Switch language. Current: ${languageLabel}`} title={`Switch language. Current: ${languageLabel}`}><Languages size={17} />{languageLabel}</button>
-      <button className="userMenuButton" aria-label="User and settings menu" title="User and settings menu"><span>IL</span><Settings size={15} /></button>
+      <button className="languageButton" onClick={onToggleLanguage} aria-label={languageTitle} title={languageTitle}><span>{languageLabel}</span></button>
     </div>
     <GlassModal open={panel === "search"} onClose={closePanel} title="Global Search" summary="Local CRM search. No AI runs while typing." className="commandPaletteModal">
       <GlobalCommandPalette initialQuery={search} onAction={runAction} />
