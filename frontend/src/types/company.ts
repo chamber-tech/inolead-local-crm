@@ -15,3 +15,4 @@ export type CompanyIntelligence = Company & {
 };
 export type CompanyTimelineEvent = { type: string; title: string; occurredAt: string; entityId?: number };
 export type CompanyProfileBundle = { company: CompanyIntelligence; brief: DecisionBrief | null; audit: AuditItem[]; evidence: SourceEvidence[]; timeline: CompanyTimelineEvent[] };
+export type B3Draft = { snapshot: string; card: string; confidence?: string; evidenceLimitations?: string };

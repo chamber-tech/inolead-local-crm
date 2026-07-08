@@ -32,6 +32,7 @@ import {
   updateArtifact,
   updateBrandAsset
 } from "../services/salesArtifacts.service";
+import { asyncRoute } from "../utils/asyncRoute";
 
 export const salesArtifactsRouter = Router();
 
@@ -63,9 +64,9 @@ salesArtifactsRouter.post("/sales-artifacts/:id/generate-outline", (req, res) =>
   res.json(generateOutline(Number(req.params.id), parseBody(generateOutlineSchema, req.body)));
 });
 
-salesArtifactsRouter.post("/sales-artifacts/:id/generate-draft", (req, res) => {
-  res.json(generateDraft(Number(req.params.id), parseBody(generateDraftSchema, req.body)));
-});
+salesArtifactsRouter.post("/sales-artifacts/:id/generate-draft", asyncRoute(async (req, res) => {
+  res.json(await generateDraft(Number(req.params.id), parseBody(generateDraftSchema, req.body)));
+}));
 
 salesArtifactsRouter.post("/sales-artifacts/:id/regenerate-section", (req, res) => {
   res.json(regenerateSection(Number(req.params.id), parseBody(regenerateSectionSchema, req.body)));

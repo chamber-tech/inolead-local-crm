@@ -6,11 +6,18 @@ export const b3ProfilesRepo = {
   },
   upsert(companyId: number, input: { snapshot?: string; card?: string; confidence?: string; evidenceLimitations?: string; sourceLeadId?: number }) {
     db.prepare(`INSERT INTO b3_profiles (company_id, snapshot, card, confidence, evidence_limitations, source_lead_id)
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (@companyId, @snapshot, @card, @confidence, @evidenceLimitations, @sourceLeadId)
       ON CONFLICT(company_id) DO UPDATE SET snapshot=excluded.snapshot, card=excluded.card,
       confidence=excluded.confidence, evidence_limitations=excluded.evidence_limitations,
       source_lead_id=excluded.source_lead_id, status='active', updated_at=CURRENT_TIMESTAMP`)
-      .run(companyId, input.snapshot || "", input.card || "", input.confidence || "", input.evidenceLimitations || "", input.sourceLeadId || null);
+      .run({
+        companyId,
+        snapshot: input.snapshot || "",
+        card: input.card || "",
+        confidence: input.confidence || "",
+        evidenceLimitations: input.evidenceLimitations || "",
+        sourceLeadId: input.sourceLeadId || null
+      });
     return this.getByCompany(companyId);
   }
 };

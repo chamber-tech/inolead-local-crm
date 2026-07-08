@@ -3,6 +3,7 @@ import { brandAssetsRepo } from "../db/repositories/brandAssets.repo";
 import { communicationEventsRepo } from "../db/repositories/communicationEvents.repo";
 import { contentQualityChecksRepo } from "../db/repositories/contentQualityChecks.repo";
 import { salesArtifactsRepo } from "../db/repositories/salesArtifacts.repo";
+import { generateProposalDraftAutomation } from "./ai/aiClient";
 import { checkContentQuality } from "./contentQuality.service";
 
 const proposalTypes = new Set(["executive_proposal", "short_business_proposal", "technical_scope_draft",
@@ -67,7 +68,7 @@ export function generateOutline(id: number, input: { userNotes?: string }) {
   return getProposalStudioDetail("artifact", id);
 }
 
-export function generateDraft(id: number, input: { outlineConfirmed?: boolean; userNotes?: string }) {
+export async function generateDraft(id: number, input: { outlineConfirmed?: boolean; userNotes?: string }) {
   const artifact = requireArtifact(id);
   if (deckTypes.has(artifact.artifactType) && artifact.outline?.length && !input.outlineConfirmed && artifact.metadata?.outlineReviewed !== true) {
     throw new Error("Review the deck outline or explicitly confirm it before generating slide content.");
@@ -76,7 +77,13 @@ export function generateDraft(id: number, input: { outlineConfirmed?: boolean; u
   const context = contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId);
   const content = deckTypes.has(artifact.artifactType)
     ? buildDeckContent(artifact, context, input.userNotes || "")
-    : buildProposalContent(artifact, context, input.userNotes || "");
+    : normalizeProposalDraft(artifact, context, await generateProposalDraftAutomation({
+      artifact,
+      context: compactProposalContext(context),
+      outline: artifact.outline || [],
+      userNotes: input.userNotes || "",
+      deterministicScaffold: buildProposalContent(artifact, context, input.userNotes || "")
+    }));
   const markdown = renderMarkdown(artifact, content);
   const updated = salesArtifactsRepo.update(id, { content, markdownContent: markdown, status: "draft_ready",
     metadata: { ...artifact.metadata, outlineReviewed: Boolean(input.outlineConfirmed || artifact.metadata?.outlineReviewed) } }) as any;
@@ -250,9 +257,37 @@ function buildDeckContent(artifact: any, context: any, userNotes: string) {
     speaker_note: "Use this as a concise discussion aid, not a dense proposal page."
   })) };
 }
+function compactProposalContext(context: any) {
+  return {
+    lead: pick(context.lead, ["name", "job_title", "priority_level", "priority_action", "msg"]),
+    company: pick(context.company, ["name", "industry", "country", "city", "status", "b3_snapshot", "b3_card"]),
+    meeting: pick(context.meeting, ["title", "status", "scheduled_at"]),
+    sourceEvent: pick(context.sourceEvent, ["type", "summary", "body", "nextAction"]),
+    latestSummary: pick(context.latestSummary, ["result", "summary", "needs", "pain_points", "proposal_requested", "presentation_requested", "next_recommended_action"]),
+    companyInofit: pick(context.companyInofit, ["offer", "confidence"]),
+    leadInofit: pick(context.leadInofit, ["offer", "confidence"]),
+    evidence: Array.isArray(context.evidence) ? context.evidence.slice(0, 8) : []
+  };
+}
+function normalizeProposalDraft(artifact: any, context: any, draft: any) {
+  const fallback = buildProposalContent(artifact, context, "");
+  return {
+    title: cleanText(draft?.title) || fallback.title,
+    client_context: cleanText(draft?.client_context) || fallback.client_context,
+    current_situation: cleanText(draft?.current_situation) || fallback.current_situation,
+    business_challenge: cleanText(draft?.business_challenge) || fallback.business_challenge,
+    recommended_solution: cleanText(draft?.recommended_solution) || fallback.recommended_solution,
+    inofamily_approach: cleanText(draft?.inofamily_approach) || fallback.inofamily_approach,
+    modules: cleanList(draft?.modules, fallback.modules),
+    implementation_plan: cleanList(draft?.implementation_plan, fallback.implementation_plan),
+    assumptions: cleanList(draft?.assumptions, fallback.assumptions),
+    expected_outcomes: cleanList(draft?.expected_outcomes, fallback.expected_outcomes),
+    next_steps: cleanText(draft?.next_steps) || fallback.next_steps
+  };
+}
 function renderMarkdown(artifact: any, content: any) {
-  if (Array.isArray(content.slides)) return [`# ${content.title || artifact.title}`, "", ...content.slides.flatMap((slide: any) => [`## Slide ${slide.slide}: ${slide.title}`, slide.headline || "", ...(slide.bullets || []).map((item: string) => `- ${item}`), slide.speaker_note ? `Note: ${slide.speaker_note}` : "", ""])].join("\n");
-  return [`# ${content.title || artifact.title}`, "", ...Object.entries(content).filter(([key]) => key !== "title").flatMap(([key, value]) => [`## ${key.replace(/_/g, " ")}`, Array.isArray(value) ? value.map((item) => `- ${item}`).join("\n") : String(value || ""), ""])].join("\n");
+  if (Array.isArray(content.slides)) return [`# ${cleanText(content.title) || artifact.title}`, "", ...content.slides.flatMap((slide: any) => [`## Slide ${cleanText(slide.slide) || ""}: ${cleanText(slide.title)}`, cleanText(slide.headline), ...cleanList(slide.bullets, []).map((item: string) => `- ${item}`), cleanText(slide.speaker_note) ? `Note: ${cleanText(slide.speaker_note)}` : "", ""])].join("\n");
+  return [`# ${cleanText(content.title) || artifact.title}`, "", ...Object.entries(content).filter(([key]) => key !== "title").flatMap(([key, value]) => [`## ${key.replace(/_/g, " ")}`, Array.isArray(value) ? cleanList(value, []).map((item: string) => `- ${item}`).join("\n") : cleanText(value), ""])].join("\n");
 }
 
 function checkArtifactQuality(artifact: any, contentType: "proposal" | "presentation_deck" | "sales_artifact", content: string) {
@@ -275,6 +310,20 @@ function labelArtifactType(type: string) { return labelEvent(type); }
 function suggestedType(type: string) { if (type.includes("presentation") || type === "executive_deck_needed") return "executive_presentation_deck"; if (type === "scope_required") return "technical_scope_draft"; return "executive_proposal"; }
 function sectionGoal(title: string, artifact: any, context: any, userNotes: string) { return compact(`${title} for ${context.company?.name || artifact.companyName || "the account"}: ${artifact.objective}. ${userNotes}`, 260); }
 function compact(value: unknown, max = 220) { const text = String(value || "").replace(/\s+/g, " ").trim(); return text.length > max ? `${text.slice(0, max - 3)}...` : text; }
+function cleanText(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value).replace(/\s+/g, " ").trim();
+  if (Array.isArray(value)) return cleanList(value, []).join("; ");
+  return "";
+}
+function cleanList(value: unknown, fallback: string[]): string[] {
+  const source = Array.isArray(value) ? value : [];
+  const items: string[] = source.map(cleanText).filter(Boolean);
+  return items.length ? items : fallback;
+}
+function pick(source: any, keys: string[]) {
+  if (!source || typeof source !== "object") return null;
+  return Object.fromEntries(keys.map((key) => [key, cleanText(source[key])]).filter(([, value]) => Boolean(value)));
+}
 function safeFilename(value: string) { return String(value || "inolead-artifact.md").replace(/[^\w.-]+/g, "-").replace(/-+/g, "-").slice(0, 120) || "inolead-artifact.md"; }
 function parseJson(value: string, fallback: any = {}) { try { return JSON.parse(value || ""); } catch { return fallback; } }
 function googleArtifactAvailability() { return { docsAvailable: false, slidesAvailable: false, reason: "Google Drive/Docs/Slides artifact creation is not configured in the current local source." }; }

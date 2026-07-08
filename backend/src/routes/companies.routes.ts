@@ -96,16 +96,60 @@ companiesRouter.post("/companies/:id/generate-b3", asyncRoute(async (req, res) =
   const company = companiesRepo.get(id);
   if (!company) return res.status(404).json({ error: "Company not found" });
   const existing = b3ProfilesRepo.getByCompany(id) as any;
+  const preview = Boolean(req.body?.preview);
   if (existing && !req.body?.force) return res.json({ ok: true, status: "reused", b3: existing });
   const leads = db.prepare(`SELECT l.id, l.name, l.job_title AS jobTitle, p.snapshot AS p3Snapshot, p.card AS p3Card
     FROM lead_company_roles r JOIN leads l ON l.id=r.lead_id LEFT JOIN p3_analysis p ON p.lead_id=l.id
     WHERE r.company_id=?`).all(id);
   const evidence = db.prepare("SELECT source_type, title, url, excerpt, confidence FROM source_evidence WHERE company_id=? ORDER BY created_at DESC LIMIT 30").all(id);
   const generated = await generateB3Automation({ scope: "company", company, leads, evidence });
+  if (preview) {
+    return res.json({
+      ok: true,
+      status: "draft",
+      existing: Boolean(existing),
+      draft: {
+        snapshot: generated.b3Snapshot || "",
+        card: generated.b3Card || "",
+        confidence: generated.confidence || "",
+        evidenceLimitations: generated.evidenceLimitations || ""
+      }
+    });
+  }
   const b3 = b3ProfilesRepo.upsert(id, { snapshot: generated.b3Snapshot, card: generated.b3Card, confidence: generated.confidence, evidenceLimitations: generated.evidenceLimitations });
   sourceEvidenceRepo.create({ scopeType: "company", companyId: id, sourceType: "b3_evidence", title: "Generated company B3", excerpt: generated.b3Snapshot || "", confidence: generated.confidence || "" });
   refreshBriefsSafely(id);
   res.json({ ok: true, status: "generated", b3 });
+}));
+companiesRouter.post("/companies/:id/apply-b3", asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  const company = companiesRepo.get(id);
+  if (!company) return res.status(404).json({ error: "Company not found" });
+  const existing = b3ProfilesRepo.getByCompany(id) as any;
+  if (existing && !req.body?.replaceExisting) {
+    return res.status(409).json({ ok: false, error: { code: "B3_EXISTS", message: "This company already has a B3. Confirm replacement before applying a new draft." } });
+  }
+  const snapshot = String(req.body?.snapshot || "").trim();
+  const card = String(req.body?.card || "").trim();
+  if (!snapshot && !card) {
+    return res.status(422).json({ ok: false, error: { code: "B3_EMPTY", message: "Review draft is empty. Generate or write B3 content before applying." } });
+  }
+  const b3 = b3ProfilesRepo.upsert(id, {
+    snapshot,
+    card,
+    confidence: String(req.body?.confidence || ""),
+    evidenceLimitations: String(req.body?.evidenceLimitations || "")
+  });
+  sourceEvidenceRepo.create({
+    scopeType: "company",
+    companyId: id,
+    sourceType: "b3_evidence",
+    title: existing ? "Reviewed replacement company B3" : "Reviewed company B3",
+    excerpt: snapshot || card,
+    confidence: String(req.body?.confidence || "")
+  });
+  refreshBriefsSafely(id);
+  res.json({ ok: true, status: existing ? "replaced" : "applied", b3 });
 }));
 companiesRouter.post("/companies/:id/generate-inofit", asyncRoute(async (req, res) => {
   const id = Number(req.params.id);
