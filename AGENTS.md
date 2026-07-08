@@ -1,6 +1,6 @@
 # InoLead Agent Rules
 
-This repository is the local-first InoLead CRM. Before changing anything, read `docs/INOLEAD_MASTER_PROJECT_CONTEXT.md` and the latest `docs/quality/*.md` report.
+This repository is the local-first InoLead CRM. Before changing anything, read `docs/INOLEAD_MASTER_PROJECT_CONTEXT.md`. Read `docs/quality/CURRENT_PROJECT_STATUS.md`, `docs/quality/QUALITY_REPORTS_INDEX.md`, and the latest relevant report under `docs/quality/` or `docs/quality/archive/phase-reports/`.
 
 Non-negotiable rules:
 

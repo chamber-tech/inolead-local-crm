@@ -1,0 +1,40 @@
+[
+  {
+    "viewport": "1440x900",
+    "page": "conversations",
+    "overflow": false
+  },
+  {
+    "viewport": "1366x768",
+    "page": "conversations",
+    "overflow": false
+  },
+  {
+    "viewport": "1280x800",
+    "page": "conversations",
+    "overflow": false
+  },
+  {
+    "viewport": "1024x768",
+    "page": "conversations",
+    "overflow": false
+  },
+  {
+    "viewport": "390x844",
+    "page": "conversations",
+    "overflow": false
+  },
+  {
+    "initialAi": 0,
+    "afterCancelAi": 0,
+    "finalMetrics": {
+      "checkRequests": 3,
+      "aiRequests": 2,
+      "improveRequests": 1,
+      "saveRequests": 1
+    },
+    "aiCancelPreventedCall": true,
+    "noObjectObject": true,
+    "noRawJson": true
+  }
+]

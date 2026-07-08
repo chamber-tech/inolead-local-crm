@@ -1,0 +1,72 @@
+# InoLead Quality Reports Index
+
+Generated: 2026-07-09 01:38
+
+This file is the navigation index for historical phase reports.
+
+## Reading Order
+
+1. `AGENTS.md`
+2. `docs/PROJECT_INSTRUCTIONS.md`
+3. `docs/INOLEAD_MASTER_PROJECT_CONTEXT.md`
+4. `docs/quality/CURRENT_PROJECT_STATUS.md`
+5. `docs/quality/QUALITY_REPORTS_INDEX.md`
+6. `docs/quality/master_project_context_report.md`
+7. Relevant archived report under `docs/quality/archive/phase-reports/`
+
+## Current Policy
+
+- Historical numbered phase reports are archived, not deleted.
+- New implementation phases should create new reports directly in `docs/quality/`.
+- AWS Bedrock remains reserved/pending until AWS account verification and Bedrock access are fixed.
+- Do not run AWS live smoke tests until account/model access is confirmed.
+
+## Archived Reports
+
+| Order | File | Title |
+| --- | --- | --- |
+| 00 | `archive/phase-reports/00_project_audit.md` | InoLead Project Audit |
+| 01 | `archive/phase-reports/01_cleanup_report.md` | InoLead Cleanup Report |
+| 02 | `archive/phase-reports/02_quality_checklist.md` | InoLead Quality Checklist |
+| 03 | `archive/phase-reports/03_cleanup_verification_report.md` | Phase 0 - Cleanup Verification Report |
+| 04 | `archive/phase-reports/04_frontend_extraction_report.md` | Phase 1 - Frontend Extraction Report |
+| 05 | `archive/phase-reports/05_design_tokens_report.md` | Phase 2 - Design Token Foundation Report |
+| 06 | `archive/phase-reports/06_backend_modularization_report.md` | Phase 3 - Backend Modularization Report |
+| 07 | `archive/phase-reports/07_account_based_migration_report.md` | Phase 4 - Account-Based Intelligence Migration Report |
+| 08 | `archive/phase-reports/08_company_matching_pipeline_report.md` | Phase 5 - Company Matching and Account Automation Pipeline Report |
+| 09 | `archive/phase-reports/09_decision_briefs_report.md` | Phase 6 Decision Brief System Report |
+| 10 | `archive/phase-reports/10_ui_system_report.md` | Phase 7 Global Premium UI System Report |
+| 11 | `archive/phase-reports/11_dashboard_redesign_report.md` | Phase 8 Dashboard Redesign Report |
+| 12 | `archive/phase-reports/12_intelligence_audit_reprocessing_report.md` | Phase 9: Intelligence Audit and Reprocessing Report |
+| 13 | `archive/phase-reports/13_lead_profile_redesign_report.md` | Phase 10: Lead Profile Redesign |
+| 14 | `archive/phase-reports/14_company_intelligence_ui_report.md` | Phase 11: Company Intelligence UI |
+| 14B | `archive/phase-reports/14b_entity_ui_truth_and_polish_report.md` | Phase 11B: Entity UI Truth and Polish |
+| 15 | `archive/phase-reports/15_all_leads_redesign_report.md` | Phase 12 - All Leads Redesign Report |
+| 15B | `archive/phase-reports/15b_all_leads_company_truth_report.md` | Phase 12B - All Leads Company Match Truth Report |
+| 16 | `archive/phase-reports/16_lead_automation_studio_report.md` | Phase 13 - Lead Automation Studio Report |
+| 16B | `archive/phase-reports/16b_lead_automation_ui_layout_fix_report.md` | Phase 13B - Lead Automation Studio UI Layout Fix |
+| 17 | `archive/phase-reports/17_conversation_outreach_workspace_report.md` | Phase 14 — Conversation & Outreach Workspace Report |
+| 17B | `archive/phase-reports/17b_content_quality_gate_foundation_report.md` | Phase 14B — Content Quality Gate Foundation Report |
+| 18 | `archive/phase-reports/18_meetings_workspace_report.md` | Phase 15 — Meetings Workspace & Meeting Lifecycle Validation Report |
+| 19 | `archive/phase-reports/19_proposal_presentation_export_studio_report.md` | Phase 16 Report — Proposal, Presentation & Export Studio |
+| 20 | `archive/phase-reports/20_settings_sync_logs_integration_health_report.md` | Phase 17 Report — Settings, Sync Logs & Integration Health Center |
+| 21 | `archive/phase-reports/21_ask_search_notifications_report.md` | Phase 18 Report — Ask InoLead, Global Search & Notification Center |
+| 22 | `archive/phase-reports/22_audit_reprocessing_ui_report.md` | Phase 19 Report — Audit & Reprocessing UI |
+| 23 | `archive/phase-reports/23_release_candidate_report.md` | Phase 20 Report — Final QA / Release Candidate |
+| 23B | `archive/phase-reports/23b_release_candidate_viewport_gap_report.md` | Phase 20B Report — Release Candidate QA Viewport Gap Closure |
+| 24 | `archive/phase-reports/24_codebase_hardening_cleanup_report.md` | Phase 21 - Codebase Hardening, Dead-Code Audit & Architecture Cleanup |
+| 25 | `archive/phase-reports/25_ui_ux_debug_polish_report.md` | Phase 22 UI/UX Debug & Polish Report |
+| 25B | `archive/phase-reports/25b_ui_ux_browser_verification_report.md` | Phase 22B UI/UX Browser Verification & Regression Check |
+| 25C | `archive/phase-reports/25c_lead_automation_existing_lead_picker_report.md` | Phase 22C Report — Lead Automation Existing Lead Picker |
+| 25C | `archive/phase-reports/25c_r_lead_picker_and_sidebar_ia_fix_report.md` | Phase 22C-R Report — Lead Picker Rework + Sidebar IA Cleanup |
+| 25D | `archive/phase-reports/25d_all_leads_one_page_and_lead_scoped_actions_report.md` | Phase 22D Report - All Leads One-Page UX & Lead-Scoped Actions Fix |
+| 25E | `archive/phase-reports/25e_global_shell_header_search_consolidation_report.md` | Phase 22E - Global Shell Header & Search Consolidation Report |
+| 25F | `archive/phase-reports/25f_companies_company_profile_b3_contact_discovery_report.md` | Phase 22F - Companies, Company Profile, B3, Contact Discovery Report |
+| 25G | `archive/phase-reports/25g_content_quality_actions_and_message_improvement_report.md` | Phase 22G - Content Quality Actions and Message Improvement Report |
+| 26 | `archive/phase-reports/26_ai_provider_router_foundation_report.md` | Phase 23A - AI Provider Router Foundation Report |
+| 26 | `archive/phase-reports/26_github_publication_preflight_report.md` | Phase 26 Report - GitHub Publication Preflight |
+| 27 | `archive/phase-reports/27_azure_content_quality_message_routing_report.md` | Phase 23B - Azure Content Quality and Message Routing Report |
+| 27B | `archive/phase-reports/27b_live_azure_provider_smoke_report.md` | Phase 23B-L - Live Azure Provider Smoke and Diagnostics Report |
+| 28 | `archive/phase-reports/28_azure_proposal_b3_routing_report.md` | Phase 23C - Azure Proposal and B3 Routing Report |
+| 29 | `archive/phase-reports/29_aws_bedrock_reviewer_fallback_report.md` | Phase 23D - AWS Bedrock Reviewer and Fallback Foundation Report |
+| 29B | `archive/phase-reports/29b_aws_bedrock_live_smoke_fix_report.md` | Phase 23D-L - AWS Bedrock Live Smoke Compatibility Report |

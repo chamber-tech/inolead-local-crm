@@ -704,7 +704,7 @@ Respect all non-negotiable rules:
 - run lint/typecheck/check/build
 - create a quality report for every phase
 
-Before implementing anything, confirm the current completed phase and any mismatches between the plan and actual source.
+Before implementing anything, confirm the current completed phase, read the current quality documentation entry points, and report any mismatches between the plan and actual source.
 ```
 
 ## 19. Source Archive Hygiene

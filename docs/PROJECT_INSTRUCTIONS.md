@@ -8,7 +8,7 @@ Before any development work:
 
 1. Read `AGENTS.md`.
 2. Read `docs/INOLEAD_MASTER_PROJECT_CONTEXT.md`.
-3. Read the latest relevant report under `docs/quality/`.
+3. Read `docs/quality/CURRENT_PROJECT_STATUS.md`, `docs/quality/QUALITY_REPORTS_INDEX.md`, and the latest relevant report under `docs/quality/` or `docs/quality/archive/phase-reports/`.
 4. Inspect the current source code before assuming any phase is complete.
 
 ## Non-Negotiable Project Rules

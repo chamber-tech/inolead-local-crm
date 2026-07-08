@@ -1,0 +1,187 @@
+[
+  {
+    "name": "deck no horizontal page scroll 1440x900",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1440,\"docClientWidth\":1440,\"bodyScrollWidth\":1440,\"bodyClientWidth\":1440,\"mainScrollWidth\":1162,\"mainClientWidth\":1162,\"filterScrollWidth\":1162,\"filterClientWidth\":1162,\"tableScrollWidth\":0,\"tableClientWidth\":0,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "deck has no persistent left filter rail 1440x900",
+    "pass": true,
+    "detail": "left filter rail should be absent"
+  },
+  {
+    "name": "table no horizontal page scroll 1440x900",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1440,\"docClientWidth\":1440,\"bodyScrollWidth\":1440,\"bodyClientWidth\":1440,\"mainScrollWidth\":1162,\"mainClientWidth\":1162,\"filterScrollWidth\":1162,\"filterClientWidth\":1162,\"tableScrollWidth\":1120,\"tableClientWidth\":1120,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "table container no horizontal scroll 1440x900",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1440,\"docClientWidth\":1440,\"bodyScrollWidth\":1440,\"bodyClientWidth\":1440,\"mainScrollWidth\":1162,\"mainClientWidth\":1162,\"filterScrollWidth\":1162,\"filterClientWidth\":1162,\"tableScrollWidth\":1120,\"tableClientWidth\":1120,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "fast filters no horizontal scroll 1440x900",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1440,\"docClientWidth\":1440,\"bodyScrollWidth\":1440,\"bodyClientWidth\":1440,\"mainScrollWidth\":1162,\"mainClientWidth\":1162,\"filterScrollWidth\":1162,\"filterClientWidth\":1162,\"tableScrollWidth\":1120,\"tableClientWidth\":1120,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "no raw object text 1440x900",
+    "pass": true,
+    "detail": "sampled body text"
+  },
+  {
+    "name": "deck no horizontal page scroll 1366x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1366,\"docClientWidth\":1366,\"bodyScrollWidth\":1366,\"bodyClientWidth\":1366,\"mainScrollWidth\":1088,\"mainClientWidth\":1088,\"filterScrollWidth\":1088,\"filterClientWidth\":1088,\"tableScrollWidth\":0,\"tableClientWidth\":0,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "deck has no persistent left filter rail 1366x768",
+    "pass": true,
+    "detail": "left filter rail should be absent"
+  },
+  {
+    "name": "table no horizontal page scroll 1366x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1366,\"docClientWidth\":1366,\"bodyScrollWidth\":1366,\"bodyClientWidth\":1366,\"mainScrollWidth\":1088,\"mainClientWidth\":1088,\"filterScrollWidth\":1088,\"filterClientWidth\":1088,\"tableScrollWidth\":1046,\"tableClientWidth\":1046,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "table container no horizontal scroll 1366x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1366,\"docClientWidth\":1366,\"bodyScrollWidth\":1366,\"bodyClientWidth\":1366,\"mainScrollWidth\":1088,\"mainClientWidth\":1088,\"filterScrollWidth\":1088,\"filterClientWidth\":1088,\"tableScrollWidth\":1046,\"tableClientWidth\":1046,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "fast filters no horizontal scroll 1366x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1366,\"docClientWidth\":1366,\"bodyScrollWidth\":1366,\"bodyClientWidth\":1366,\"mainScrollWidth\":1088,\"mainClientWidth\":1088,\"filterScrollWidth\":1088,\"filterClientWidth\":1088,\"tableScrollWidth\":1046,\"tableClientWidth\":1046,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "no raw object text 1366x768",
+    "pass": true,
+    "detail": "sampled body text"
+  },
+  {
+    "name": "deck no horizontal page scroll 1280x800",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1280,\"docClientWidth\":1280,\"bodyScrollWidth\":1280,\"bodyClientWidth\":1280,\"mainScrollWidth\":1002,\"mainClientWidth\":1002,\"filterScrollWidth\":1002,\"filterClientWidth\":1002,\"tableScrollWidth\":0,\"tableClientWidth\":0,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "deck has no persistent left filter rail 1280x800",
+    "pass": true,
+    "detail": "left filter rail should be absent"
+  },
+  {
+    "name": "table no horizontal page scroll 1280x800",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1280,\"docClientWidth\":1280,\"bodyScrollWidth\":1280,\"bodyClientWidth\":1280,\"mainScrollWidth\":1002,\"mainClientWidth\":1002,\"filterScrollWidth\":1002,\"filterClientWidth\":1002,\"tableScrollWidth\":960,\"tableClientWidth\":960,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "table container no horizontal scroll 1280x800",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1280,\"docClientWidth\":1280,\"bodyScrollWidth\":1280,\"bodyClientWidth\":1280,\"mainScrollWidth\":1002,\"mainClientWidth\":1002,\"filterScrollWidth\":1002,\"filterClientWidth\":1002,\"tableScrollWidth\":960,\"tableClientWidth\":960,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "fast filters no horizontal scroll 1280x800",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1280,\"docClientWidth\":1280,\"bodyScrollWidth\":1280,\"bodyClientWidth\":1280,\"mainScrollWidth\":1002,\"mainClientWidth\":1002,\"filterScrollWidth\":1002,\"filterClientWidth\":1002,\"tableScrollWidth\":960,\"tableClientWidth\":960,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "no raw object text 1280x800",
+    "pass": true,
+    "detail": "sampled body text"
+  },
+  {
+    "name": "deck no horizontal page scroll 1024x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1024,\"docClientWidth\":1024,\"bodyScrollWidth\":1024,\"bodyClientWidth\":1024,\"mainScrollWidth\":896,\"mainClientWidth\":896,\"filterScrollWidth\":896,\"filterClientWidth\":896,\"tableScrollWidth\":0,\"tableClientWidth\":0,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "deck has no persistent left filter rail 1024x768",
+    "pass": true,
+    "detail": "left filter rail should be absent"
+  },
+  {
+    "name": "table no horizontal page scroll 1024x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1024,\"docClientWidth\":1024,\"bodyScrollWidth\":1024,\"bodyClientWidth\":1024,\"mainScrollWidth\":896,\"mainClientWidth\":896,\"filterScrollWidth\":896,\"filterClientWidth\":896,\"tableScrollWidth\":854,\"tableClientWidth\":854,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "table container no horizontal scroll 1024x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1024,\"docClientWidth\":1024,\"bodyScrollWidth\":1024,\"bodyClientWidth\":1024,\"mainScrollWidth\":896,\"mainClientWidth\":896,\"filterScrollWidth\":896,\"filterClientWidth\":896,\"tableScrollWidth\":854,\"tableClientWidth\":854,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "fast filters no horizontal scroll 1024x768",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":1024,\"docClientWidth\":1024,\"bodyScrollWidth\":1024,\"bodyClientWidth\":1024,\"mainScrollWidth\":896,\"mainClientWidth\":896,\"filterScrollWidth\":896,\"filterClientWidth\":896,\"tableScrollWidth\":854,\"tableClientWidth\":854,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "no raw object text 1024x768",
+    "pass": true,
+    "detail": "sampled body text"
+  },
+  {
+    "name": "deck no horizontal page scroll 390x844",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":390,\"docClientWidth\":390,\"bodyScrollWidth\":390,\"bodyClientWidth\":390,\"mainScrollWidth\":366,\"mainClientWidth\":366,\"filterScrollWidth\":366,\"filterClientWidth\":366,\"tableScrollWidth\":0,\"tableClientWidth\":0,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "deck has no persistent left filter rail 390x844",
+    "pass": true,
+    "detail": "left filter rail should be absent"
+  },
+  {
+    "name": "table no horizontal page scroll 390x844",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":390,\"docClientWidth\":390,\"bodyScrollWidth\":390,\"bodyClientWidth\":390,\"mainScrollWidth\":366,\"mainClientWidth\":366,\"filterScrollWidth\":366,\"filterClientWidth\":366,\"tableScrollWidth\":340,\"tableClientWidth\":340,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "table container no horizontal scroll 390x844",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":390,\"docClientWidth\":390,\"bodyScrollWidth\":390,\"bodyClientWidth\":390,\"mainScrollWidth\":366,\"mainClientWidth\":366,\"filterScrollWidth\":366,\"filterClientWidth\":366,\"tableScrollWidth\":340,\"tableClientWidth\":340,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "fast filters no horizontal scroll 390x844",
+    "pass": true,
+    "detail": "{\"docScrollWidth\":390,\"docClientWidth\":390,\"bodyScrollWidth\":390,\"bodyClientWidth\":390,\"mainScrollWidth\":366,\"mainClientWidth\":366,\"filterScrollWidth\":366,\"filterClientWidth\":366,\"tableScrollWidth\":340,\"tableClientWidth\":340,\"hasLeftFilterRail\":false,\"url\":\"http://127.0.0.1:5174/\"}"
+  },
+  {
+    "name": "no raw object text 390x844",
+    "pass": true,
+    "detail": "sampled body text"
+  },
+  {
+    "name": "clicking fast filter changes active filter state",
+    "pass": true,
+    "detail": "Follow-up DueClear all"
+  },
+  {
+    "name": "filter drawer opened",
+    "pass": true,
+    "detail": "drawer contains advanced filters"
+  },
+  {
+    "name": "follow up does not navigate to meetings",
+    "pass": true,
+    "detail": "http://127.0.0.1:5174/"
+  },
+  {
+    "name": "follow up preserves lead context",
+    "pass": true,
+    "detail": "drawer title and selected lead context matched"
+  },
+  {
+    "name": "open reply does not navigate to lead profile",
+    "pass": true,
+    "detail": "http://127.0.0.1:5174/"
+  },
+  {
+    "name": "open reply preserves lead context",
+    "pass": true,
+    "detail": "drawer title and selected lead context matched"
+  },
+  {
+    "name": "no AI on page load indicators",
+    "pass": true,
+    "detail": "sampled UI text"
+  }
+]
