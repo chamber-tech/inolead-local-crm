@@ -59,7 +59,7 @@ ${standards}
 Lead:
 ${JSON.stringify(lead, null, 2)}
 `;
-  return generateJson(prompt, { task: "message_draft" });
+  return generateJson(prompt, { task: "follow_up_message" });
 }
 
 export async function improveMessage(lead: any, message: string) {
@@ -101,7 +101,7 @@ ${JSON.stringify(lead, null, 2)}
 Captured reply:
 ${reply}
 `;
-  return generateJson(prompt, { task: "message_draft" });
+  return generateJson(prompt, { task: "suggested_reply" });
 }
 
 export async function generateMeetingSummaryDraft(context: any, sourceText: string) {
@@ -145,7 +145,7 @@ Follow-up kind: ${kind}
 Context:
 ${JSON.stringify(context, null, 2)}
 `;
-  return generateJson(prompt, { task: "message_draft" });
+  return generateJson(prompt, { task: "follow_up_message" });
 }
 
 export async function reviewContentQuality(input: any, deterministicResult: any) {
@@ -232,7 +232,7 @@ JSON shape:
 PDF text:
 ${pdfText.slice(0, 30000)}
 `;
-  return generateJson(prompt, { task: "lead_discovery", useSearch: true });
+  return generateJson(prompt, { task: "pdf_research", useSearch: true });
 }
 
 export async function researchExistingLeadAutomation(lead: any) {
@@ -383,7 +383,8 @@ JSON shape:
 Input:
 ${JSON.stringify(input, null, 2).slice(0, 45000)}
 `;
-  return generateJson(prompt, { task: "next_best_action" });
+  const task = input?.scope === "company" ? "company_inofit" : input?.scope === "lead_entry" ? "lead_entry_inofit" : "next_best_action";
+  return generateJson(prompt, { task });
 }
 
 export async function generateProposalDraftAutomation(input: any) {

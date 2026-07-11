@@ -28,7 +28,7 @@ export const config = {
     apiKey: process.env.GEMINI_API_KEY || ""
   },
   aiProviders: {
-    mode: process.env.AI_PROVIDER_MODE || "google_only",
+    mode: process.env.AI_PROVIDER_MODE || "azure_first",
     azure: {
       endpoint: process.env.AZURE_OPENAI_ENDPOINT || "",
       apiKey: process.env.AZURE_OPENAI_API_KEY || "",

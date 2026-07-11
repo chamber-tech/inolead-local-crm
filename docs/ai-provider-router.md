@@ -4,17 +4,17 @@ Phase 23A adds a backend-only AI provider router. It does not expose provider cr
 
 ## Providers
 
-- Google Gemini / Vertex AI: existing provider and safe default.
+- Google Gemini / Vertex AI: discovery, PDF research, grounding, and search-capable fallback provider.
 - Azure OpenAI: backend adapter using Azure deployment names from environment variables.
-- AWS Bedrock: backend Bedrock Runtime adapter for explicit reviewer/critique tasks.
+- AWS Bedrock: backend adapter retained as reserved infrastructure. It is excluded from automatic task policy while account/model access is pending.
 
 ## Provider Mode
 
 `AI_PROVIDER_MODE` controls routing:
 
-- `google_only`: default; preserves existing Gemini/Vertex behavior.
-- `azure_first`: tries Azure for explicitly eligible review/message and selected artifact synthesis tasks, then falls back to Google.
-- `aws_first`: tries AWS first for explicit reviewer/critique tasks, then falls back according to task policy.
+- `google_only`: explicitly forces Gemini/Vertex for every task.
+- `azure_first`: default; uses Azure for eligible text/reasoning/review tasks and falls back to Google.
+- `aws_first`: retained for compatibility, but AWS is not present in automatic task policy while reserved.
 - `multi_provider`: uses task policy order, but still only calls one provider per request.
 
 No task calls multiple paid providers automatically in this phase.
@@ -24,18 +24,26 @@ No task calls multiple paid providers automatically in this phase.
 | Task | Preferred policy |
 | --- | --- |
 | `lead_discovery` | Google |
+| `pdf_research` | Google |
+| `company_grounding` | Google |
 | `content_quality_review` | Azure, Google fallback |
 | `message_draft` | Azure, Google fallback |
 | `improve_message` | Azure, Google fallback |
+| `follow_up_message` | Azure, Google fallback |
+| `suggested_reply` | Azure, Google fallback |
 | `reply_analyzer` | Azure, Google fallback |
-| `next_best_action` | Google |
+| `classification_tagging` | Azure, Google fallback |
+| `next_best_action` | Azure, Google fallback |
 | `b3_synthesis` | Azure, Google fallback |
-| `b3_critique` | AWS, Azure, Google fallback |
+| `company_inofit` | Azure, Google fallback |
+| `lead_entry_inofit` | Azure, Google fallback |
+| `b3_critique` | Azure, Google fallback |
 | `proposal_draft` | Azure, Google fallback |
-| `proposal_review` | AWS, Azure, Google fallback |
-| `meeting_prep` | Google |
-| `long_form_review` | AWS, Google fallback |
-| `generic_completion` | Google |
+| `proposal_outline` | Azure, Google fallback |
+| `proposal_review` | Azure, Google fallback |
+| `meeting_prep` | Azure, Google fallback |
+| `long_form_review` | Azure, Google fallback |
+| `generic_completion` | Azure, Google fallback |
 
 ## Environment Variables
 
@@ -83,14 +91,14 @@ Smoke tests are optional and explicit:
 ```bash
 npm run ai:smoke -- --provider google --task message_draft
 npm run ai:smoke -- --provider azure --task message_draft
-npm run ai:smoke -- --provider aws --task proposal_review
-npm run ai:smoke -- --provider aws --task long_form_review
+npm run ai:smoke -- --provider azure --task content_quality_review
 ```
 
 The smoke prompt uses no CRM data. If a provider is unavailable, the script prints a safe unavailable reason and exits without failing the app build.
+Do not run AWS smoke tests while AWS remains reserved/pending.
 
 ## Limitations
 
 - Structured output is requested through provider JSON response options where available, but schema enforcement is not guaranteed in Phase 23A.
-- AWS Bedrock live calls are limited to explicit reviewer/critique smoke or future explicit review actions.
+- AWS Bedrock is not selected by normal runtime routing and must not be live-tested until account/model access is confirmed.
 - Existing product workflows remain review-first and explicit; no AI runs on page load or keystroke.

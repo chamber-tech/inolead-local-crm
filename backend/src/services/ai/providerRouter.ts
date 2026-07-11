@@ -1,5 +1,5 @@
 import { config } from "../../config";
-import { preferredProvidersForTask } from "./tasks";
+import { aiTasks, preferredProvidersForTask } from "./tasks";
 import type { AiGenerateInput, AiGenerateOutput, AiProvider, AiProviderMode, AiProviderName } from "./providerTypes";
 import { AwsBedrockProvider } from "./providers/awsBedrockProvider";
 import { AzureOpenAIProvider } from "./providers/azureOpenAIProvider";
@@ -14,21 +14,7 @@ const providers: Record<AiProviderName, AiProvider> = {
 export function describeAiProviders() {
   const mode = providerMode();
   const availability = Object.values(providers).map((provider) => provider.describeAvailability());
-  const taskPolicy = Object.fromEntries([
-    "lead_discovery",
-    "content_quality_review",
-    "message_draft",
-    "improve_message",
-    "reply_analyzer",
-    "next_best_action",
-    "b3_synthesis",
-    "b3_critique",
-    "proposal_draft",
-    "proposal_review",
-    "meeting_prep",
-    "long_form_review",
-    "generic_completion"
-  ].map((task) => [task, routedCandidates(task as any, mode)]));
+  const taskPolicy = Object.fromEntries(aiTasks.map((task) => [task, routedCandidates(task, mode)]));
   return { mode, providers: availability, taskPolicy };
 }
 

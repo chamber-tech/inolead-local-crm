@@ -80,9 +80,10 @@ function availableLabels() {
 }
 
 function tierForTask(task: AiTask, structured: boolean): AzureTier {
-  if (structured || task === "reply_analyzer" || task === "next_best_action" || task === "content_quality_review") return "structured";
-  if (["b3_synthesis", "proposal_draft", "proposal_review", "meeting_prep"].includes(task)) return "strong";
-  if (task === "generic_completion") return "cheap";
+  if (task === "reply_analyzer" || task === "classification_tagging" || task === "content_quality_review") return "structured";
+  if (["b3_synthesis", "b3_critique", "company_inofit", "lead_entry_inofit", "proposal_draft", "proposal_review", "meeting_prep", "long_form_review"].includes(task)) return "strong";
+  if (task === "proposal_outline" || task === "message_draft" || task === "improve_message" || task === "follow_up_message" || task === "suggested_reply") return "fast";
+  if (structured || task === "next_best_action" || task === "generic_completion") return "cheap";
   return "fast";
 }
 
