@@ -50,7 +50,7 @@ function countFor(key: AuditQueueKey, items: AuditItem[], jobs: ReprocessingJob[
     case "review_required": return open.filter((i) => i.issue_type === "Needs Human Review").length;
     case "safe_auto_fix": return open.filter((i) => i.safe_auto_fix_available).length;
     case "ai_refresh": return open.filter((i) => i.requires_ai).length;
-    case "full_refresh": return 0; // no dedicated filter — show 0 by default
+    case "full_refresh": return open.filter((i) => i.requires_ai || i.requires_user_confirmation).length;
     case "stale_briefs": return open.filter((i) => i.issue_type === "Stale Brief").length;
     case "weak_messages": return open.filter((i) => i.issue_type === "Weak Message" || i.issue_type === "Missing Message").length;
     case "missing_profiles": return open.filter((i) => ["Missing Data", "Needs B3", "Needs Company InoFit", "Needs Lead Entry InoFit", "Needs Opportunity InoFit"].includes(i.issue_type)).length;

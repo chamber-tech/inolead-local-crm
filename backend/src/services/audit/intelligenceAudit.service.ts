@@ -11,18 +11,20 @@ export function runIntelligenceAudit(input: AuditRunInput) {
   const runId = intelligenceAuditRepo.createRun(input.scope);
   const errors: string[] = [], warnings: string[] = [];
   let findings: AuditFinding[] = [];
+  const auditedEntities: Array<{ entityType: string; entityId: number | null }> = [];
   try {
     if (input.scope === "all" || input.entityType === "lead") {
       const leads = select("leads", input.entityType === "lead" ? input.entityIds : undefined);
-      for (const lead of leads) collect(() => withOk(auditLead(lead), "lead", lead.id, lead.name || `Lead ${lead.id}`));
+      for (const lead of leads) { auditedEntities.push({ entityType: "lead", entityId: lead.id }); collect(() => withOk(auditLead(lead), "lead", lead.id, lead.name || `Lead ${lead.id}`)); }
     }
     if (input.scope === "all" || input.entityType === "company") {
       const companies = select("companies", input.entityType === "company" ? input.entityIds : undefined);
-      for (const company of companies) collect(() => withOk(auditCompany(company), "company", company.id, company.name || `Company ${company.id}`));
+      for (const company of companies) { auditedEntities.push({ entityType: "company", entityId: company.id }); collect(() => withOk(auditCompany(company), "company", company.id, company.name || `Company ${company.id}`)); }
     }
     if (input.scope === "all" || input.entityType === "opportunity") {
       const opportunities = select("opportunities", input.entityType === "opportunity" ? input.entityIds : undefined);
       for (const opportunity of opportunities) {
+        auditedEntities.push({ entityType: "opportunity", entityId: opportunity.id });
         const local = auditBriefsForEntity("opportunity", opportunity.id, opportunity.title || `Opportunity ${opportunity.id}`);
         const fit = db.prepare("SELECT id FROM inofit_offers WHERE scope_type='opportunity' AND opportunity_id=? AND status='active' AND trim(offer)!=''").get(opportunity.id);
         if (!fit) local.push({ entityType: "opportunity", entityId: opportunity.id, entityName: opportunity.title,
@@ -31,9 +33,15 @@ export function runIntelligenceAudit(input: AuditRunInput) {
         findings.push(...withOk(local, "opportunity", opportunity.id, opportunity.title));
       }
     }
-    if (input.scope === "all") findings.push(...auditMeetingBriefs());
+    if (input.scope === "all") {
+      const meetingFindings = auditMeetingBriefs();
+      auditedEntities.push(...meetingFindings.map((item) => ({ entityType: item.entityType, entityId: item.entityId })));
+      findings.push(...meetingFindings);
+    }
   } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
   findings.forEach((item) => intelligenceAuditRepo.addItem(runId, item));
+  const staleResolved = intelligenceAuditRepo.resolveStaleOpenFindings(auditedEntities, findings.map(findingKey), runId);
+  if (staleResolved) warnings.push(`${staleResolved} previously open finding(s) were auto-resolved because the latest audit did not reproduce them.`);
   const counts = Object.fromEntries(findings.reduce((map, item) => map.set(item.issueType, (map.get(item.issueType) || 0) + 1), new Map<string, number>()));
   const summary = {
     total_leads: count("leads"), total_companies: count("companies"), total_opportunities: count("opportunities"), total_items: findings.length,
@@ -58,4 +66,7 @@ function select(table: "leads" | "companies" | "opportunities", ids?: number[]) 
 function count(table: string) { return Number((db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as any).count); }
 function withOk(items: AuditFinding[], entityType: string, entityId: number | null, entityName: string) {
   return items.length ? items : [{ entityType, entityId, entityName, issueType: "OK", severity: "info", reason: "No deterministic audit issue was found.", recommendedAction: "No action required.", source: "deterministic_audit" } as AuditFinding];
+}
+function findingKey(item: AuditFinding) {
+  return `${item.entityType}:${item.entityId ?? "none"}:${item.issueType}:${String(item.metadata?.subtype || "")}`;
 }

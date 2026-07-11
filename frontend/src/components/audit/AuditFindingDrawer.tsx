@@ -14,18 +14,25 @@ export function AuditFindingDrawer({
   onClose,
   onResolve,
   onIgnore,
+  onReopen,
   onAddToSelection,
   onOpenEntity,
+  onNavigate,
+  onOpenConversation,
 }: {
   item: AuditItem;
   onClose: () => void;
   onResolve: (id: number) => void;
   onIgnore: (id: number) => void;
+  onReopen: (id: number) => void;
   onAddToSelection: (id: number) => void;
   onOpenEntity?: (entityType: string, entityId: number) => void;
+  onNavigate?: (page: string) => void;
+  onOpenConversation?: (leadId: number, intent: "reply" | "followUp" | "viewConversation") => void;
 }) {
   const issueLbl = AUDIT_ISSUE_TYPE_LABELS[item.issue_type] ?? "Uncategorized Finding";
   const pageKey = entityPageKey(item.entity_type);
+  const workflow = workflowForFinding(item);
 
   return (
     <div className="auditFindingDetail">
@@ -94,6 +101,22 @@ export function AuditFindingDrawer({
       </div>
 
       <div className="auditDetailSection">
+        <span className="auditDetailLabel">Fix Workflow</span>
+        <p className="auditDetailValue" style={{ margin: "0 0 8px" }}>{workflow.label}</p>
+        {workflow.available && (onNavigate || onOpenEntity) ? (
+          <button className="auditFindingAction" onClick={() => {
+            if (workflow.page === "conversations" && item.entity_id && onOpenConversation) return onOpenConversation(item.entity_id, "viewConversation");
+            if ((workflow.page === "profile" || workflow.page === "companyProfile") && item.entity_id && onOpenEntity) return onOpenEntity(item.entity_type, item.entity_id);
+            if (onNavigate) onNavigate(workflow.page);
+          }}>
+            Open {workflow.title}
+          </button>
+        ) : (
+          <span className="auditMetaBadge confirm">Workflow deferred or unavailable</span>
+        )}
+      </div>
+
+      <div className="auditDetailSection">
         <span className="auditDetailLabel">Source</span>
         <span className="auditDetailValue">{item.source || "deterministic_audit"}</span>
       </div>
@@ -155,11 +178,32 @@ export function AuditFindingDrawer({
           </>
         )}
         {item.status !== "open" && (
-          <div className="auditRunBanner success">
-            This finding is {item.status}. No further action needed.
-          </div>
+          <>
+            <div className="auditRunBanner success">
+              This finding is {item.status}. Reopen it only if the issue still needs action.
+            </div>
+            <button
+              className="auditFindingAction"
+              style={{ height: 34, fontSize: "var(--text-sm)", borderRadius: "var(--radius-xs)" }}
+              onClick={() => onReopen(item.id)}
+            >
+              Reopen Finding
+            </button>
+          </>
         )}
       </div>
     </div>
   );
+}
+
+function workflowForFinding(item: AuditItem) {
+  const subtype = String(item.metadata?.subtype || "");
+  if (item.issue_type === "Weak Message" || item.issue_type === "Missing Message") return { page: "conversations", title: "Conversations", label: "Open Conversation workflow to review, improve, or generate message content explicitly.", available: true };
+  if (item.entity_type === "meeting" || /meeting brief/i.test(`${item.reason} ${item.recommended_action}`)) return { page: "meetings", title: "Meetings", label: "Open Meetings workflow to generate and review the meeting brief explicitly.", available: true };
+  if (/proposal|deck|artifact|slides/i.test(`${item.issue_type} ${item.reason} ${item.recommended_action}`)) return { page: "proposals", title: "Proposal Studio", label: "Open Proposal Studio. File creation/export remains explicit and review-gated.", available: true };
+  if (item.issue_type === "Needs B3" || item.issue_type === "Needs Company InoFit") return { page: "companyProfile", title: "Company Profile", label: "Open Company Profile to generate/review company intelligence explicitly.", available: item.entity_type === "company" };
+  if (subtype === "missing_p3" || item.issue_type === "Needs Lead Entry InoFit") return { page: "automation", title: "Lead Automation", label: "Open Lead Automation / Lead Profile workflow. AI generation requires explicit action.", available: true };
+  if (item.entity_type === "lead") return { page: "profile", title: "Lead Profile", label: "Open Lead Profile for manual review and related actions.", available: false };
+  if (item.entity_type === "company") return { page: "companyProfile", title: "Company Profile", label: "Open Company Profile for manual review and related actions.", available: false };
+  return { page: "", title: "Deferred Workflow", label: "No exact fix workflow is implemented for this finding yet.", available: false };
 }

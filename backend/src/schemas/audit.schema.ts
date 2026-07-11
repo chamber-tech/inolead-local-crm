@@ -17,4 +17,7 @@ export const reprocessingJobSchema = z.object({
   audit_run_id: z.coerce.number().int().positive().optional(), scope: z.enum(["selected", "all"]).default("selected"),
   mode: z.enum(reprocessingModes), audit_item_ids: z.array(z.coerce.number().int().positive()).max(500).default([])
 });
+export const reprocessingPreviewSchema = z.object({
+  mode: z.enum(reprocessingModes), audit_item_ids: z.array(z.coerce.number().int().positive()).max(500).default([])
+});
 export const reprocessingRunSchema = z.object({ confirm: z.boolean().optional().default(false) });

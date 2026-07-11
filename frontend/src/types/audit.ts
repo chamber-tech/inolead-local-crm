@@ -130,6 +130,24 @@ export type ReprocessingJob = {
   items?: ReprocessingJobItem[];
 };
 
+export type ReprocessingPreviewItem = {
+  auditItemId: number;
+  entityType: string;
+  entityId: number | null;
+  entityName: string;
+  issueType: string;
+  availability: string;
+  preview: string;
+  safeToApply: boolean;
+  workflow: { page: string; entityId: number | null; label: string; available: boolean };
+};
+
+export type ReprocessingPreview = {
+  mode: ReprocessingMode;
+  summary: string;
+  items: ReprocessingPreviewItem[];
+};
+
 export type AuditQueueKey =
   | "latest"
   | "critical"

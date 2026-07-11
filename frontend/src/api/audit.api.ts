@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { AuditRun, AuditItem, ReprocessingJob, ReprocessingMode } from "../types/audit";
+import type { AuditRun, AuditItem, ReprocessingJob, ReprocessingMode, ReprocessingPreview } from "../types/audit";
 
 export const auditApi = {
   runAudit: (params: {
@@ -38,6 +38,12 @@ export const auditApi = {
 
   ignoreItem: (id: number) =>
     api<AuditItem>(`/audit/intelligence/items/${id}/ignore`, { method: "POST" }),
+
+  reopenItem: (id: number) =>
+    api<AuditItem>(`/audit/intelligence/items/${id}/reopen`, { method: "POST" }),
+
+  previewJob: (params: { mode: ReprocessingMode; audit_item_ids: number[] }) =>
+    api<ReprocessingPreview>("/reprocessing/preview", { method: "POST", body: params }),
 
   createJob: (params: {
     audit_run_id?: number;

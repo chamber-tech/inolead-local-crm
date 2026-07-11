@@ -98,7 +98,7 @@ export default function App() {
         {page === "proposals" && <ProposalStudioPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} />}
         {page === "emails" && <EmailsPage t={t} lang={lang} />}
         {page === "settings" && <SettingsHealthPage onNavigate={setPage} />}
-        {page === "audit" && <AuditReprocessingPage onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} />}
+        {page === "audit" && <AuditReprocessingPage onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "logs" && <SyncLogs t={t} />}
         {page === "profile" && selectedId && <LeadProfilePage id={selectedId} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} />}
         {page === "companyProfile" && selectedCompanyId && <CompanyProfilePage id={selectedCompanyId} onOpenLead={openLead} onNavigate={setPage} initialDiscovery={openCompanyDiscovery} />}

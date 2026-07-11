@@ -13,7 +13,23 @@ export function createReprocessingJob(input: { auditRunId?: number; scope: "sele
     throw new Error("AI and full refresh modes require explicit selected audit items.");
   }
   if (!input.auditItemIds.length) throw new Error("Select at least one audit item.");
+  const selected = input.auditItemIds.map((id) => intelligenceAuditRepo.getItem(id)).filter(Boolean) as any[];
+  if (selected.length !== input.auditItemIds.length) throw new Error("One or more selected audit items could not be found.");
+  if (selected.some((item) => item.status !== "open")) throw new Error("Only open audit findings can be added to a reprocessing job.");
+  if (input.mode === "safe_auto_fix" && selected.some((item) => !item.safe_auto_fix_available)) throw new Error("Safe auto-fix jobs can include only findings with deterministic safe fixes.");
   return reprocessingJobsRepo.create(input.auditRunId || null, input.scope, input.mode, input.auditItemIds);
+}
+
+export function previewReprocessing(input: { mode: ReprocessingMode; auditItemIds: number[] }) {
+  if (input.mode === "audit_only") return { mode: input.mode, summary: "Audit-only is read-only and creates no fix job.", items: [] };
+  const items = input.auditItemIds.map((id) => intelligenceAuditRepo.getItem(id)).filter(Boolean) as any[];
+  return {
+    mode: input.mode,
+    summary: previewSummary(input.mode, items),
+    items: items.map((item) => ({ auditItemId: item.id, entityType: item.entity_type, entityId: item.entity_id,
+      entityName: item.entity_name, issueType: item.issue_type, availability: actionAvailability(item, input.mode),
+      preview: previewForItem(item, input.mode), workflow: workflowForItem(item), safeToApply: input.mode === "safe_auto_fix" && Boolean(item.safe_auto_fix_available) && !item.requires_ai }))
+  };
 }
 
 export function runReprocessingJob(id: number, confirm = false) {
@@ -94,3 +110,48 @@ function applySafeFix(item: any): { applied: boolean; summary: string; warning?:
 }
 function yes(summary: string) { return { applied: true, summary }; }
 function no(summary: string) { return { applied: false, summary }; }
+
+function previewSummary(mode: ReprocessingMode, items: any[]) {
+  if (!items.length) return "Select at least one finding to preview an action.";
+  if (mode === "safe_auto_fix") return "Preview deterministic changes only. Applying requires confirmation and never calls AI.";
+  if (mode === "review_required") return "Selected findings will be grouped for human review. No source content changes.";
+  if (mode === "ai_refresh_selected") return "Selected findings require explicit generation in the existing review-first workflow. No AI runs from preview.";
+  if (mode === "full_refresh_selected") return "Full refresh is recorded as a guarded review job only; interactive workflows remain the place where content is generated and approved.";
+  return "Review selected findings.";
+}
+
+function actionAvailability(item: any, mode: ReprocessingMode) {
+  if (mode === "safe_auto_fix") return item.safe_auto_fix_available ? "available" : "not_safe";
+  if (mode === "review_required") return "available";
+  if (["ai_refresh_selected", "full_refresh_selected"].includes(mode)) return item.requires_ai ? "ai_required" : "review_first";
+  return "read_only";
+}
+
+function previewForItem(item: any, mode: ReprocessingMode) {
+  if (mode === "safe_auto_fix") {
+    if (!item.safe_auto_fix_available) return "No deterministic fix is available; use the routed workflow or human review.";
+    if (item.issue_type === "Needs Company Match") return "Apply an existing high-confidence company match only if one is available; otherwise skip with a readable reason.";
+    if (item.issue_type === "Missing Data" && item.metadata?.subtype === "missing_source_evidence") return "Create source evidence only from an already imported local PDF source.";
+    if (["Needs Refresh", "Stale Brief"].includes(item.issue_type)) return "Refresh deterministic decision brief cache from existing stored data.";
+    if (item.issue_type === "Weak Message") return "Refresh deterministic message classification only; message text is not changed.";
+    if (item.issue_type === "Needs Human Review") return "Repair a missing follow-up date from an existing sent date when safe.";
+  }
+  if (item.requires_ai) return "AI generation is not run here. Open the target workflow and explicitly generate reviewable content.";
+  return "No content will be overwritten automatically. Use the recommended workflow for the selected finding.";
+}
+
+function workflowForItem(item: any) {
+  const subtype = item.metadata?.subtype;
+  if (item.issue_type === "Weak Message" || item.issue_type === "Missing Message") return workflow("conversations", item.entity_id, "Open Conversation workflow for review/improvement.");
+  if (item.issue_type === "Needs Refresh" && item.entity_type === "meeting") return workflow("meetings", item.entity_id, "Open Meetings workflow and generate/review the meeting brief.");
+  if (item.issue_type.includes("B3") || item.issue_type === "Needs Company InoFit") return workflow("companyProfile", item.entity_id, "Open Company Profile generation workflow.");
+  if (subtype === "missing_p3" || item.issue_type === "Needs Lead Entry InoFit") return workflow("automation", item.entity_id, "Open Lead Automation / Lead Profile review-first workflow.");
+  if (/proposal|deck|artifact/i.test(`${item.issue_type} ${item.reason} ${item.recommended_action}`)) return workflow("proposals", item.entity_id, "Open Proposal Studio.");
+  if (item.entity_type === "lead") return workflow("profile", item.entity_id, "Open Lead Profile.");
+  if (item.entity_type === "company") return workflow("companyProfile", item.entity_id, "Open Company Profile.");
+  return workflow("", item.entity_id, "No direct workflow is implemented for this item yet.");
+}
+
+function workflow(page: string, entityId: number | null, label: string) {
+  return { page, entityId, label, available: Boolean(page) };
+}

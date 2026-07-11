@@ -130,7 +130,12 @@ export function ReprocessingJobDrawer({
           <button
             className="btn primary"
             disabled={running}
-            onClick={() => onRun(job.id)}
+            onClick={() => {
+              const msg = job.mode === "safe_auto_fix"
+                ? "Apply deterministic safe fixes for this selected job? No AI will run and no content text will be overwritten."
+                : "Run this selected reprocessing job? AI-required jobs only record review workflow intent here.";
+              if (window.confirm(msg)) onRun(job.id);
+            }}
             style={{ flex: 1, height: 36, fontSize: "var(--text-sm)" }}
           >
             {running ? "Running…" : "Run Job"}

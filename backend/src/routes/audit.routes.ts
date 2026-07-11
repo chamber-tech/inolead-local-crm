@@ -2,9 +2,9 @@ import { Router } from "express";
 import { intelligenceAuditRepo } from "../db/repositories/intelligenceAudit.repo";
 import { reprocessingJobsRepo } from "../db/repositories/reprocessingJobs.repo";
 import { parseBody } from "../schemas";
-import { auditItemsQuerySchema, auditRunSchema, reprocessingJobSchema, reprocessingRunSchema } from "../schemas/audit.schema";
+import { auditItemsQuerySchema, auditRunSchema, reprocessingJobSchema, reprocessingPreviewSchema, reprocessingRunSchema } from "../schemas/audit.schema";
 import { runIntelligenceAudit } from "../services/audit/intelligenceAudit.service";
-import { createReprocessingJob, runReprocessingJob } from "../services/audit/reprocessing.service";
+import { createReprocessingJob, previewReprocessing, runReprocessingJob } from "../services/audit/reprocessing.service";
 
 export const auditRouter = Router();
 auditRouter.post("/audit/intelligence/run", (req, res) => {
@@ -23,6 +23,11 @@ auditRouter.get("/audit/intelligence/items", (req, res) => {
 });
 auditRouter.post("/audit/intelligence/items/:id/resolve", (req, res) => res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "resolved")));
 auditRouter.post("/audit/intelligence/items/:id/ignore", (req, res) => res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "ignored")));
+auditRouter.post("/audit/intelligence/items/:id/reopen", (req, res) => res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "open")));
+auditRouter.post("/reprocessing/preview", (req, res) => {
+  const input = parseBody(reprocessingPreviewSchema, req.body);
+  res.json(previewReprocessing({ mode: input.mode, auditItemIds: input.audit_item_ids }));
+});
 auditRouter.post("/reprocessing/jobs", (req, res) => {
   const input = parseBody(reprocessingJobSchema, req.body);
   res.status(201).json(createReprocessingJob({ auditRunId: input.audit_run_id, scope: input.scope, mode: input.mode, auditItemIds: input.audit_item_ids }));

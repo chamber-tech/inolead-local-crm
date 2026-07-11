@@ -25,9 +25,13 @@ import "../styles/audit-reprocessing.css";
 export function AuditReprocessingPage({
   onOpenLead,
   onOpenCompany,
+  onNavigate,
+  onOpenConversation,
 }: {
   onOpenLead?: (id: number) => void;
   onOpenCompany?: (id: number) => void;
+  onNavigate?: (page: string) => void;
+  onOpenConversation?: (leadId: number, intent: "reply" | "followUp" | "viewConversation") => void;
 }) {
   const [queue, setQueue] = useState<AuditQueueKey>("latest");
   const [runs, setRuns] = useState<AuditRun[]>([]);
@@ -57,8 +61,8 @@ export function AuditReprocessingPage({
       if (r.length > 0 && activeRunId === null) {
         setActiveRunId(r[0].id);
       }
-    } catch {
-      // silently ignore — backend may not be available
+    } catch (err) {
+      setRunBanner({ kind: "warning", msg: messageOf(err, "Could not load audit runs.") });
     } finally {
       setLoadingRuns(false);
     }
@@ -69,8 +73,8 @@ export function AuditReprocessingPage({
     try {
       const all = await auditApi.listItems({});
       setItems(all);
-    } catch {
-      // silently ignore
+    } catch (err) {
+      setRunBanner({ kind: "warning", msg: messageOf(err, "Could not load audit findings.") });
     } finally {
       setLoadingItems(false);
     }
@@ -81,8 +85,8 @@ export function AuditReprocessingPage({
     try {
       const j = await auditApi.listJobs();
       setJobs(j);
-    } catch {
-      // silently ignore
+    } catch (err) {
+      setRunBanner({ kind: "warning", msg: messageOf(err, "Could not load reprocessing jobs.") });
     } finally {
       setLoadingJobs(false);
     }
@@ -113,7 +117,8 @@ export function AuditReprocessingPage({
     setRunBanner(null);
     try {
       const result = await auditApi.runAudit({ scope: "all" });
-      setRunBanner({ kind: "success", msg: `Audit complete — ${String((result.summary as Record<string, unknown>).total ?? 0)} findings recorded.` });
+      const summary = result.summary as Record<string, unknown>;
+      setRunBanner({ kind: "success", msg: `Audit complete — ${String(summary.total_items ?? summary.total ?? 0)} current finding(s) recorded or refreshed.` });
       await loadRuns();
       await loadItems();
       setQueue("critical");
@@ -130,8 +135,8 @@ export function AuditReprocessingPage({
       const updated = await auditApi.resolveItem(id);
       setItems((prev) => prev.map((i) => (i.id === id ? updated : i)));
       if (drawerFinding?.id === id) setDrawerFinding(updated);
-    } catch {
-      // ignore
+    } catch (err) {
+      setRunBanner({ kind: "error", msg: messageOf(err, "Resolve action failed.") });
     }
   }
 
@@ -140,8 +145,19 @@ export function AuditReprocessingPage({
       const updated = await auditApi.ignoreItem(id);
       setItems((prev) => prev.map((i) => (i.id === id ? updated : i)));
       if (drawerFinding?.id === id) setDrawerFinding(updated);
-    } catch {
-      // ignore
+    } catch (err) {
+      setRunBanner({ kind: "error", msg: messageOf(err, "Ignore action failed.") });
+    }
+  }
+
+  async function handleReopen(id: number) {
+    try {
+      const updated = await auditApi.reopenItem(id);
+      setItems((prev) => prev.map((i) => (i.id === id ? updated : i)));
+      if (drawerFinding?.id === id) setDrawerFinding(updated);
+      setRunBanner({ kind: "success", msg: "Finding reopened." });
+    } catch (err) {
+      setRunBanner({ kind: "error", msg: messageOf(err, "Reopen action failed.") });
     }
   }
 
@@ -173,6 +189,7 @@ export function AuditReprocessingPage({
       const updated = await auditApi.runJob(jobId, true);
       setJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
       if (drawerJob?.id === jobId) setDrawerJob(updated);
+      await loadItems();
       setRunBanner({ kind: "success", msg: `Job #${jobId} finished with status: ${updated.status}.` });
     } catch (err: unknown) {
       const msg = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : "Job run failed.";
@@ -187,8 +204,8 @@ export function AuditReprocessingPage({
       const updated = await auditApi.cancelJob(jobId);
       setJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
       if (drawerJob?.id === jobId) setDrawerJob(updated);
-    } catch {
-      // ignore
+    } catch (err) {
+      setRunBanner({ kind: "error", msg: messageOf(err, "Cancel job failed.") });
     }
   }
 
@@ -319,6 +336,7 @@ export function AuditReprocessingPage({
           latestRunId={latestRun?.id ?? null}
           onCreateJob={handleCreateJob}
           onRunAudit={handleRunAudit}
+          onPreview={(mode, ids) => auditApi.previewJob({ mode, audit_item_ids: ids })}
           creating={creatingJob || runningAudit}
         />
       </div>
@@ -336,6 +354,7 @@ export function AuditReprocessingPage({
             onClose={() => setDrawerFinding(null)}
             onResolve={handleResolve}
             onIgnore={handleIgnore}
+            onReopen={handleReopen}
             onAddToSelection={(id) => {
               addToSelection(id);
               setDrawerFinding(null);
@@ -344,6 +363,8 @@ export function AuditReprocessingPage({
               if (entityType === "lead" && onOpenLead) onOpenLead(entityId);
               if (entityType === "company" && onOpenCompany) onOpenCompany(entityId);
             }}
+            onNavigate={onNavigate}
+            onOpenConversation={onOpenConversation}
           />
         )}
       </SideDrawer>
@@ -367,4 +388,8 @@ export function AuditReprocessingPage({
       </SideDrawer>
     </div>
   );
+}
+
+function messageOf(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }

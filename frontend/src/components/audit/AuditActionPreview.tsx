@@ -1,6 +1,6 @@
 import { AlertTriangle, Bot, CheckCircle2, Shield, Zap } from "lucide-react";
-import { useState } from "react";
-import type { AuditItem, ReprocessingMode } from "../../types/audit";
+import { useEffect, useState } from "react";
+import type { AuditItem, ReprocessingMode, ReprocessingPreview } from "../../types/audit";
 import {
   REPROCESSING_MODE_DESCRIPTIONS,
   REPROCESSING_MODE_LABELS,
@@ -25,17 +25,21 @@ export function AuditActionPreview({
   latestRunId,
   onCreateJob,
   onRunAudit,
+  onPreview,
   creating,
 }: {
   selectedItems: AuditItem[];
   latestRunId: number | null;
   onCreateJob: (mode: ReprocessingMode, itemIds: number[], auditRunId: number | null) => void;
   onRunAudit: () => void;
+  onPreview?: (mode: ReprocessingMode, itemIds: number[]) => Promise<ReprocessingPreview>;
   creating?: boolean;
 }) {
   const [mode, setMode] = useState<ReprocessingMode>("audit_only");
   const [showConfirm, setShowConfirm] = useState(false);
   const [typedConfirm, setTypedConfirm] = useState("");
+  const [preview, setPreview] = useState<ReprocessingPreview | null>(null);
+  const [previewError, setPreviewError] = useState("");
 
   const count = selectedItems.length;
   const risk = modeRisk(mode);
@@ -43,6 +47,18 @@ export function AuditActionPreview({
   const requiresTyped = mode === "full_refresh_selected";
   const description = REPROCESSING_MODE_DESCRIPTIONS[mode];
   const modeLabel = REPROCESSING_MODE_LABELS[mode];
+  const selectedKey = selectedItems.map((item) => item.id).join(",");
+
+  useEffect(() => {
+    let cancelled = false;
+    setPreview(null);
+    setPreviewError("");
+    if (!onPreview || mode === "audit_only" || !selectedItems.length) return;
+    onPreview(mode, selectedItems.map((item) => item.id))
+      .then((result) => { if (!cancelled) setPreview(result); })
+      .catch((error) => { if (!cancelled) setPreviewError(error instanceof Error ? error.message : String(error)); });
+    return () => { cancelled = true; };
+  }, [mode, selectedKey, onPreview]);
 
   const canSubmit =
     mode === "audit_only"
@@ -151,6 +167,21 @@ export function AuditActionPreview({
 
           {selectedItems.length > 0 && mode !== "audit_only" && (
             <>
+              <div className="auditActionDivider" />
+              <div className={`auditActionModeInfo${previewError ? " danger" : " warning"}`}>
+                {previewError || preview?.summary || "Loading selected-action preview…"}
+              </div>
+              {preview?.items?.length ? (
+                <ul style={{ margin: 0, paddingLeft: 16, display: "grid", gap: 5, fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
+                  {preview.items.slice(0, 5).map((item) => (
+                    <li key={item.auditItemId}>
+                      <strong style={{ color: "var(--text-main)" }}>{item.entityName || item.entityType}</strong>: {item.preview}
+                      {item.workflow?.available ? ` Next: ${item.workflow.label}` : ` ${item.workflow?.label || ""}`}
+                    </li>
+                  ))}
+                  {preview.items.length > 5 && <li>…and {preview.items.length - 5} more previewed item(s)</li>}
+                </ul>
+              ) : null}
               <div className="auditActionDivider" />
               <div
                 style={{
