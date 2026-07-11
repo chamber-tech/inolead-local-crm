@@ -26,6 +26,36 @@ import { refreshCompanyBriefSet, refreshLeadBriefSet } from "../services/briefs/
 export const automationRouter = Router();
 
 automationRouter.post("/ai/analyze-lead", asyncRoute(async (req, res) => res.json(await analyzeLead(String(req.body.text || "")))));
+automationRouter.get("/automation/drafts", (req, res) => {
+  res.json({ drafts: automationRunsRepo.listDrafts(Number(req.query.limit || 20)) });
+});
+automationRouter.post("/automation/drafts", (req, res) => {
+  const snapshot = safeDraftSnapshot(req.body?.snapshot);
+  const runId = automationRunsRepo.createDraft({
+    leadId: numberOrNull(req.body?.leadId ?? snapshot.selectedLeadId),
+    companyId: numberOrNull(req.body?.companyId),
+    opportunityId: numberOrNull(req.body?.opportunityId),
+    snapshot
+  });
+  res.json(automationRunsRepo.get(runId));
+});
+automationRouter.put("/automation/drafts/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const snapshot = safeDraftSnapshot(req.body?.snapshot);
+  const updated = automationRunsRepo.updateDraft(id, {
+    leadId: numberOrNull(req.body?.leadId ?? snapshot.selectedLeadId),
+    companyId: numberOrNull(req.body?.companyId),
+    opportunityId: numberOrNull(req.body?.opportunityId),
+    snapshot
+  });
+  if (!updated) return res.status(404).json({ error: "Draft automation run not found." });
+  res.json(automationRunsRepo.get(id));
+});
+automationRouter.post("/automation/drafts/:id/discard", (req, res) => {
+  const discarded = automationRunsRepo.discardDraft(Number(req.params.id));
+  if (!discarded) return res.status(404).json({ error: "Draft automation run not found." });
+  res.json({ ok: true });
+});
 automationRouter.get("/automation/runs/:id", (req, res) => {
   const run = automationRunsRepo.get(Number(req.params.id));
   if (!run) return res.status(404).json({ error: "Automation run not found." });
@@ -245,4 +275,20 @@ function refreshAutomationBriefsSafely(leadId: number, companyId?: number | null
   } catch (error) {
     console.warn(`Decision brief refresh failed for automation lead ${leadId}:`, error);
   }
+}
+
+function numberOrNull(value: unknown) {
+  const next = Number(value || 0);
+  return Number.isFinite(next) && next > 0 ? next : null;
+}
+
+function safeDraftSnapshot(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const source = value as Record<string, unknown>;
+  const allowed = [
+    "inputMode", "currentStep", "selectedLeadId", "selectedOpportunityId", "fileName",
+    "fileSize", "duplicate", "sourceLead", "research", "b3", "fit", "outreach",
+    "manualLead", "savedLead", "overwriteConfirmed", "reviewStatus"
+  ];
+  return Object.fromEntries(allowed.map((key) => [key, source[key]]).filter(([, item]) => item !== undefined));
 }

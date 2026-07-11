@@ -16,6 +16,8 @@ import {
 } from "../components/automation";
 import { AIChip, EmptyState, GlassModal, SideDrawer, StatusChip } from "../components/ui";
 import type {
+  AutomationDraftSnapshot,
+  AutomationInputMode,
   AutomationStage,
   AutomationStageKey,
   AutomationStageStatus,
@@ -45,10 +47,12 @@ type DrawerState = { title: string; summary?: string; content: unknown; mode?: "
 const LEAD_PICKER_MIN_QUERY = 2;
 const LEAD_PICKER_RESULT_LIMIT = 30;
 
-export function LeadAutomationPage({ onOpenLead, onNavigate }: {
+export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
   onOpenLead: (id: number) => void;
   onNavigate: (page: string) => void;
+  initialLeadId?: number | null;
 }) {
+  const [inputMode, setInputMode] = useState<AutomationInputMode>(initialLeadId ? "existing" : "pdf");
   const [file, setFile] = useState<File | null>(null);
   const [duplicate, setDuplicate] = useState<DuplicateCheck | null>(null);
   const [existingLeads, setExistingLeads] = useState<Lead[]>([]);
@@ -67,10 +71,21 @@ export function LeadAutomationPage({ onOpenLead, onNavigate }: {
   const [overwriteConfirmed, setOverwriteConfirmed] = useState(false);
   const [savedLead, setSavedLead] = useState<Lead | null>(null);
   const [runRecord, setRunRecord] = useState<AutomationRunRecord | null>(null);
+  const [drafts, setDrafts] = useState<AutomationRunRecord[]>([]);
+  const [draftRunId, setDraftRunId] = useState<number | null>(null);
+  const [manualLead, setManualLead] = useState<Partial<Lead>>({});
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     automationApi.listLeads().then(setExistingLeads).catch(() => setExistingLeads([]));
+    automationApi.listDrafts().then((result) => setDrafts(result.drafts || [])).catch(() => setDrafts([]));
   }, []);
+
+  useEffect(() => {
+    if (!initialLeadId) return;
+    setInputMode("existing");
+    setSelectedLeadId(String(initialLeadId));
+  }, [initialLeadId]);
 
   useEffect(() => {
     if (!research?.automationRunId) { setRunRecord(null); return; }
@@ -90,7 +105,91 @@ export function LeadAutomationPage({ onOpenLead, onNavigate }: {
     if (requiresOverwriteConfirmation && error === "Confirm the update before replacing intelligence fields on this existing lead.") setError("");
   }, [requiresOverwriteConfirmation, error]);
 
+  function draftSnapshot(): AutomationDraftSnapshot {
+    return {
+      inputMode,
+      currentStep: activeIndex,
+      selectedLeadId,
+      selectedOpportunityId,
+      fileName: file?.name,
+      fileSize: file?.size,
+      duplicate,
+      sourceLead,
+      research,
+      b3,
+      fit,
+      outreach,
+      manualLead,
+      savedLead,
+      overwriteConfirmed,
+      reviewStatus: savedLead ? "saved" : outreach ? "ready_to_save" : research || Object.values(manualLead).some(Boolean) ? "reviewing" : "draft"
+    };
+  }
+
+  async function saveDraft() {
+    setBusy("draft"); setError(""); setNotice("");
+    try {
+      const snapshot = draftSnapshot();
+      const run = draftRunId ? await automationApi.updateDraft(draftRunId, snapshot) : await automationApi.createDraft(snapshot);
+      setDraftRunId(run.id);
+      setRunRecord(run);
+      const list = await automationApi.listDrafts().catch(() => ({ drafts: [] as AutomationRunRecord[] }));
+      setDrafts(list.drafts || []);
+      setNotice(`Draft run #${run.id} saved. You can leave this page and resume it later.`);
+    } catch (caught) { setError(messageOf(caught)); }
+    finally { setBusy(""); }
+  }
+
+  function resumeDraft(run: AutomationRunRecord) {
+    const snapshot = run.draftSnapshot || {};
+    resetRun(false);
+    setDraftRunId(run.id);
+    setRunRecord(run);
+    setInputMode(snapshot.inputMode || "pdf");
+    setSelectedLeadId(snapshot.selectedLeadId || "");
+    setSelectedOpportunityId(snapshot.selectedOpportunityId || "");
+    setDuplicate(snapshot.duplicate || null);
+    setSourceLead(snapshot.sourceLead || null);
+    setResearch(snapshot.research || null);
+    setB3(snapshot.b3 || null);
+    setFit(snapshot.fit || null);
+    setOutreach(snapshot.outreach || null);
+    setManualLead(snapshot.manualLead || {});
+    setSavedLead(snapshot.savedLead || null);
+    setOverwriteConfirmed(Boolean(snapshot.overwriteConfirmed));
+    setActiveIndex(Number(snapshot.currentStep || 0));
+    setNotice(`Draft run #${run.id} resumed. No AI generation was started.`);
+  }
+
+  async function discardDraft() {
+    if (!draftRunId || !window.confirm("Discard this saved draft run? This does not delete any lead data.")) return;
+    setBusy("draft"); setError(""); setNotice("");
+    try {
+      await automationApi.discardDraft(draftRunId);
+      setDraftRunId(null);
+      setRunRecord(null);
+      const list = await automationApi.listDrafts().catch(() => ({ drafts: [] as AutomationRunRecord[] }));
+      setDrafts(list.drafts || []);
+      setNotice("Draft discarded. Lead data was not deleted.");
+    } catch (caught) { setError(messageOf(caught)); }
+    finally { setBusy(""); }
+  }
+
+  async function saveManualLead() {
+    if (!String(manualLead.name || "").trim()) { setError("Add at least a lead name before saving a manual lead."); return; }
+    setBusy("save"); setError(""); setNotice("");
+    try {
+      const result = await automationApi.createLead(manualLeadDraft(manualLead));
+      setSavedLead(result.lead);
+      setActiveIndex(7);
+      if (draftRunId) await automationApi.updateDraft(draftRunId, { ...draftSnapshot(), savedLead: result.lead, reviewStatus: "saved" });
+      setNotice("Manual lead saved without AI generation.");
+    } catch (caught) { setError(messageOf(caught)); }
+    finally { setBusy(""); }
+  }
+
   async function chooseFile(next: File | null) {
+    setInputMode("pdf");
     resetRun(false);
     setFile(next);
     if (!next) return;
@@ -123,6 +222,7 @@ export function LeadAutomationPage({ onOpenLead, onNavigate }: {
   async function loadExistingLead() {
     const id = Number(selectedLeadId);
     if (!id) return;
+    setInputMode("existing");
     setBusy("existing"); setError(""); resetRun(false);
     try {
       const lead = await automationApi.getLead(id);
@@ -210,6 +310,7 @@ export function LeadAutomationPage({ onOpenLead, onNavigate }: {
         result = await automationApi.createLead(draft);
       }
       setSavedLead(result.lead); setActiveIndex(7);
+      if (draftRunId) await automationApi.updateDraft(draftRunId, { ...draftSnapshot(), savedLead: result.lead, reviewStatus: "saved" });
     } catch (caught) { setError(messageOf(caught)); }
     finally { setBusy(""); }
   }
@@ -217,27 +318,52 @@ export function LeadAutomationPage({ onOpenLead, onNavigate }: {
   function resetRun(clearFile = true) {
     if (clearFile) setFile(null);
     setDuplicate(null); setSourceLead(null); setResearch(null); setB3(null); setFit(null); setOutreach(null);
-    setSelectedOpportunityId(""); setError(""); setFileError(""); setActiveIndex(0); setOverwriteConfirmed(false); setSavedLead(null);
+    setSelectedOpportunityId(""); setError(""); setFileError(""); setActiveIndex(0); setOverwriteConfirmed(false); setSavedLead(null); setRunRecord(null); setNotice("");
   }
 
   const summaryGroups = groupStages(stages, error);
   return <div className="leadAutomationStudio">
     <header className="automationStudioHeader">
-      <div><span className="uiEyebrow">AI workflow studio</span><h1>Lead Automation</h1><p>Turn a LinkedIn PDF or an existing CRM record into reviewed, account-aware intelligence.</p></div>
-      <div className="automationButtonRow"><button onClick={() => onNavigate("leads")}><ArrowLeft size={16} /> All Leads</button>{research && <button onClick={() => resetRun()}><X size={16} /> Cancel run</button>}</div>
+      <div><span className="uiEyebrow">Review-first workflow studio</span><h1>Lead Automation</h1><p>Turn a PDF, existing CRM record, or manual lead into reviewed, resumable intelligence.</p></div>
+      <div className="automationButtonRow">
+        <button onClick={() => onNavigate("leads")}><ArrowLeft size={16} /> All Leads</button>
+        <button onClick={saveDraft} disabled={Boolean(busy)}><Save size={16} /> Save draft</button>
+        {draftRunId && <button onClick={discardDraft} disabled={Boolean(busy)}><X size={16} /> Discard draft</button>}
+        {(research || Object.values(manualLead).some(Boolean)) && <button onClick={() => resetRun()}><X size={16} /> Cancel run</button>}
+      </div>
     </header>
+
+    <section className="automationDraftBar">
+      <div>
+        <span className="uiEyebrow">Draft-safe automation</span>
+        <p>Leaving this page does not need to discard your reviewed work. Resuming restores cached outputs and edits only; regeneration stays explicit.</p>
+      </div>
+      <div className="automationButtonRow">
+        {drafts.slice(0, 3).map((run) => <button key={run.id} onClick={() => resumeDraft(run)}>Resume #{run.id}</button>)}
+        {!drafts.length && <span>No saved drafts yet</span>}
+      </div>
+    </section>
 
     <AutomationStepper stages={stages} activeIndex={activeIndex} onSelect={setActiveIndex} />
     {busy && <div className="automationProgressBar" role="status"><LoaderCircle className="spin" size={16} /> {busyLabel(busy)}</div>}
+    {notice && <div className="automationNoticeBar" role="status"><Check size={17} /><span>{notice}</span><button className="iconButton" onClick={() => setNotice("")} aria-label="Dismiss notice"><X size={15} /></button></div>}
     {error && <div className="automationErrorBar" role="alert"><TriangleAlert size={17} /><span>{error}</span><button className="iconButton" onClick={() => setError("")} aria-label="Dismiss error"><X size={15} /></button></div>}
 
     {!research && <div className="automationStudioStartGrid">
-      <PdfUploadCard file={file} checking={busy === "duplicate"} error={fileError} duplicate={duplicate} onFile={chooseFile} onClear={() => resetRun()} onOpenDuplicate={onOpenLead} onStart={extractPdf} busy={busy === "research"} />
-      <section className="existingLeadAutomation">
+      <section className="automationModePanel">
+        <span className="uiEyebrow">Input mode</span>
+        <div className="automationModeButtons" role="tablist" aria-label="Lead automation input mode">
+          {(["pdf", "existing", "manual"] as AutomationInputMode[]).map((mode) => <button key={mode} className={inputMode === mode ? "active" : ""} onClick={() => setInputMode(mode)}>{mode === "pdf" ? "PDF" : mode === "existing" ? "Existing lead" : "Manual lead"}</button>)}
+        </div>
+        <p>PDF and existing-lead research only run from their explicit buttons. Manual entry saves a CRM lead without AI.</p>
+      </section>
+      {inputMode === "pdf" && <PdfUploadCard file={file} checking={busy === "duplicate"} error={fileError} duplicate={duplicate} onFile={chooseFile} onClear={() => resetRun()} onOpenDuplicate={onOpenLead} onStart={extractPdf} busy={busy === "research"} />}
+      {inputMode === "existing" && <section className="existingLeadAutomation">
         <div><span className="uiEyebrow">Existing CRM lead</span><h2>Run with saved context</h2><p>Research is only started after you choose a lead. Existing intelligence is never replaced without confirmation.</p></div>
         <ExistingLeadPicker leads={existingLeads} selectedId={selectedLeadId} onSelect={setSelectedLeadId} />
         <button className="primary" onClick={loadExistingLead} disabled={!selectedLeadId || Boolean(busy)}>{busy === "existing" ? <LoaderCircle className="spin" size={16} /> : <Sparkles size={16} />} Start reviewed run</button>
-      </section>
+      </section>}
+      {inputMode === "manual" && <ManualLeadEntry lead={manualLead} onChange={setManualLead} onSave={saveManualLead} busy={busy === "save"} />}
     </div>}
 
     {research && <>
@@ -249,6 +375,7 @@ export function LeadAutomationPage({ onOpenLead, onNavigate }: {
           {b3 && !fit && <button className="primary" onClick={buildFit} disabled={Boolean(busy)}><Sparkles size={16} /> Generate InoFit</button>}
           {fit && !outreach && <button className="primary" onClick={() => buildOutreach()} disabled={Boolean(busy || !selectedOpportunity)}><Sparkles size={16} /> Draft outreach</button>}
           {outreach && !savedLead && !requiresOverwriteConfirmation && <button className="primary" onClick={saveToCrm} disabled={Boolean(busy)}><Save size={16} /> Save to CRM</button>}
+          {research && <button onClick={() => { setManualLead({ ...research.lead, ...manualLead }); setInputMode("manual"); }}><Pencil size={16} /> Edit manually</button>}
           {requiresOverwriteConfirmation && <button onClick={() => document.getElementById("crm-save-confirmation")?.scrollIntoView({ behavior: "smooth", block: "center" })}>Review save confirmation</button>}
           {savedLead?.id && <button className="primary" onClick={() => onOpenLead(Number(savedLead.id))}>Open saved profile</button>}
         </div>
@@ -257,6 +384,7 @@ export function LeadAutomationPage({ onOpenLead, onNavigate }: {
       <div className="automationStudioWorkspace">
         <main className="automationStudioMain">
           <LeadPreview research={research} onDetails={() => setDrawer({ title: "Extracted lead identity", summary: "Review the fields before saving.", content: research.lead })} />
+          {inputMode === "manual" && <ManualLeadEntry lead={manualLead} onChange={setManualLead} onSave={saveManualLead} busy={busy === "save"} />}
           <CompanyMatchPanel match={research.companyMatch} proposedName={String(research.lead.company || "")} onConfirm={confirmExistingCompany} onCreateNew={createNewCompanyChoice} onLeaveUnassigned={leaveCompanyUnassigned} onReview={() => setDrawer({ title: "Company match review", summary: research.companyMatch?.explanation, content: research.companyMatch })} />
           <div className="automationPreviewGrid">
             <IntelligencePreview type="P3" value={research.p3Snapshot || research.p3Card} status="generated" summary={excerpt(research.p3Snapshot || research.p3Card)} onDetails={() => setDrawer({ title: "P3 Person Intelligence", summary: research.confidence, content: research.p3Snapshot || research.p3Card })} />
@@ -430,6 +558,36 @@ function ExistingLeadPicker({ leads, selectedId, onSelect }: {
   </div>;
 }
 
+function ManualLeadEntry({ lead, onChange, onSave, busy }: {
+  lead: Partial<Lead>;
+  onChange: (lead: Partial<Lead>) => void;
+  onSave: () => void;
+  busy: boolean;
+}) {
+  const update = (key: keyof Lead, value: string) => onChange({ ...lead, [key]: value });
+  return <section className="manualLeadEntry">
+    <div>
+      <span className="uiEyebrow">Manual lead</span>
+      <h2>Create or edit without AI</h2>
+      <p>Use this when there is no PDF yet or you want to preserve human edits before any optional generation.</p>
+    </div>
+    <div className="manualLeadGrid">
+      <label><span>Name</span><input value={lead.name || ""} onChange={(event) => update("name", event.target.value)} placeholder="Lead name" /></label>
+      <label><span>Company</span><input value={lead.company || ""} onChange={(event) => update("company", event.target.value)} placeholder="Company" /></label>
+      <label><span>Job title</span><input value={lead.jobTitle || ""} onChange={(event) => update("jobTitle", event.target.value)} placeholder="Role" /></label>
+      <label><span>Email</span><input value={lead.email || ""} onChange={(event) => update("email", event.target.value)} placeholder="name@example.com" /></label>
+      <label><span>Phone / WhatsApp</span><input value={lead.phone || ""} onChange={(event) => update("phone", event.target.value)} placeholder="+1..." /></label>
+      <label><span>LinkedIn / Web</span><input value={lead.linkedinUrl || lead.webAddress || ""} onChange={(event) => onChange({ ...lead, linkedinUrl: event.target.value, webAddress: event.target.value })} placeholder="https://linkedin.com/in/..." /></label>
+      <label><span>Location</span><input value={lead.location || ""} onChange={(event) => update("location", event.target.value)} placeholder="City, country" /></label>
+      <label><span>Category</span><input value={lead.contactCategory || ""} onChange={(event) => update("contactCategory", event.target.value)} placeholder="Buyer, partner, candidate..." /></label>
+    </div>
+    <div className="automationMutedNote"><TriangleAlert size={15} /> Saving manual lead does not generate P3, B3, InoFit, or outreach. Those remain explicit follow-up actions.</div>
+    <div className="automationButtonRow end">
+      <button className="primary" onClick={onSave} disabled={busy}>{busy ? <LoaderCircle className="spin" size={16} /> : <Save size={16} />} Save manual lead</button>
+    </div>
+  </section>;
+}
+
 function leadMeta(lead: Lead) {
   return [lead.accountName || lead.company, lead.jobTitle].filter(Boolean).join(" · ");
 }
@@ -513,6 +671,36 @@ function automationLeadDraft(research: ResearchResult, b3: B3Result | null, fit:
   };
 }
 
+function manualLeadDraft(lead: Partial<Lead>): Lead {
+  return {
+    name: String(lead.name || ""),
+    linkedinUrl: String(lead.linkedinUrl || lead.webAddress || ""),
+    webAddress: String(lead.webAddress || lead.linkedinUrl || ""),
+    email: String(lead.email || ""),
+    phone: String(lead.phone || ""),
+    company: String(lead.company || lead.accountName || ""),
+    jobTitle: String(lead.jobTitle || ""),
+    location: String(lead.location || ""),
+    contactCategory: String(lead.contactCategory || ""),
+    messageType: String(lead.messageType || "Manual"),
+    platform: String(lead.platform || "Manual"),
+    priorityScore: Number(lead.priorityScore || 0),
+    priorityLevel: String(lead.priorityLevel || ""),
+    priorityAction: String(lead.priorityAction || ""),
+    msg: String(lead.msg || ""),
+    p3Snapshot: String(lead.p3Snapshot || ""),
+    p3Card: String(lead.p3Card || ""),
+    b3Snapshot: String(lead.b3Snapshot || ""),
+    b3Card: String(lead.b3Card || ""),
+    inofitOffer: String(lead.inofitOffer || ""),
+    confidence: String(lead.confidence || "manual_entry"),
+    evidenceLimitations: String(lead.evidenceLimitations || "Manual entry; no AI research was generated."),
+    salutationChoice: String(lead.salutationChoice || ""),
+    salutationReason: String(lead.salutationReason || ""),
+    outreachInternalNote: String(lead.outreachInternalNote || "")
+  };
+}
+
 function mergeExistingResearch(lead: Lead, research: ResearchResult): ResearchResult {
   return { ...research, lead: { ...lead, ...(research.lead || {}), name: research.lead?.name || lead.name, company: research.lead?.company || lead.company, jobTitle: research.lead?.jobTitle || lead.jobTitle, location: research.lead?.location || lead.location, email: research.lead?.email || lead.email, phone: research.lead?.phone || lead.phone, linkedinUrl: research.lead?.linkedinUrl || lead.linkedinUrl || lead.webAddress }, p3Snapshot: research.p3Snapshot || lead.p3Snapshot, p3Card: research.p3Card || lead.p3Card, confidence: research.confidence || lead.confidence, evidenceLimitations: research.evidenceLimitations || lead.evidenceLimitations };
 }
@@ -540,6 +728,6 @@ function nextActionReason(stages: AutomationStage[], blocked: boolean) { if (blo
 function primaryMessage(outreach: OutreachResult) { return reportText(outreach.linkedin || outreach.email || outreach.whatsapp); }
 function hasText(value: unknown) { return Boolean(reportText(value).trim()); }
 function humanize(value: string) { return value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase()); }
-function busyLabel(value: string) { return ({ duplicate: "Checking for duplicate leads...", research: "Extracting lead and P3 intelligence...", existing: "Researching the selected lead...", b3: "Generating or reusing company B3...", fit: "Generating collaboration fit...", outreach: "Drafting outreach...", save: "Saving reviewed intelligence to CRM..." } as Record<string, string>)[value] || "Working..."; }
+function busyLabel(value: string) { return ({ duplicate: "Checking for duplicate leads...", research: "Extracting lead and P3 intelligence...", existing: "Researching the selected lead...", b3: "Generating or reusing company B3...", fit: "Generating collaboration fit...", outreach: "Drafting outreach...", save: "Saving reviewed intelligence to CRM...", draft: "Saving draft run..." } as Record<string, string>)[value] || "Working..."; }
 function messageOf(error: unknown) { return error instanceof Error ? error.message : String(error); }
 function copyText(value: string) { if (value) navigator.clipboard.writeText(value).catch(() => undefined); }

@@ -16,8 +16,8 @@ import type { CommunicationEvent } from "../types/conversation";
 
 type DetailKind = "p3" | "b3" | "inofit" | null;
 
-export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate }: {
-  id: number; onOpenLead: (id: number) => void; onOpenCompany: (id: number) => void; onNavigate: (page: string) => void;
+export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate, onOpenAutomation }: {
+  id: number; onOpenLead: (id: number) => void; onOpenCompany: (id: number) => void; onNavigate: (page: string) => void; onOpenAutomation?: (leadId?: number | null) => void;
 }) {
   const [lead, setLead] = useState<Lead | null>(null);
   const [brief, setBrief] = useState<DecisionBrief | null>(null);
@@ -65,10 +65,10 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate }: {
   const detailText = detail === "p3" ? lead.p3Snapshot || lead.p3Card : detail === "b3" ? lead.b3Snapshot || lead.b3Card : lead.inofitOffer;
   const briefComplete = Boolean(brief?.payload?.best_angle && brief?.payload?.next_action);
   const completion: CompletionItem[] = [
-    !lead.p3Snapshot && !lead.p3Card && { id:"p3", title:"Missing P3", why:"Communication guidance and opening angle are unavailable.", action:"Run the lead intelligence workflow.", requiresAi:true, onAction:()=>onNavigate("automation"), actionLabel:"Open automation" },
-    !lead.inofitOffer && { id:"lead-fit", title:"Missing Lead Entry InoFit", why:"The lead-specific offer path is not defined.", action:"Generate after company context is confirmed.", requiresAi:true, onAction:()=>onNavigate("automation"), actionLabel:"Open automation" },
+    !lead.p3Snapshot && !lead.p3Card && { id:"p3", title:"Missing P3", why:"Communication guidance and opening angle are unavailable.", action:"Run the lead intelligence workflow.", requiresAi:true, onAction:()=>onOpenAutomation ? onOpenAutomation(id) : onNavigate("automation"), actionLabel:"Open automation" },
+    !lead.inofitOffer && { id:"lead-fit", title:"Missing Lead Entry InoFit", why:"The lead-specific offer path is not defined.", action:"Generate after company context is confirmed.", requiresAi:true, onAction:()=>onOpenAutomation ? onOpenAutomation(id) : onNavigate("automation"), actionLabel:"Open automation" },
     !lead.msg && { id:"message", title:"Missing outreach message", why:"The lead is not ready for first outreach.", action:"Prepare a message before sending.", requiresAi:true, onAction:()=>setDrawer("improve"), actionLabel:"Review message" },
-    !lead.primaryCompanyId && { id:"company", title:"Missing primary company", why:"Account context cannot be reused safely.", action:"Confirm the company match.", onAction:()=>onNavigate("automation"), actionLabel:"Match company" },
+    !lead.primaryCompanyId && { id:"company", title:"Missing primary company", why:"Account context cannot be reused safely.", action:"Confirm the company match.", onAction:()=>onOpenAutomation ? onOpenAutomation(id) : onNavigate("automation"), actionLabel:"Match company" },
     !briefComplete && { id:"brief", title:"Missing or incomplete Decision Brief", why:"The next action cannot be trusted yet.", action:"Refresh deterministic intelligence through audit.", onAction:()=>setDrawer("audit"), actionLabel:"View quality" },
     !evidence.length && { id:"evidence", title:"Missing source evidence", why:"Public facts and inferences cannot be reviewed.", action:"Attach or recover verified evidence.", onAction:()=>setDrawer("evidence"), actionLabel:"View evidence" },
     Boolean(lead.primaryCompanyId) && !companyHasB3 && { id:"company-b3", title:"Missing Company B3", why:"Business context is incomplete for this account.", action:"Generate B3 from the Company Profile.", requiresAi:true, onAction:()=>onOpenCompany(Number(lead.primaryCompanyId)), actionLabel:"Open company" },

@@ -28,6 +28,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null);
   const [conversationTarget, setConversationTarget] = useState<{ leadId: number; intent: "reply" | "followUp" | "viewConversation" } | null>(null);
+  const [automationTarget, setAutomationTarget] = useState<{ leadId?: number | null } | null>(null);
   const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
@@ -52,6 +53,7 @@ export default function App() {
   const openLead = (id: number) => { setSelectedId(id); setPage("profile"); };
   const openCompany = (id: number, discovery = false) => { setSelectedCompanyId(id); setOpenCompanyDiscovery(discovery); setPage("companyProfile"); };
   const openConversation = (leadId: number, intent: "reply" | "followUp" | "viewConversation" = "viewConversation") => { setConversationTarget({ leadId, intent }); setPage("conversations"); };
+  const openAutomation = (leadId?: number | null) => { setAutomationTarget({ leadId }); setPage("automation"); };
   const handleCommandAction = (action: CommandAction) => {
     if (action.type === "copy_summary" && action.summary) {
       navigator.clipboard?.writeText(action.summary);
@@ -61,6 +63,7 @@ export default function App() {
     if (action.entityType === "company" && action.entityId) return openCompany(action.entityId);
     if (action.page === "profile" && action.entityId) return openLead(action.entityId);
     if (action.page === "companyProfile" && action.entityId) return openCompany(action.entityId);
+    if (action.page === "automation") return openAutomation(action.entityType === "lead" ? action.entityId : undefined);
     if (action.page) setPage(action.page);
   };
   const hiddenPageTitles: Record<string, string> = {
@@ -82,14 +85,14 @@ export default function App() {
     languageLabel={lang === "fa" ? "FA" : "EN"}
     languageTitle={lang === "fa" ? "Switch to English" : "Switch to Persian"}
     automationLabel={t.nav.automation}
-    onNavigate={setPage}
+    onNavigate={(next) => next === "automation" ? openAutomation(null) : setPage(next)}
     onToggleLanguage={() => setLang(lang === "fa" ? "en" : "fa")}
     onCommandAction={handleCommandAction}
   >
         <Suspense fallback={<div className="page-fallback" />}>
         {page === "dashboard" && <DashboardPage t={t} lang={lang} onOpen={openLead} onNavigate={setPage} />}
         {page === "add" && <AddLead t={t} onOpen={openLead} />}
-        {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} />}
+        {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} initialLeadId={automationTarget?.leadId} />}
         {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
@@ -100,7 +103,7 @@ export default function App() {
         {page === "settings" && <SettingsHealthPage onNavigate={setPage} />}
         {page === "audit" && <AuditReprocessingPage onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "logs" && <SyncLogs t={t} />}
-        {page === "profile" && selectedId && <LeadProfilePage id={selectedId} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} />}
+        {page === "profile" && selectedId && <LeadProfilePage id={selectedId} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenAutomation={openAutomation} />}
         {page === "companyProfile" && selectedCompanyId && <CompanyProfilePage id={selectedCompanyId} onOpenLead={openLead} onNavigate={setPage} initialDiscovery={openCompanyDiscovery} />}
         </Suspense>
   </AppShell>;

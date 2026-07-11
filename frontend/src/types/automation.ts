@@ -104,10 +104,38 @@ export type DuplicateCheck = {
   duplicates?: Array<{ lead: Lead; reasons?: string[] }>;
 };
 
+export type AutomationInputMode = "pdf" | "existing" | "manual";
+
+export type AutomationDraftSnapshot = {
+  inputMode?: AutomationInputMode;
+  currentStep?: number;
+  selectedLeadId?: string;
+  selectedOpportunityId?: string;
+  fileName?: string;
+  fileSize?: number;
+  duplicate?: DuplicateCheck | null;
+  sourceLead?: Lead | null;
+  research?: ResearchResult | null;
+  b3?: B3Result | null;
+  fit?: FitResult | null;
+  outreach?: OutreachResult | null;
+  manualLead?: Partial<Lead>;
+  savedLead?: Lead | null;
+  overwriteConfirmed?: boolean;
+  reviewStatus?: "draft" | "reviewing" | "ready_to_save" | "saved";
+};
+
 export type AutomationRunRecord = {
   id: number;
+  leadId?: number | null;
+  companyId?: number | null;
+  opportunityId?: number | null;
+  runType?: string;
   status: string;
   stageSummary: unknown[];
+  draftSnapshot?: AutomationDraftSnapshot;
   warnings: string[];
   errorMessage?: string;
+  startedAt?: string;
+  completedAt?: string;
 };
