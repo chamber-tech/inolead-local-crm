@@ -61,6 +61,10 @@
 .conversationContextRail h2 { margin:3px 0 8px;font-size:16px; }
 .conversationContextRail p { margin:7px 0;color:#333;line-height:1.55;font-size:11px;overflow-wrap:anywhere; }
 .conversationContextRail section>small { display:block;color:var(--text-muted);line-height:1.5;font-size:10px; }
+.conversationContextGrid{display:grid;gap:7px;margin-top:9px}
+.conversationContextGrid article{padding:8px;border:1px solid var(--border-soft);border-radius:7px;background:rgba(255,255,255,.58)}
+.conversationContextGrid b{display:block;font-size:10px;color:#202938}
+.conversationContextGrid p{margin:4px 0 0;color:var(--text-muted);font-size:10px;line-height:1.45}
 .contactLinks,.contextActions { display:flex;flex-wrap:wrap;gap:5px; }
 .contactLinks a { padding:4px 6px;display:inline-flex;align-items:center;gap:4px;color:#9f311c;text-decoration:none;border:1px solid rgba(255,77,46,.18);border-radius:999px;font-size:10px; }
 .conversationContextRail dl { margin:10px 0; }

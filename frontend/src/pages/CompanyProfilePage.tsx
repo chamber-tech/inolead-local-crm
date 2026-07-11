@@ -13,7 +13,7 @@ import {
   RelationshipMap
 } from "../components/companies";
 import { SourceEvidenceList } from "../components/leads";
-import { sections } from "../components/leads/lead-display";
+import { intelligenceSections } from "../components/leads/lead-display";
 import { EmptyState, GlassModal, SideDrawer } from "../components/ui";
 import type { B3Draft, CompanyProfileBundle } from "../types/company";
 import { IntelligenceCompletionStack, type CompletionItem } from "../components/intelligence";
@@ -157,7 +157,7 @@ export function CompanyProfilePage({ id, onOpenLead, onNavigate, initialDiscover
     </div>
 
     <B3ReviewWorkflow flow={b3Flow} hasExisting={Boolean(company.b3)} companyName={company.name} onClose={() => setB3Flow(closedB3Flow)} onConfirmReplace={(value) => setB3Flow((current) => ({ ...current, confirmReplace: value, error: "" }))} onGenerate={() => void generateB3Draft()} onDraft={updateDraft} onApply={() => void applyB3Draft()} />
-    <GlassModal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail === "b3" ? "Full Company B3" : "Full Company InoFit"} summary="Company-level cached intelligence"><div className="readableReport">{sections(detail === "b3" ? company.b3?.snapshot || company.b3?.card : company.inofit?.offer).map((item, index) => <section key={`${item.title}-${index}`}><h3>{item.title}</h3><p>{item.body}</p></section>)}</div></GlassModal>
+    <GlassModal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail === "b3" ? "Full Company B3" : "Full Company InoFit"} summary="Company-level cached intelligence"><div className="readableReport">{intelligenceSections(detail === "b3" ? company.b3?.snapshot || company.b3?.card : company.inofit?.offer, detail === "b3" ? "companyB3" : "companyInofit").map((item) => <section key={item.key}><h3>{item.title}</h3><p>{item.body}</p></section>)}</div></GlassModal>
     <SideDrawer open={drawer === "discovery"} onClose={() => setDrawer(null)} title="Contact discovery" summary="No web crawling · copy a search or add a known lead"><ContactDiscoveryPlan company={company} onAddLead={() => onNavigate("automation")} /></SideDrawer>
     <SideDrawer open={drawer === "evidence"} onClose={() => setDrawer(null)} title="Company source evidence" summary="Full source text remains collapsed"><SourceEvidenceList evidence={evidence} /></SideDrawer>
     <SideDrawer open={drawer === "audit"} onClose={() => setDrawer(null)} title="Company audit items" summary={`${allIssues.length} unresolved issue${allIssues.length === 1 ? "" : "s"}`}><div className="auditDrawerList">{allIssues.map((item) => <article key={item.id}><span className="uiChip tone-warning">{item.issue_type}</span><h3>{item.reason}</h3><p>{item.recommended_action}</p></article>)}</div></SideDrawer>

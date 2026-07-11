@@ -30,6 +30,7 @@ export type ContentQualityResult = {
 };
 
 const outreachTypes = new Set(["outreach_message", "suggested_reply", "follow_up_message"]);
+const intelligenceTypes = new Set(["p3_profile", "b3_profile", "lead_inofit", "company_inofit", "decision_brief", "conversation_context"]);
 
 export function runDeterministicContentQuality(input: ContentQualityInput): ContentQualityResult {
   const content = String(input.content || "").trim();
@@ -63,6 +64,7 @@ export function runDeterministicContentQuality(input: ContentQualityInput): Cont
   }
 
   if (outreachTypes.has(input.contentType)) validateOutreach(input, content, issues, warnings, suggestions, blockedReasons);
+  if (intelligenceTypes.has(input.contentType)) validateStructuredIntelligence(content, warnings, suggestions);
   if (input.contentType === "captured_reply_summary") validateReplySummary(content, facts, warnings, suggestions, blockedReasons);
   if (input.contentType === "p3_profile") validateP3(content, warnings, suggestions);
   if (input.contentType === "b3_profile") validateB3(content, facts, warnings, suggestions);
@@ -148,6 +150,18 @@ function validateInoFit(content: string, facts: Record<string, any>, warnings: s
   if (/\b\d{2,3}(?:\.\d+)?%\b/.test(content) && !facts.hasSourceEvidence) warnings.push("Precise fit percentage may be unsupported by evidence.");
 }
 
+function validateStructuredIntelligence(content: string, warnings: string[], suggestions: string[]) {
+  if (hasPersian(content) && /[a-z]{4,}/i.test(content)) {
+    warnings.push("Intelligence content appears to mix Persian and English. New intelligence should be professional English unless translation is explicitly requested.");
+  }
+  if (!/next (?:best )?action|next step|cta|recommended action/i.test(content)) {
+    suggestions.push("Add a clear next action so the intelligence is decision-oriented.");
+  }
+  if (wordCount(content) > 650 && !/^#{1,6}\s+/m.test(content) && !/\n\s*(?:[-*]|\d+\.)\s+/.test(content)) {
+    warnings.push("Intelligence content is long and unstructured; split it into named sections.");
+  }
+}
+
 function validateMeetingSummary(content: string, warnings: string[], suggestions: string[]) {
   if (!/meeting|met|discussion|جلسه|گفتگو/i.test(content)) warnings.push("Meeting summary does not clearly identify a completed meeting context.");
   if (!/action|next step|owner|deadline|اقدام|قدم بعد|مسئول/i.test(content)) suggestions.push("Separate action items and next steps from the narrative summary.");
@@ -174,6 +188,7 @@ function looksLikeRawJson(content: string) {
   if (!content.startsWith("{") && !content.startsWith("[")) return false;
   try { const parsed = JSON.parse(content); return Boolean(parsed && typeof parsed === "object"); } catch { return /^\s*[\[{]\s*"?\w+"?\s*:/s.test(content); }
 }
+function hasPersian(content: string) { return /[\u0600-\u06FF]/.test(content); }
 function normalizePhone(value: string) { return String(value || "").replace(/\D/g, ""); }
 function wordCount(value: string) { return value ? value.split(/\s+/).filter(Boolean).length : 0; }
 function unique(values: string[]) { return [...new Set(values)]; }

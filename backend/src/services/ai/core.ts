@@ -22,6 +22,7 @@ inofitOffer, confidence, evidenceLimitations, salutationChoice, salutationReason
 P3 must describe public persona and communication preferences as hypotheses, not real personality claims.
 B3 must cover business context, possible bottlenecks, need hypotheses, and InoFamily capability match.
 InoFit must propose one practical first pilot, what not to offer first, and a clear CTA.
+Write all user-facing intelligence fields in professional English. Do not mix Persian and English unless the user explicitly supplied translated content.
 Outreach must avoid "I came across your profile and was impressed", stay specific, and mention only 1-2 relevant InoFamily capabilities.
 The outreachInternalNote must include the salutation check and reason, but the outreachMessage itself must not include that reasoning.
 Priority Score, Priority Level, Contact Category, Message Type, and Priority Action must follow the InoLead Priority Scoring & Ranking Guide exactly:
@@ -187,9 +188,10 @@ Task:
 
 Rules:
 - Do not invent private, sensitive, medical, political, religious, family, or psychological traits.
+- Write all P3 user-facing fields in professional English.
 - Treat P3 as professional communication hypotheses, not personality facts.
 - Use hypothesis language for uncertain analysis: "The profile suggests...", "This may indicate...", "A likely need is...", "This should be validated in conversation..."
-- P3 snapshot labels must be consistent: One-Line Summary, Public Persona, Key Drivers, Thinking Style, Communication Preference, Do, Don't, Confidence, Ethical Note.
+- P3 snapshot/card labels must be consistent and sectioned in English using: Executive Summary, Role Relevance, Likely Priorities, Pains or Triggers, Communication Style, Objections / Risks, Recommended Angle, Do Say, Avoid Saying, Next Best Action, Evidence & Confidence.
 - The Don't/Avoid section must contain only practical outreach warnings. Put methodology or evidence limitations in Evidence Limitations or Ethical Note, never in Avoid.
 - If external search is unavailable or weak, return useful search queries and clearly mark evidence limitations.
 - Return URLs only when you have a public source. Do not fabricate URLs.
@@ -253,9 +255,10 @@ Task:
 
 Rules:
 - Do not infer private, sensitive, medical, political, religious, family, or psychological traits.
+- Write all P3 user-facing fields in professional English.
 - P3 must be professional communication hypotheses, not personality claims.
 - Use hypothesis language for uncertain analysis: "The profile suggests...", "This may indicate...", "A likely need is...", "This should be validated in conversation..."
-- P3 snapshot labels must be consistent: One-Line Summary, Public Persona, Key Drivers, Thinking Style, Communication Preference, Do, Don't, Confidence, Ethical Note.
+- P3 snapshot/card labels must be consistent and sectioned in English using: Executive Summary, Role Relevance, Likely Priorities, Pains or Triggers, Communication Style, Objections / Risks, Recommended Angle, Do Say, Avoid Saying, Next Best Action, Evidence & Confidence.
 - The Don't/Avoid section must contain only practical outreach warnings. Put methodology or evidence limitations in Evidence Limitations or Ethical Note, never in Avoid.
 - Include source URLs only when they are plausible public URLs found or strongly indicated by search results. Do not fabricate exact URLs.
 - If evidence is weak, say exactly what is weak and provide better search queries.
@@ -319,9 +322,10 @@ Build business context, bottleneck hypotheses, B3 snapshot, and B3 card.
 
 Rules:
 - Keep B3 grounded in public/professional evidence.
+- Write all B3 user-facing fields in professional English.
 - Use hypotheses when evidence is incomplete.
 - Do not overfit to generic CRM/ERP/AI language.
-- B3 must use these fields clearly: Business Context, Related Organizations, Industry, Market Country, Business Complexity, Complexity Signals, Likely Bottlenecks, Main Need Hypothesis, InoFamily Capability Match, Best Opportunity Angle, What Not To Offer First, Best CTA, Confidence, Reason.
+- B3 snapshot/card must use concise English sections: Executive Summary, Business Context, Complexity Signals, Likely Bottlenecks, Strategic Initiatives, Buying Committee Hypothesis, Opportunity Hypothesis, Recommended Offer Path, Risks, Next Best Action, Evidence & Confidence.
 - Keep the visible summary short and business-relevant.
 - Return valid JSON only.
 
@@ -353,9 +357,11 @@ ${standards}
 Use InoFamily positioning and the lead's P3/B3 context. Show concrete opportunities for consulting, investment, partnership, or client-side software collaboration where appropriate.
 
 Rules:
+- Write all InoFit user-facing fields in professional English.
 - Prefer one practical first step over a broad pitch.
 - Include what not to offer first.
-- Answer clearly: Recommended Offer, Focus, Why It Fits, What To Avoid First, Next Step.
+- For lead-entry InoFit, answer with these English sections where possible: Entry Fit Summary, Why This Lead, Company Need Matched, Offer Angle, First Message Angle, Required Proof, Risks, Next Best Action, Confidence.
+- For company InoFit, answer with these English sections where possible: Fit Summary, Best Offer Path, Business Value, Implementation Path, Decision Risks, Proof Needed, Next Best Action, Confidence.
 - Score opportunities from 0 to 100.
 - inofitOffer must be readable in a CRM card: use 3-5 short bullets or short paragraphs, not markdown tables.
 - Do not repeat "not publicly identified" rows inside inofitOffer. Put evidence gaps in confidence or whatNotToOffer.

@@ -7,7 +7,7 @@ import {
   CompanyB3Panel, CompanyContextCard, LeadAuditStatus, LeadDecisionBrief, LeadInoFitPanel,
   LeadIntelligenceCard, LeadProfileHeader, OutreachPlaybook, P3Carousel, RelatedLeadsPanel, SourceEvidenceList
 } from "../components/leads";
-import { sections, short } from "../components/leads/lead-display";
+import { intelligenceSections, plain, sections, short, type IntelligenceKind } from "../components/leads/lead-display";
 import { EmptyState, GlassModal, SideDrawer } from "../components/ui";
 import { CommunicationTimeline } from "../components/messages";
 import { IntelligenceCompletionStack, type CompletionItem } from "../components/intelligence";
@@ -89,7 +89,7 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate, onO
     {((lead.primaryCompanyId && companyHasB3) || (!lead.primaryCompanyId && (lead.b3Snapshot || lead.b3Card))) && <CompanyB3Panel lead={lead} onOpen={() => setDetail("b3")} />}
     <button className="evidenceLauncher" onClick={() => setDrawer("evidence")}><FileSearch size={17} /><span><b>Source evidence</b><small>{evidence.length} cached source{evidence.length === 1 ? "" : "s"} · hidden by default</small></span></button>
 
-    <GlassModal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail === "p3" ? "Full P3" : detail === "b3" ? (lead.primaryCompanyId ? "Company B3" : "Legacy B3") : "Lead Entry InoFit"} summary="Cached intelligence · no AI runs on open"><ReadableReport text={detailText} /></GlassModal>
+    <GlassModal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail === "p3" ? "Full P3" : detail === "b3" ? (lead.primaryCompanyId ? "Company B3" : "Legacy B3") : "Lead Entry InoFit"} summary="Cached intelligence · no AI runs on open"><ReadableReport text={detailText} kind={detail === "p3" ? "leadP3" : detail === "b3" ? "companyB3" : "leadInofit"} /></GlassModal>
     <SideDrawer open={drawer === "message"} onClose={() => setDrawer(null)} title="Outreach message" summary={`${lead.platform || "Channel not set"} · ${lead.dateMsgSent || "Not sent"}`}><div className="drawerMessage">{short(lead.msg, 1800, "No message has been prepared yet.")}</div><div className="moduleActions">{lead.msg && <button onClick={() => navigator.clipboard.writeText(lead.msg || "")}>Copy message</button>}<button onClick={() => setDrawer("improve")}><Sparkles size={15} />Improve</button>{lead.msg && !lead.dateMsgSent && <button className="primary" onClick={async () => { await leadsApi.markSent(id); setDrawer(null); await load(); }}>Mark sent</button>}</div></SideDrawer>
     <SideDrawer open={drawer === "improve"} onClose={() => setDrawer(null)} title="Message improvement" summary="Review guidance only · message is never overwritten automatically"><ReadableReport text={improvement?.summary || improvement?.payload?.recommended_action || weak?.recommended_action} empty="No cached improvement brief is available. Open Lead Automation to create one explicitly." /></SideDrawer>
     <SideDrawer open={drawer === "evidence"} onClose={() => setDrawer(null)} title="Source evidence" summary="Verified and inferred sources are separated"><SourceEvidenceList evidence={evidence} /></SideDrawer>
@@ -97,8 +97,9 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate, onO
   </section>;
 }
 
-function ReadableReport({ text, empty = "No cached detail is available." }: { text?: unknown; empty?: string }) {
-  const content = String(text || "").trim();
+function ReadableReport({ text, empty = "No cached detail is available.", kind }: { text?: unknown; empty?: string; kind?: IntelligenceKind }) {
+  const content = plain(text, "").trim();
   if (!content) return <EmptyState title={empty} />;
-  return <div className="readableReport">{sections(content).map((item, index) => <section key={`${item.title}-${index}`}><h3>{item.title}</h3><p>{item.body}</p></section>)}</div>;
+  const items = kind ? intelligenceSections(text, kind) : sections(text).map((item, index) => ({ key: `${item.title}-${index}`, ...item }));
+  return <div className="readableReport">{items.map((item) => <section key={item.key}><h3>{item.title}</h3><p>{item.body}</p></section>)}</div>;
 }
