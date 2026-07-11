@@ -8,6 +8,7 @@ import { buildSuggestedResponse } from "./suggestedResponse.service";
 import { buildFollowUpDraft } from "./followUpDraft.service";
 import { generateSelectedOutreachAutomation } from "./ai/aiClient";
 import { checkCommunicationEventQuality, latestCommunicationQuality } from "./contentQuality.service";
+import { conversationStateFromLifecycle, deriveEngagementLifecycle } from "./engagementLifecycle.service";
 
 export function listConversationWorkspace() {
   return (listLeads("WHERE l.status != 'archived'") as any[]).map((lead) => summarizeConversation(lead));
@@ -185,9 +186,12 @@ function summarizeConversation(lead: any) {
   else if (currentDraft?.status === "reviewed") state = "ready_to_send";
   else if (currentDraft) state = "draft_available";
   else state = "ready_to_send";
+  const engagementLifecycle = deriveEngagementLifecycle(lead, events);
+  state = conversationStateFromLifecycle(engagementLifecycle, state);
   return { ...lead, conversationState: state, latestEvent: latest, currentDraft,
     qualityIssues: quality.map((item) => item.reason), eventCount: events.length,
-    nextAction: latest?.nextAction || lead.priorityAction || stateLabel(state) };
+    lifecycleState: engagementLifecycle.state, engagementLifecycle,
+    nextAction: engagementLifecycle.nextActionLabel || latest?.nextAction || lead.priorityAction || stateLabel(state) };
 }
 
 function syncCurrentOutreach(leadId: number, body: string, channel: string) {

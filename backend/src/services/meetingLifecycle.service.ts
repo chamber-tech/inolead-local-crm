@@ -5,6 +5,7 @@ import { decisionBriefsRepo } from "../db/repositories/decisionBriefs.repo";
 import { generateMeetingSummaryDraft, generatePostMeetingFollowUpDraft } from "./ai/aiClient";
 import { generateMeetingPrepBrief } from "./briefs/meetingPrepBrief.service";
 import { checkContentQuality } from "./contentQuality.service";
+import { deriveEngagementLifecycle } from "./engagementLifecycle.service";
 import { createCalendarEvent } from "./google/googleCalendar.service";
 import { markCommunicationSent } from "./communicationTimeline.service";
 
@@ -306,6 +307,7 @@ const opportunitySelect = `SELECT ce.*, l.name AS lead_name, l.job_title, l.cont
   LEFT JOIN companies c ON c.id=ce.company_id`;
 
 function hydrateOpportunity(row: any) {
+  const engagementLifecycle = lifecycleForLead(row.lead_id);
   return { key: `opportunity-${row.id}`, kind: "opportunity", id: row.id, leadId: row.lead_id, companyId: row.company_id,
     title: row.summary || "Meeting opportunity", objective: row.body || row.summary || "", leadName: row.lead_name,
     role: row.job_title || "", companyName: row.company_name || row.legacy_company || "", contactCategory: row.contact_category || "",
@@ -313,13 +315,14 @@ function hydrateOpportunity(row: any) {
     operationalState: row.type === "meeting_proposed" ? "meeting_proposed" : "meeting_opportunity",
     status: row.status, startsAt: "", timezone: "", meetingType: "", meetLink: "", sourceEventId: row.id,
     nextAction: row.next_action || (row.type === "meeting_proposed" ? "Confirm a meeting time" : "Schedule a focused meeting"),
-    reason: row.summary || "Conversation handoff" };
+    reason: row.summary || "Conversation handoff", lifecycleState: engagementLifecycle.state, engagementLifecycle };
 }
 
 function hydrateMeetingListItem(row: any) {
   const item = hydrateMeeting(row);
+  const engagementLifecycle = lifecycleForLead(row.lead_id);
   return { ...item, operationalState: operationalState(row), reason: stateReason(operationalState(row)),
-    nextAction: nextActionForState(operationalState(row)) };
+    nextAction: nextActionForState(operationalState(row)), lifecycleState: engagementLifecycle.state, engagementLifecycle };
 }
 
 function hydrateMeeting(row: any) {
@@ -389,3 +392,11 @@ function isToday(value: string) { const date = new Date(value); const now = new 
 function queueReason(key: string) { return ({ replied_needs_meeting: "Replies ready for a meeting decision", meeting_opportunity: "Qualified conversation handoffs", meeting_proposed: "Times proposed, confirmation pending", meeting_scheduled: "Scheduled records", prep_needed: "Brief missing or stale", brief_ready: "Current prep available", meeting_today: "Meetings happening today", summary_needed: "Held or elapsed meetings", transcript_available: "Notes ready for review", post_meeting_follow_up: "Saved summary, follow-up needed", handoff: "Proposal or presentation next step", completed: "Closed meeting actions" } as Record<string, string>)[key] || "Review required"; }
 function stateReason(key: string) { return queueReason(key); }
 function nextActionForState(key: string) { return ({ prep_needed: "Generate meeting brief", brief_ready: "Review meeting brief", meeting_today: "Open meeting brief", summary_needed: "Add meeting summary", transcript_available: "Generate summary draft", post_meeting_follow_up: "Draft post-meeting follow-up", handoff: "Review commercial handoff", completed: "Review history" } as Record<string, string>)[key] || "Review meeting"; }
+
+function lifecycleForLead(leadId: number) {
+  const lead = db.prepare(`SELECT id, phone, email, linkedin_url AS linkedinUrl, platform, msg,
+    date_msg_sent AS dateMsgSent, date_to_followup AS dateToFollowup, answer, status
+    FROM leads WHERE id=?`).get(leadId) as any;
+  const events = communicationEventsRepo.listForLead(leadId) as any[];
+  return deriveEngagementLifecycle(lead || { id: leadId }, events);
+}

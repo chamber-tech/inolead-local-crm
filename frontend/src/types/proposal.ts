@@ -1,4 +1,4 @@
-import type { CommunicationEvent } from "./conversation";
+import type { CommunicationEvent, EngagementLifecycle, EngagementLifecycleState } from "./conversation";
 import type { ContentQualityResult } from "./contentQuality";
 
 export type ArtifactQueueKey = "proposal_opportunity" | "presentation_needed" | "scope_needed" |
@@ -65,6 +65,8 @@ export type SalesArtifactItem = {
   brandMissing?: boolean;
   nextAction?: string;
   sourceLabel?: string;
+  lifecycleState?: EngagementLifecycleState | "";
+  engagementLifecycle?: EngagementLifecycle | null;
 };
 
 export type SalesArtifactContext = {

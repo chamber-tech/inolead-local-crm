@@ -1,5 +1,5 @@
 import type { ContentQualityResult } from "./contentQuality";
-import type { CommunicationEvent } from "./conversation";
+import type { CommunicationEvent, EngagementLifecycle, EngagementLifecycleState } from "./conversation";
 
 export type MeetingQueueKey = "replied_needs_meeting" | "meeting_opportunity" | "meeting_proposed" |
   "meeting_scheduled" | "prep_needed" | "brief_ready" | "meeting_today" | "summary_needed" |
@@ -12,6 +12,7 @@ export type MeetingWorkspaceItem = {
   durationMinutes?:number;timezone:string;meetingType:string;location?:string;meetLink:string;
   reason:string;nextAction:string;briefId?:number|null;briefReviewed?:boolean;transcriptCount?:number;
   summaryCount?:number;savedSummaryCount?:number;followUpDraftCount?:number;followUpSentCount?:number;handoffCount?:number;
+  lifecycleState?:EngagementLifecycleState;engagementLifecycle?:EngagementLifecycle;
 };
 
 export type MeetingWorkspace = {

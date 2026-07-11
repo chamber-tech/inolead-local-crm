@@ -5,6 +5,7 @@ import { contentQualityChecksRepo } from "../db/repositories/contentQualityCheck
 import { salesArtifactsRepo } from "../db/repositories/salesArtifacts.repo";
 import { generateProposalDraftAutomation } from "./ai/aiClient";
 import { checkContentQuality } from "./contentQuality.service";
+import { deriveEngagementLifecycle } from "./engagementLifecycle.service";
 
 const proposalTypes = new Set(["executive_proposal", "short_business_proposal", "technical_scope_draft",
   "meeting_follow_up_proposal", "custom_crm_workflow_proposal", "google_docs_proposal"]);
@@ -169,13 +170,17 @@ function artifactCandidates() {
     WHERE ce.type IN ('proposal_requested','presentation_requested','proposal_opportunity','presentation_needed','scope_required','executive_deck_needed','follow_up_proposal_requested')
       AND NOT EXISTS (SELECT 1 FROM sales_artifacts a WHERE a.source_event_id=ce.id)
     ORDER BY ce.created_at DESC, ce.id DESC`).all() as any[];
-  const eventCandidates = rows.map((row) => ({ kind: "candidate", id: Number(row.id), key: `candidate-${row.id}`,
-    leadId: row.lead_id, companyId: row.company_id, meetingId: Number(row.metadata_json ? parseJson(row.metadata_json, {}).meetingId || 0 : 0) || null,
-    sourceEventId: row.id, artifactType: suggestedType(row.type), title: row.summary || labelEvent(row.type),
-    status: "requested", queue: queueForCandidate(row.type), leadName: row.lead_name || "", leadRole: row.job_title || "",
-    companyName: row.company_name || "", priorityLevel: row.priority_level || "", priorityScore: row.priority_score || 0,
-    objective: row.body || row.summary || labelEvent(row.type), recommendedAngle: row.next_action || row.summary || "",
-    nextAction: "Create artifact request", sourceLabel: labelEvent(row.type), brandMissing: true }));
+  const eventCandidates = rows.map((row) => {
+    const engagementLifecycle = lifecycleForLead(row.lead_id);
+    return { kind: "candidate", id: Number(row.id), key: `candidate-${row.id}`,
+      leadId: row.lead_id, companyId: row.company_id, meetingId: Number(row.metadata_json ? parseJson(row.metadata_json, {}).meetingId || 0 : 0) || null,
+      sourceEventId: row.id, artifactType: suggestedType(row.type), title: row.summary || labelEvent(row.type),
+      status: "requested", queue: queueForCandidate(row.type), leadName: row.lead_name || "", leadRole: row.job_title || "",
+      companyName: row.company_name || "", priorityLevel: row.priority_level || "", priorityScore: row.priority_score || 0,
+      objective: row.body || row.summary || labelEvent(row.type), recommendedAngle: row.next_action || row.summary || "",
+      nextAction: "Create artifact request", sourceLabel: labelEvent(row.type), brandMissing: true,
+      lifecycleState: engagementLifecycle.state, engagementLifecycle };
+  });
   const summaryRows = db.prepare(`SELECT s.*, m.source_communication_event_id, m.id AS meeting_id,
     l.id AS lead_id, l.name AS lead_name, l.job_title, l.priority_level, l.priority_score,
     COALESCE(c.id, m.company_id) AS company_id, COALESCE(c.name, l.company) AS company_name
@@ -197,8 +202,10 @@ function artifactCandidates() {
 }
 
 function withDerivedState(artifact: any) {
+  const engagementLifecycle = artifact.leadId ? lifecycleForLead(artifact.leadId) : null;
   return { ...artifact, kind: "artifact", key: `artifact-${artifact.id}`, queue: queueForArtifact(artifact),
-    brandMissing: !artifact.brandAssetId, nextAction: nextAction(artifact), sourceLabel: artifact.meetingId ? "Meeting" : artifact.sourceEventId ? "Timeline event" : "Manual request" };
+    brandMissing: !artifact.brandAssetId, nextAction: nextAction(artifact), sourceLabel: artifact.meetingId ? "Meeting" : artifact.sourceEventId ? "Timeline event" : "Manual request",
+    lifecycleState: engagementLifecycle?.state || "", engagementLifecycle };
 }
 function queueForCandidate(type: string) { if (type.includes("presentation") || type === "executive_deck_needed") return "presentation_needed"; if (type === "scope_required") return "scope_needed"; return "proposal_opportunity"; }
 function queueForArtifact(artifact: any) {
@@ -327,3 +334,10 @@ function pick(source: any, keys: string[]) {
 function safeFilename(value: string) { return String(value || "inolead-artifact.md").replace(/[^\w.-]+/g, "-").replace(/-+/g, "-").slice(0, 120) || "inolead-artifact.md"; }
 function parseJson(value: string, fallback: any = {}) { try { return JSON.parse(value || ""); } catch { return fallback; } }
 function googleArtifactAvailability() { return { docsAvailable: false, slidesAvailable: false, reason: "Google Drive/Docs/Slides artifact creation is not configured in the current local source." }; }
+function lifecycleForLead(leadId: number) {
+  const lead = db.prepare(`SELECT id, phone, email, linkedin_url AS linkedinUrl, platform, msg,
+    date_msg_sent AS dateMsgSent, date_to_followup AS dateToFollowup, answer, status
+    FROM leads WHERE id=?`).get(leadId) as any;
+  const events = communicationEventsRepo.listForLead(leadId) as any[];
+  return deriveEngagementLifecycle(lead || { id: leadId }, events);
+}

@@ -9,7 +9,7 @@ export function ConversationReviewPanel({ item, draft, busy, onReview, onQuality
 }) {
   const body=draft?.body||item.msg||"";const latestReply=item.latestEvent?.type==="lead_reply"?item.latestEvent:null;
   return <main className="conversationReviewPanel">
-    <header><div><span className="uiEyebrow">Conversation review</span><h1>{item.name}</h1><p>{item.jobTitle||"Role not set"} · {item.accountName||item.company||"Company not set"}</p></div><div className="reviewHeaderChips"><PriorityChip level={item.priorityLevel}/><StatusChip status={item.conversationState.replace(/_/g," ")}/></div></header>
+    <header><div><span className="uiEyebrow">Conversation review</span><h1>{item.name}</h1><p>{item.jobTitle||"Role not set"} · {item.accountName||item.company||"Company not set"}</p></div><div className="reviewHeaderChips"><PriorityChip level={item.priorityLevel}/><StatusChip status={(item.lifecycleState||item.conversationState).replace(/_/g," ")}/></div></header>
     <section className="nextConversationAction"><span><b>Next best action</b><strong>{item.nextAction}</strong></span><button className="primary" onClick={body?onReview:item.conversationState==="follow_up_needed"?onFollowUp:onReview} disabled={busy}><Sparkles size={16}/>{body?"Review message":"Create message"}</button></section>
     <ContentQualityPanel quality={draft?.quality} compact onOpen={onQuality}/>
     <section className="messageSurface">
