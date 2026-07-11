@@ -14,10 +14,14 @@ type OverlayProps = {
 
 function useOverlay(open: boolean, onClose: () => void) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
-    const handleKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const handleKey = (event: KeyboardEvent) => { if (event.key === "Escape") onCloseRef.current(); };
     document.addEventListener("keydown", handleKey);
     document.body.classList.add("overlayOpen");
     requestAnimationFrame(() => closeRef.current?.focus());
@@ -26,7 +30,7 @@ function useOverlay(open: boolean, onClose: () => void) {
       document.body.classList.remove("overlayOpen");
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
   return closeRef;
 }
 

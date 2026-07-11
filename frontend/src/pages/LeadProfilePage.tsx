@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileSearch, Sparkles } from "lucide-react";
 import { api } from "../api/client";
+import { conversationsApi } from "../api/conversations.api";
 import { leadsApi } from "../api/leads.api";
 import {
   CompanyB3Panel, CompanyContextCard, LeadAuditStatus, LeadDecisionBrief, LeadInoFitPanel,
@@ -8,8 +9,10 @@ import {
 } from "../components/leads";
 import { sections, short } from "../components/leads/lead-display";
 import { EmptyState, GlassModal, SideDrawer } from "../components/ui";
+import { CommunicationTimeline } from "../components/messages";
 import { IntelligenceCompletionStack, type CompletionItem } from "../components/intelligence";
 import type { AuditItem, AuditRun, DecisionBrief, Lead, SourceEvidence } from "../types/lead";
+import type { CommunicationEvent } from "../types/conversation";
 
 type DetailKind = "p3" | "b3" | "inofit" | null;
 
@@ -25,6 +28,7 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate }: {
   const [companyInofit, setCompanyInofit] = useState("");
   const [companyHasB3, setCompanyHasB3] = useState(false);
   const [auditRuns, setAuditRuns] = useState<AuditRun[] | null>(null);
+  const [communicationEvents, setCommunicationEvents] = useState<CommunicationEvent[]>([]);
   const [detail, setDetail] = useState<DetailKind>(null);
   const [drawer, setDrawer] = useState<"message" | "improve" | "evidence" | "audit" | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +42,7 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate }: {
         leadsApi.decisionBrief(id), leadsApi.briefs(id), leadsApi.auditItems(id), leadsApi.evidence(id),
         leadData.primaryCompanyId ? leadsApi.related(leadData.primaryCompanyId) : Promise.resolve([]),
         leadData.primaryCompanyId ? api<any>(`/companies/${leadData.primaryCompanyId}`) : Promise.resolve(null),
-        leadsApi.auditRuns()
+        leadsApi.auditRuns(), conversationsApi.detail(id)
       ]);
       setBrief(results[0].status === "fulfilled" ? results[0].value : null);
       setBriefs(results[1].status === "fulfilled" ? results[1].value : []);
@@ -48,6 +52,7 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate }: {
       setCompanyInofit(results[5].status === "fulfilled" ? results[5].value?.inofit?.offer || "" : "");
       setCompanyHasB3(results[5].status === "fulfilled" ? Boolean(results[5].value?.b3) : false);
       setAuditRuns(results[6].status === "fulfilled" ? results[6].value : null);
+      setCommunicationEvents(results[7].status === "fulfilled" ? results[7].value.events : []);
     } catch (caught) { setError(caught instanceof Error ? caught.message : String(caught)); }
     finally { setLoading(false); }
   }, [id]);
@@ -80,6 +85,7 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate }: {
     <IntelligenceCompletionStack items={completion} />
     <div className="leadProfilePrimaryGrid"><LeadIntelligenceCard lead={lead} /><CompanyContextCard lead={lead} companyInofit={companyInofit} onOpen={() => lead.primaryCompanyId && onOpenCompany(lead.primaryCompanyId)} /><LeadAuditStatus items={allIssues} auditAvailable={auditAvailable} auditDate={auditDate} onOpen={() => setDrawer("audit")} /></div>
     <div className={`leadProfileAsymmetric ${(!lead.inofitOffer && !lead.p3Snapshot && !lead.p3Card) ? "singleColumn" : ""}`}><div>{lead.inofitOffer && <LeadInoFitPanel lead={lead} onOpen={() => setDetail("inofit")} />}{(lead.p3Snapshot || lead.p3Card) && <P3Carousel text={lead.p3Snapshot || lead.p3Card} onOpen={() => setDetail("p3")} />}</div><div><OutreachPlaybook lead={lead} qualityIssue={weak} onImprove={() => setDrawer("improve")} onMarkSent={async () => { await leadsApi.markSent(id); await load(); }} onMarkReplied={async () => { await leadsApi.markReplied(id); await load(); }} /><RelatedLeadsPanel leads={related} currentId={lead.id} onOpen={onOpenLead} /></div></div>
+    <section className="leadCommunicationTimeline"><header><div><span className="uiEyebrow">Communication history</span><h2>Lead timeline</h2></div><span className="uiChip tone-neutral">{communicationEvents.length}</span></header><CommunicationTimeline events={communicationEvents} /></section>
     {((lead.primaryCompanyId && companyHasB3) || (!lead.primaryCompanyId && (lead.b3Snapshot || lead.b3Card))) && <CompanyB3Panel lead={lead} onOpen={() => setDetail("b3")} />}
     <button className="evidenceLauncher" onClick={() => setDrawer("evidence")}><FileSearch size={17} /><span><b>Source evidence</b><small>{evidence.length} cached source{evidence.length === 1 ? "" : "s"} · hidden by default</small></span></button>
 

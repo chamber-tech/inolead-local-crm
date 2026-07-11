@@ -36,6 +36,16 @@ export function ConversationWorkspacePage({ onOpenLead, onOpenCompany, initialLe
   const select=async(item:ConversationItem)=>{setSelectedId(Number(item.id));setError("");try{setDetail(await conversationsApi.detail(Number(item.id)));}catch(err){setError(messageOf(err));}};
   useEffect(()=>{setQualityResult(null);setQualityError("");setQualityNotice("");setQualityConfirmOpen(false);setQualityMode("idle");},[currentDraft?.id,currentDraft?.body]);
   const run=async(action:()=>Promise<unknown>,success:string,close=true)=>{setBusy(true);setError("");setNotice("");try{await action();setNotice(success);if(close)setDrawer(null);await load(selectedId);}catch(err){const message=messageOf(err);setError(message);await load(selectedId);if(message.includes("Quality check"))setDrawer("quality");}finally{setBusy(false);}};
+  const saveReply=async(leadId:number,body:string,value:string)=>{
+    setBusy(true);setError("");setNotice("");
+    try{
+      await conversationsApi.captureReply(leadId,body,value);
+      const [next,updated]=await Promise.all([conversationsApi.list(),conversationsApi.detail(leadId)]);
+      setItems(next);setSelectedId(leadId);setDetail(updated);setActive(updated.summary.conversationState);
+      setDrawer(null);setNotice("Reply captured.");
+    }catch(err){setError(messageOf(err));}
+    finally{setBusy(false);}
+  };
   if(!selected)return <section className="conversationWorkspace"><header className="conversationPageHeader"><div><span className="uiEyebrow">Outreach & replies</span><h1>Conversations</h1></div></header>{error?<div className="inlineActionError">{error}</div>:<div className="conversationLoading"><RefreshCw className="spin"/>Loading workspace...</div>}</section>;
 
   const saveDraft=(body:string,subject:string)=>run(()=>currentDraft?conversationsApi.updateEvent(currentDraft.id,{body,subject,status:"reviewed",isCurrentDraft:true,nextAction:"Send the reviewed message"}):conversationsApi.createEvent(Number(selected.id),{type:"outreach_draft",channel:normalizeChannel(selected.platform),direction:"outbound",status:"reviewed",subject,body,summary:"Reviewed outreach draft",source:"manual_review",isCurrentDraft:true,nextAction:"Send the reviewed message"}),"Reviewed draft saved and marked ready to send.");
@@ -61,7 +71,7 @@ export function ConversationWorkspacePage({ onOpenLead, onOpenCompany, initialLe
       <ConversationContextRail item={selected} events={events} busy={busy} onHandoff={handoff} onOpenLead={()=>onOpenLead(Number(selected.id))} onOpenCompany={()=>selected.primaryCompanyId&&onOpenCompany(selected.primaryCompanyId)}/>
     </div>
     <SideDrawer open={drawer==="review"} onClose={()=>setDrawer(null)} title={currentDraft?"Review message":"Create message"} summary="No AI generation or sending happens automatically"><MessageReviewDrawer event={currentDraft} fallback={selected.msg||""} busy={busy} onSave={saveDraft} onReplace={replaceDraft} onGenerate={()=>void run(()=>conversationsApi.generateOutreach(Number(selected.id),normalizeChannel(selected.platform)),"Outreach draft generated for review.")}/></SideDrawer>
-    <SideDrawer open={drawer==="reply"} onClose={()=>setDrawer(null)} title="Capture lead reply" summary="This updates the lead state and communication timeline"><ReplyCaptureDrawer busy={busy} onSave={(body,value)=>void run(()=>conversationsApi.captureReply(Number(selected.id),body,value),"Reply captured.")}/></SideDrawer>
+    <SideDrawer open={drawer==="reply"} onClose={()=>setDrawer(null)} title="Capture lead reply" summary="This updates the lead state and communication timeline"><ReplyCaptureDrawer busy={busy} onSave={(body,value)=>void saveReply(Number(selected.id),body,value)}/></SideDrawer>
     <SideDrawer open={drawer==="response"} onClose={()=>setDrawer(null)} title="Suggested response" summary="Explicit AI draft based on the captured reply and company context">{latestReply?<SuggestedResponsePanel busy={busy} defaultChannel={latestReply.channel} onGenerate={(value,instruction)=>void run(()=>conversationsApi.generateResponse(latestReply.id,value,instruction),"Response draft generated for review.")}/>:<p className="compactEmpty">Capture a lead reply first.</p>}</SideDrawer>
     <SideDrawer open={drawer==="followup"} onClose={()=>setDrawer(null)} title="Follow-up draft" summary="Choose a real available channel; nothing is sent automatically"><FollowUpGeneratorPanel busy={busy} originalChannel={normalizeChannel(selected.platform)} available={{linkedin:Boolean(selected.linkedinUrl),email:Boolean(selected.email),whatsapp:Boolean(selected.phone)}} onGenerate={value=>void run(()=>conversationsApi.generateFollowUp(Number(selected.id),value),"Follow-up draft generated for review.")}/></SideDrawer>
     <ContentQualityDrawer open={drawer==="quality"} onClose={()=>{setDrawer(null);setQualityError("");setQualityNotice("");}} quality={activeQuality} busy={busy} checking={qualityMode==="checking"} aiRunning={qualityMode==="aiRunning"} missingContext={missingQualityContext} localError={qualityError} localNotice={qualityNotice} onCheck={runQuality} onAiReview={requestAiQuality} onApproveWarning={approveWarning}/>
