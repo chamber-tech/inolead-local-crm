@@ -16,9 +16,10 @@ const requiredIgnoreRules = [
   "*.sqlite-shm",
   "*.sqlite-wal"
 ];
-const forbiddenSourceText = [
-  "/Users/hamidrezaamirivahid/Desktop/lin",
-  "/Users/hamidrezaamirivahid/Desktop/lin2"
+const forbiddenSourcePatterns = [
+  { label: "macOS user-home path", pattern: /\/Users\/[^/\s]+\/(?:Desktop|Documents|Downloads)\// },
+  { label: "Linux user-home path", pattern: /\/home\/[^/\s]+\/(?:Desktop|Documents|Downloads)\// },
+  { label: "Windows user-home path", pattern: /[A-Za-z]:\\Users\\[^\\\s]+\\(?:Desktop|Documents|Downloads)\\/ }
 ];
 
 function walk(dir, files = []) {
@@ -45,8 +46,8 @@ const sourceFiles = [
 for (const file of sourceFiles) {
   if (/\.(ts|tsx|js|mjs|css)$/.test(file)) {
     const text = fs.readFileSync(path.join(root, file), "utf8");
-    for (const forbidden of forbiddenSourceText) {
-      if (text.includes(forbidden)) errors.push(`Hardcoded local path found in ${file}: ${forbidden}`);
+    for (const { label, pattern } of forbiddenSourcePatterns) {
+      if (pattern.test(text)) errors.push(`Hardcoded ${label} found in ${file}`);
     }
   }
 }

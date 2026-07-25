@@ -165,13 +165,13 @@
   padding: var(--space-3);
   display: grid;
   gap: 6px;
-  max-height: calc(100vh - 330px);
+  max-height: calc(100vh - 360px);
   overflow-y: auto;
 }
 
 .auditFindingRow {
   display: grid;
-  grid-template-columns: 20px auto 1fr auto auto;
+  grid-template-columns: 20px auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 9px;
   padding: 10px 11px;
@@ -189,7 +189,8 @@
 .auditFindingCheck { flex-shrink: 0; }
 .auditFindingMain { min-width: 0; }
 .auditFindingTitle { font-size: var(--text-sm); font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.auditFindingMeta { font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auditFindingMeta { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.auditFindingRecommendation { font-size: 10px; color: var(--text-soft); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .auditFindingActions { display: flex; gap: 5px; flex-shrink: 0; }
 .auditFindingAction { height: 24px; padding: 0 8px; border: 1px solid var(--border-soft); border-radius: 6px; background: transparent; font-size: 11px; font-weight: 600; cursor: pointer; color: var(--text-muted); }
 .auditFindingAction:hover { border-color: var(--border-strong); color: var(--text-main); }
@@ -201,6 +202,9 @@
 }
 .auditEmptyState h3 { font-size: var(--text-lg); font-weight: 700; color: var(--text-main); margin: 0 0 8px; }
 .auditEmptyState p { font-size: var(--text-sm); margin: 0 0 var(--space-4); max-width: 380px; margin-inline: auto; }
+.auditWorkspaceIntro { margin: 5px 0 0; max-width: 620px; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.45; }
+.auditSelectionNotice { margin: var(--space-3) var(--space-3) 0; padding: 9px 11px; border: 1px solid rgba(230,167,0,.22); border-radius: var(--radius-sm); background: rgba(230,167,0,.06); color: #6f4a00; font-size: var(--text-xs); line-height: 1.45; }
+.auditPagination { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: center; gap: var(--space-3); color: var(--text-muted); font-size: var(--text-xs); }
 
 /* ── Severity Chips ───────────────────────────────────────────────────────── */
 .auditSeverityChip {
@@ -292,6 +296,15 @@
   cursor: pointer;
   color: var(--text-main);
 }
+.auditModeCards { display: grid; gap: 5px; }
+.auditModeCard { width: 100%; padding: 8px 9px; border: 1px solid var(--border-soft); border-radius: var(--radius-xs); background: rgba(255,255,255,.7); color: var(--text-main); text-align: left; cursor: pointer; display: grid; gap: 2px; }
+.auditModeCard:hover { border-color: var(--border-strong); }
+.auditModeCard.active { border-color: var(--text-main); background: rgba(17,17,17,.06); }
+.auditModeCard strong { font-size: var(--text-xs); }
+.auditModeCard span { color: var(--text-muted); font-size: 10px; }
+.auditPreviewContract { display: grid; gap: 8px; }
+.auditPreviewContract > div { padding: 8px 9px; border: 1px solid var(--border-soft); border-radius: var(--radius-xs); display: grid; gap: 4px; color: var(--text-muted); font-size: 10px; line-height: 1.35; }
+.auditPreviewContract strong { color: var(--text-main); font-size: var(--text-xs); }
 
 .auditActionModeInfo {
   padding: 9px 11px;
@@ -441,4 +454,29 @@
   gap: var(--space-3);
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+@media (max-width: 1280px) {
+  .auditGrid { grid-template-columns: 208px minmax(0, 1fr) 260px; gap: var(--space-3); }
+  .auditFindingActions { display: none; }
+  .auditFindingRow { grid-template-columns: 20px auto minmax(0, 1fr) auto; }
+}
+
+@media (max-width: 1050px) {
+  .auditGrid { grid-template-columns: 190px minmax(0, 1fr); }
+  .auditActionPanel { position: static; grid-column: 1 / -1; }
+  .auditActionBody { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .auditActionFooter { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
+  .auditHero { align-items: flex-start; flex-direction: column; }
+  .auditGrid { grid-template-columns: 1fr; }
+  .auditQueueRail { position: static; display: flex; overflow-x: auto; }
+  .auditRailHeader, .auditRailDivider { display: none; }
+  .auditQueueBtn { min-width: 170px; }
+  .auditActionPanel { grid-column: auto; }
+  .auditActionBody { grid-template-columns: 1fr; }
+  .auditFindingRow { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .auditFindingRow > .auditSeverityChip { display: none; }
 }

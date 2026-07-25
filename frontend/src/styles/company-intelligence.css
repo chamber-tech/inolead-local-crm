@@ -12,3 +12,102 @@
 
 .companyIntelligenceSplit.singleColumn{grid-template-columns:minmax(0,620px);justify-content:end}.companyIntelligenceSplit.singleColumn>div:first-child{display:none}.viewAllDiscovery{width:100%;margin-top:var(--space-2);background:transparent;color:#0872a9}
 @media(max-width:700px){.companyIntelligencePage{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.companyTopActions{scrollbar-width:none}}
+
+/* Phase 40A compact account cockpit */
+.companyIntelligencePage{min-width:0;gap:8px;font-size:12px}.companyIntelligencePage>*{min-width:0}.companyIntelligencePage .glassPanel{min-width:0;padding:10px}.companyIntelligencePage .glassPanel.importance-critical,.companyIntelligencePage .glassPanel.importance-high{padding:11px}.companyIntelligencePage button{min-height:29px;padding:4px 8px;font-size:11px}.companyIntelligencePage .iconButton{width:29px;height:29px;min-height:29px;padding:0}.companyIntelligencePage .uiChip{min-height:20px;padding:2px 6px;font-size:10px}.companyIntelligencePage .uiEyebrow{font-size:9px;letter-spacing:.07em}
+.companyIntelligencePage .companyHero{padding:11px;gap:14px}.companyHeroIdentity{gap:10px}.companyHeroIdentity>div:last-child{min-width:0}.companyIntelligencePage .companyHero h1{margin:1px 0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}.companyIntelligencePage .companyHero p{font-size:11px}.companyIntelligencePage .companyMark{width:44px;height:44px}.companyHeroLinks{margin-top:5px;gap:5px;font-size:10px}.companyHeroStats{min-width:0;gap:5px}.companyHeroStats>div b{font-size:18px;line-height:1}.companyHeroStats>div span{font-size:9px;color:var(--text-muted)}.companyTopActions{top:72px;gap:5px;padding:5px}
+.companyEntryBrief{gap:8px;border-color:rgba(0,166,255,.22)}.companyEntryBrief>header{align-items:flex-start;gap:8px}.companyEntryBrief h2,.companyIntelligencePage .moduleTitle h2{margin:2px 0 0;font-size:14px;line-height:1.2;overflow-wrap:anywhere}.companyBriefGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.companyBriefGrid article{min-width:0;grid-template-columns:17px minmax(0,1fr);gap:6px;padding:8px}.companyBriefGrid article.primaryDecision{background:linear-gradient(135deg,rgba(0,166,255,.11),rgba(255,255,255,.82));box-shadow:inset 3px 0 #0797c5}.companyBriefGrid b{font-size:10px}.companyBriefGrid p{margin:3px 0 0;font-size:11px;line-height:1.38;display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}.companyBriefGrid .primaryDecision p{color:var(--text-main);font-weight:650}
+.companyDecisionZone{min-width:0;grid-template-columns:minmax(0,1.5fr) minmax(250px,.55fr);gap:8px}.accountFacts>div{padding:5px 0}.accountFacts>div:last-child{border-bottom:0}.accountFacts dt{font-size:10px}.accountFacts dd{min-width:0;margin:2px 0 0;font-size:11px;line-height:1.35;overflow-wrap:anywhere}.accountFacts .accountNextAction{padding:6px;border:1px solid rgba(0,166,255,.18);border-radius:var(--radius-xs);background:rgba(0,166,255,.045)}
+.companyOperationalZone{min-width:0;grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);gap:8px}.companyOperationalZone .completionStack{padding:9px}.companyOperationalZone .completionStack>header{margin-bottom:4px}.companyOperationalZone .completionStack h2{font-size:13px}.companyOperationalZone .completionStack article{grid-template-columns:20px minmax(0,1fr) auto auto;padding:5px 6px}.companyOperationalZone .completionStack article small,.companyOperationalZone .completionStack article p{font-size:10px;line-height:1.35}
+.companyCockpitGrid{min-width:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);gap:8px;align-items:start}.companyCockpitMain,.companyCockpitRail{min-width:0;display:grid;gap:8px;align-content:start}.companyArtifactGrid{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}.companyArtifactGrid>*{min-width:0}
+.companyLowerContextGrid{min-width:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:8px;align-items:start}.companyQualityStack{min-width:0;display:grid;gap:8px;align-content:start}
+.relationshipContactList{margin-top:6px}.relationshipContactList button{grid-template-columns:28px minmax(0,1fr) auto auto 14px;gap:6px;padding:5px}.relationshipContactList b{font-size:11px}.relationshipContactList small{font-size:9px}.contactNode{width:25px;height:25px;font-size:10px}.companyRelationship .premiumEmptyState,.companyArtifactGrid .premiumEmptyState,.companyCockpitRail .premiumEmptyState{min-height:100px;padding:12px}
+.companyDeckModule{display:grid;gap:8px;padding:10px}.companyDeckModule .moduleTitle{padding:0}.companyIntelligenceGrid{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.companyIntelligenceGrid article{min-width:0;display:grid;grid-template-columns:15px minmax(0,1fr);gap:6px;padding:7px;border:1px solid var(--border-soft);border-radius:var(--radius-xs);background:rgba(255,255,255,.64)}.companyIntelligenceGrid article.primaryInsight{grid-column:1/-1;border-color:rgba(0,166,255,.22);background:rgba(0,166,255,.055)}.companyIntelligenceGrid svg{color:#0877ad}.companyIntelligenceGrid b{font-size:10px}.companyIntelligenceGrid p{margin:3px 0 0;color:var(--text-muted);font-size:11px;line-height:1.38;display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.discoveryRoles{margin-top:6px}.discoveryRoles article{grid-template-columns:24px minmax(0,1fr) auto;gap:6px;padding:5px}.discoveryRoles article>span{width:22px;height:22px;font-size:9px}.discoveryRoles b{font-size:11px}.discoveryRoles small{font-size:9px;line-height:1.35}.viewAllDiscovery{margin-top:5px}.companyTimeline{margin-top:6px}.companyTimeline.compact{max-height:none;overflow:visible;padding-inline-end:0}.companyTimeline article{grid-template-columns:10px minmax(0,1fr);gap:6px;padding:5px 0}.companyTimeline article>span{width:7px;height:7px;margin-top:4px}.companyTimeline b{font-size:11px}.companyTimeline small{font-size:9px}.companyCockpitRail .evidenceLauncher{padding:7px 9px}.companyCockpitRail .evidenceLauncher b{font-size:11px}.companyCockpitRail .evidenceLauncher small{font-size:9px}.companyIntelligencePage .freshnessLine{margin:5px 0}.companyIntelligencePage .auditIssuePreview{font-size:10px;line-height:1.35}.companyIntelligencePage .microNote{margin-top:6px;padding:5px 7px;font-size:10px;line-height:1.35}
+@media(max-width:1100px){.companyDecisionZone,.companyOperationalZone{grid-template-columns:1fr}.companyCockpitGrid{grid-template-columns:1fr}.companyCockpitRail{grid-template-columns:repeat(2,minmax(0,1fr))}.companyCockpitRail .contactDiscovery,.companyCockpitRail .evidenceLauncher{grid-column:1/-1}}
+@media(max-width:700px){.companyIntelligencePage .companyHero{align-items:flex-start;flex-direction:column}.companyHeroStats{justify-content:flex-start}.companyTopActions{top:62px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}.companyTopActions button{flex:0 0 auto}.companyBriefGrid,.companyArtifactGrid,.companyIntelligenceGrid,.companyCockpitRail{grid-template-columns:1fr}.companyIntelligenceGrid article.primaryInsight,.companyCockpitRail .contactDiscovery,.companyCockpitRail .evidenceLauncher{grid-column:auto}.companyOperationalZone .completionStack article{grid-template-columns:20px minmax(0,1fr) auto}.companyOperationalZone .completionMode{grid-column:2}.companyOperationalZone .completionStack article>button{grid-column:3;grid-row:1/3}}
+
+/* Phase 40B: account cockpit uses bounded, readable intelligence modules. */
+.companyIntelligencePage{gap:10px;font-size:13px}
+.companyIntelligencePage .glassPanel{padding:12px}
+.companyIntelligencePage .uiEyebrow{font-size:10px}
+.companyIntelligencePage button{font-size:12px}
+.companyIntelligencePage .companyHero{min-height:82px;padding:12px 14px}
+.companyIntelligencePage .companyHero h1{font-size:21px}
+.companyIntelligencePage .companyHero p{font-size:12px}
+.companyTopActions{top:62px;padding:6px}
+.companyDecisionZone{grid-template-columns:minmax(0,1.55fr) minmax(250px,.55fr);gap:10px}
+.companyEntryBrief{padding:13px!important}
+.companyBriefGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.companyBriefGrid article{padding:9px;min-height:72px}
+.companyBriefGrid article.primaryDecision{grid-column:1/-1;min-height:58px;align-items:center;background:linear-gradient(100deg,rgba(0,166,255,.14),rgba(255,255,255,.9))}
+.companyBriefGrid b{font-size:11px}
+.companyBriefGrid p{font-size:12px;line-height:1.42;-webkit-line-clamp:3}
+.companyBriefGrid .primaryDecision p{font-size:13px;-webkit-line-clamp:2}
+.companyCockpitGrid{grid-template-columns:minmax(0,1.5fr) minmax(300px,.62fr);gap:10px}
+.companyCockpitMain,.companyCockpitRail{gap:10px}
+.companyArtifactGrid{grid-template-columns:1fr;gap:10px}
+.companyLowerContextGrid{grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:10px}.companyQualityStack{gap:10px}
+.companyDeckModule,.companyFit{border-top:3px solid rgba(0,166,255,.34)}
+.companyIntelligenceGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.companyIntelligenceGrid article{padding:9px;min-height:82px}
+.companyIntelligenceGrid article.primaryInsight{grid-column:span 2;box-shadow:inset 3px 0 #0797c5}
+.companyIntelligenceGrid b{font-size:11px}
+.companyIntelligenceGrid p{font-size:12px;line-height:1.42}
+.relationshipContactList b,.discoveryRoles b{font-size:12px}
+.relationshipContactList small,.discoveryRoles small,.companyTimeline small{font-size:10px}
+.relationshipOverflowNote{margin:7px 0 0;color:var(--text-muted);font-size:11px}
+.companyOperationalZone{grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:10px;margin-top:2px}
+@media(max-width:1180px){.companyBriefGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.companyBriefGrid article.primaryDecision{grid-column:1/-1}.companyCockpitGrid{grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr)}.companyLowerContextGrid{grid-template-columns:1fr}.companyQualityStack{grid-template-columns:repeat(2,minmax(0,1fr))}.companyIntelligenceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.companyDecisionZone,.companyCockpitGrid{grid-template-columns:1fr}.companyCockpitRail{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.companyBriefGrid,.companyIntelligenceGrid,.companyCockpitRail{grid-template-columns:1fr}.companyBriefGrid article.primaryDecision,.companyIntelligenceGrid article.primaryInsight{grid-column:auto}.companyIntelligenceGrid article{min-height:0}}
+
+/* Phase 40C: readable account decision boards with complete preview copy. */
+.companyBriefGrid article{height:auto;align-content:start}
+.companyBriefGrid p,.companyBriefGrid .primaryDecision p{display:block;overflow:visible;-webkit-line-clamp:unset;margin:4px 0 0}
+.companyDecisionWidgets{min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.companyDecisionWidgets .decisionWidget{min-width:0;padding:9px;border:1px solid var(--border-soft);border-radius:var(--radius-xs);background:rgba(255,255,255,.68)}
+.companyDecisionWidgets .decisionWidget.primaryInsight{grid-column:span 2;border-color:rgba(0,166,255,.24);background:rgba(0,166,255,.055)}
+.companyDecisionWidgets .decisionWidget.actionInsight{border-color:rgba(24,160,88,.24);background:rgba(24,160,88,.055)}
+.companyDecisionWidgets .decisionWidget>p,.accountFacts dd p{margin:6px 0 0;color:var(--text-muted);font-size:12px;line-height:1.45}
+.companyDecisionWidgets .widgetBullets{font-size:11px}
+.companyDeckModule .moduleActions,.companyFit .moduleActions{justify-content:flex-end}
+.accountFacts dd .widgetBullets{margin-top:3px}
+.accountFacts dd small{display:block;margin-top:3px;color:#806f35;font-size:9px;line-height:1.35}
+.companyIntelligencePage .readableReport p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1180px){.companyDecisionWidgets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.companyDecisionWidgets{grid-template-columns:1fr}.companyDecisionWidgets .decisionWidget.primaryInsight{grid-column:auto}}
+@media(max-width:700px){.companyQualityStack{grid-template-columns:1fr}}
+
+/* Phase 40A visual refinement: shared premium cockpit depth without noisy motion. */
+.companyIntelligencePage .companyHero,
+.companyIntelligencePage .companyEntryBrief,
+.companyIntelligencePage .companyDeckModule,
+.companyIntelligencePage .companyFit,
+.companyIntelligencePage .accountIntelligenceCard,
+.companyIntelligencePage .companyRelationship{
+  background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(246,251,253,.72));
+  backdrop-filter:blur(18px) saturate(118%);
+  -webkit-backdrop-filter:blur(18px) saturate(118%);
+  box-shadow:0 10px 28px rgba(23,56,72,.055),inset 0 1px rgba(255,255,255,.84);
+}
+.companyBriefGrid article,.companyDecisionWidgets .decisionWidget{
+  position:relative;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+.companyBriefGrid article::after,.companyDecisionWidgets .decisionWidget::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(115deg,rgba(255,255,255,.2),transparent 42%);opacity:.55;
+}
+@media(hover:hover){
+  .companyBriefGrid article:hover,.companyDecisionWidgets .decisionWidget:hover{
+    transform:translateY(-2px);border-color:rgba(0,137,191,.28);box-shadow:0 9px 20px rgba(20,78,103,.09);background-color:rgba(255,255,255,.88);
+  }
+}
+.companyBriefGrid article:focus-within,.companyDecisionWidgets .decisionWidget:focus-within{
+  border-color:rgba(0,137,191,.42);box-shadow:0 0 0 3px rgba(0,166,255,.1);
+}
+@media(prefers-reduced-motion:reduce){
+  .companyBriefGrid article,.companyDecisionWidgets .decisionWidget{transition:none}
+  .companyBriefGrid article:hover,.companyDecisionWidgets .decisionWidget:hover{transform:none}
+}

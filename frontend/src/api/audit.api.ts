@@ -33,11 +33,14 @@ export const auditApi = {
     return api<AuditItem[]>(`/audit/intelligence/items${qs ? `?${qs}` : ""}`);
   },
 
-  resolveItem: (id: number) =>
-    api<AuditItem>(`/audit/intelligence/items/${id}/resolve`, { method: "POST" }),
+  resolveItem: (id: number, reason = "") =>
+    api<AuditItem>(`/audit/intelligence/items/${id}/resolve`, { method: "POST", body: { reason } }),
 
-  ignoreItem: (id: number) =>
-    api<AuditItem>(`/audit/intelligence/items/${id}/ignore`, { method: "POST" }),
+  ignoreItem: (id: number, reason = "") =>
+    api<AuditItem>(`/audit/intelligence/items/${id}/ignore`, { method: "POST", body: { reason } }),
+
+  skipItem: (id: number, reason = "") =>
+    api<AuditItem>(`/audit/intelligence/items/${id}/skip`, { method: "POST", body: { reason } }),
 
   reopenItem: (id: number) =>
     api<AuditItem>(`/audit/intelligence/items/${id}/reopen`, { method: "POST" }),

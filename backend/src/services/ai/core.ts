@@ -2,6 +2,10 @@ import { loadOperatingStandards } from "../../standards";
 import { runAiTask } from "./providerRouter";
 import type { AiTask } from "./providerTypes";
 import { googleClient } from "./providers/googleProvider";
+import {
+  buildLinkedInOutreachPrompt, classifyOutreachRelationship, inspectLinkedInOutreach,
+  RELATIONSHIP_REVIEW_MESSAGE
+} from "./linkedinOutreachPolicy";
 
 export async function analyzeLead(pdfText: string) {
   if (!pdfText.trim()) throw new Error("No PDF text was extracted.");
@@ -63,7 +67,26 @@ ${JSON.stringify(lead, null, 2)}
   return generateJson(prompt, { task: "follow_up_message" });
 }
 
-export async function improveMessage(lead: any, message: string) {
+export async function improveMessage(lead: any, message: string, instruction = "") {
+  const channel = normalizeOutreachChannel(lead?.requestedChannel || lead?.platform || lead?.messageType);
+  if (channel === "linkedin") {
+    const input = {
+      research: { lead, p3Snapshot: lead?.p3Snapshot || "", p3Card: lead?.p3Card || "" },
+      b3: { b3Snapshot: lead?.b3Snapshot || "", b3Card: lead?.b3Card || "" },
+      fit: { inofitOffer: lead?.inofitOffer || "", companyInofitOffer: lead?.companyInofitOffer || "" },
+      selectedOpportunity: lead?.priorityAction || lead?.messageType || "",
+      relationshipType: lead?.relationshipType,
+      requestedChannel: "linkedin",
+      currentMessage: message,
+      revisionInstruction: instruction
+    };
+    const classification = classifyOutreachRelationship(input);
+    if (classification.reviewRequired) throw new Error(RELATIONSHIP_REVIEW_MESSAGE);
+    const correction = `Rewrite the supplied currentMessage according to revisionInstruction. Preserve it only as context; return the improved message in linkedin. Do not output the original as an alternative.`;
+    const output = await generatePolicyLinkedIn(input, classification, correction);
+    return { message: output.linkedin, reason: "Rewritten under the shared relationship-aware LinkedIn outreach policy.",
+      relationshipType: classification.relationshipType, relationshipConfidence: classification.confidence };
+  }
   const standards = loadOperatingStandards();
   const prompt = `
 Improve this outreach message for InoFamily. Return valid JSON only:
@@ -77,6 +100,9 @@ ${JSON.stringify(lead, null, 2)}
 
 Current message:
 ${message}
+
+User-requested revision direction:
+${instruction || "Improve clarity, specificity, and executive tone without inventing facts."}
 `;
   return generateJson(prompt, { task: "improve_message" });
 }
@@ -421,6 +447,17 @@ ${JSON.stringify(input, null, 2).slice(0, 45000)}
 }
 
 export async function generateSelectedOutreachAutomation(input: any) {
+  const requestedChannel = normalizeOutreachChannel(input?.requestedChannel || input?.research?.lead?.platform || "linkedin");
+  if (requestedChannel === "linkedin") {
+    const classification = classifyOutreachRelationship(input);
+    if (classification.reviewRequired) return {
+      selectedType: "", relationshipType: "", relationshipConfidence: "none", relationshipEvidence: classification.evidence,
+      relationshipReviewRequired: true, relationshipReviewMessage: RELATIONSHIP_REVIEW_MESSAGE,
+      linkedin: "", email: "", whatsapp: "", primaryChannel: "linkedin",
+      salutationChoice: "", salutationReason: "", outreachInternalNote: RELATIONSHIP_REVIEW_MESSAGE
+    };
+    return generatePolicyLinkedIn(input, classification);
+  }
   const standards = loadOperatingStandards();
   const prompt = `
 Write outreach for the selected InoFamily collaboration opportunity.
@@ -458,6 +495,41 @@ Input:
 ${JSON.stringify(input, null, 2).slice(0, 45000)}
 `;
   return generateJson(prompt, { task: "message_draft" });
+}
+
+async function generatePolicyLinkedIn(input: any, classification: ReturnType<typeof classifyOutreachRelationship>, correction = "") {
+  let output = await generateJson(buildLinkedInOutreachPrompt(input, classification, correction), { task: "message_draft" }) as any;
+  let review = inspectLinkedInOutreach(String(output?.linkedin || ""), classification.relationshipType);
+  const failures = [...review.blocked, ...review.warnings];
+  if (failures.length) {
+    output = await generateJson(buildLinkedInOutreachPrompt(input, classification,
+      `${correction ? `${correction}\n` : ""}${failures.map((item) => `- ${item}`).join("\n")}`), { task: "message_draft" }) as any;
+    review = inspectLinkedInOutreach(String(output?.linkedin || ""), classification.relationshipType);
+  }
+  const finalFailures = [...review.blocked, ...review.warnings];
+  if (finalFailures.length) throw new Error(`LinkedIn outreach needs policy revision: ${finalFailures.join(" ")}`);
+  return {
+    ...output,
+    selectedType: classification.relationshipType,
+    relationshipType: classification.relationshipType,
+    relationshipConfidence: classification.confidence,
+    relationshipEvidence: classification.evidence,
+    relationshipReviewRequired: false,
+    relationshipReviewMessage: "",
+    linkedin: String(output.linkedin || "").trim(),
+    email: "",
+    whatsapp: "",
+    primaryChannel: "linkedin",
+    outreachInternalNote: `Relationship ${classification.relationshipType}; ${classification.evidence} P3 used silently; visible output passed LinkedIn outreach policy review.`
+  };
+}
+
+function normalizeOutreachChannel(value: unknown) {
+  const text = String(value || "linkedin").toLowerCase();
+  if (text.includes("linkedin")) return "linkedin";
+  if (text.includes("mail")) return "email";
+  if (text.includes("whats")) return "whatsapp";
+  return "linkedin";
 }
 
 async function generateJson(prompt: string, options: { task?: AiTask; useSearch?: boolean } = {}) {

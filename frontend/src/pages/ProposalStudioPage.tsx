@@ -1,380 +1,144 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Archive,
-  ArrowRight,
-  Download,
-  ExternalLink,
-  FileText,
-  Link2,
-  Palette,
-  Presentation,
-  RefreshCw,
-  Send,
-  ShieldCheck,
-  Sparkles
-} from "lucide-react";
+import { AlertTriangle, Archive, ArrowRight, CheckCircle2, Clipboard, Download, FileText, Link2, RefreshCw, Save, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { proposalsApi } from "../api/proposals.api";
-import type { BrandAsset, ProposalWorkspace, SalesArtifactDetail, SalesArtifactItem } from "../types/proposal";
-import { CommunicationTimeline } from "../components/messages";
+import type { ProposalWorkspace, SalesArtifactDetail, SalesArtifactItem } from "../types/proposal";
 import { ContentQualityBadge } from "../components/quality";
 import { SideDrawer } from "../components/ui";
+import { messageOf } from "../utils/errors";
 
-type DrawerMode = "request" | "brand" | "edit" | "export" | "section" | null;
-
-const queueLabels: Record<string, string> = {
-  proposal_opportunity: "Proposal opportunities",
-  presentation_needed: "Presentations needed",
-  scope_needed: "Scope drafts",
-  draft_needed: "Needs draft",
-  draft_ready: "Ready for review",
-  brand_assets_missing: "Needs brand",
-  export_ready: "Ready to export",
-  exported_shared: "Exported / shared",
-  follow_up_needed: "Follow-up",
-  archived: "Archived"
-};
+export type ProposalStudioTarget = { leadId?: number; companyId?: number | null; meetingId?: number | null; sourceEventId?: number | null };
+type Relationship = "CUSTOMER" | "SALES_PARTNER" | "INVESTOR" | "STRATEGIC_ADVISOR";
+type QueueKey = "needs_draft" | "drafts" | "needs_review" | "quality_warning" | "ready" | "completed" | "archived";
 
 const artifactTypes = [
-  "executive_proposal",
-  "short_business_proposal",
-  "technical_scope_draft",
-  "meeting_follow_up_proposal",
-  "executive_presentation_deck",
-  "meeting_follow_up_deck",
-  "one_page_company_opportunity_brief",
-  "inofamily_capability_brief",
-  "custom_crm_workflow_proposal"
+  ["customer_system_fit_plan", "Customer System Fit Plan", "CUSTOMER"],
+  ["client_solution_fit_note", "One-page Client Solution Fit Note", "SALES_PARTNER"],
+  ["partner_opportunity_map", "Partner Opportunity Map", "SALES_PARTNER"],
+  ["investment_growth_brief", "InoFamily Investment & Growth Brief", "INVESTOR"],
+  ["portfolio_systems_opportunity_map", "Portfolio Systems Opportunity Map", "INVESTOR"],
+  ["meeting_proposal", "Meeting-based Proposal Draft", "ANY"],
+  ["scope_outline", "Scope / Proposal Outline", "ANY"],
+  ["follow_up_summary", "Sales Follow-up Artifact Summary", "ANY"]
+] as const;
+const queues: Array<{ key: QueueKey; label: string; reason: string }> = [
+  { key: "needs_draft", label: "Needs draft", reason: "Handoffs and requests awaiting explicit generation" },
+  { key: "drafts", label: "Drafts", reason: "Outlines and working drafts" },
+  { key: "needs_review", label: "Needs review", reason: "Editable content awaiting human review" },
+  { key: "quality_warning", label: "Quality warning", reason: "Blocked or warning content needing action" },
+  { key: "ready", label: "Ready to use", reason: "Reviewed and approved for local use" },
+  { key: "completed", label: "Exported / completed", reason: "Explicit exports and manual delivery records" },
+  { key: "archived", label: "Archived", reason: "Closed artifact records" }
 ];
 
-export function ProposalStudioPage({ onOpenLead, onOpenCompany }: {
-  onOpenLead: (id: number) => void;
-  onOpenCompany: (id: number) => void;
+export function ProposalStudioPage({ onOpenLead, onOpenCompany, initialTarget }: {
+  onOpenLead: (id: number) => void; onOpenCompany: (id: number) => void; initialTarget?: ProposalStudioTarget | null;
 }) {
   const [workspace, setWorkspace] = useState<ProposalWorkspace | null>(null);
   const [detail, setDetail] = useState<SalesArtifactDetail | null>(null);
-  const [queue, setQueue] = useState("proposal_opportunity");
-  const [drawer, setDrawer] = useState<DrawerMode>(null);
-  const [busy, setBusy] = useState("");
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [queue, setQueue] = useState<QueueKey>("needs_draft");
+  const [search, setSearch] = useState(""); const [typeFilter, setTypeFilter] = useState("all"); const [sourceFilter, setSourceFilter] = useState("all");
+  const [requestOpen, setRequestOpen] = useState(false); const [exportOpen, setExportOpen] = useState(false);
+  const [requestSource, setRequestSource] = useState<SalesArtifactItem | null>(null);
+  const [busy, setBusy] = useState(""); const [notice, setNotice] = useState(""); const [error, setError] = useState("");
 
-  useEffect(() => { void refresh(); }, []);
-
-  const items = useMemo(() => workspace?.items.filter((item) => item.queue === queue) || [], [workspace, queue]);
-  const selected = detail?.item || items[0] || workspace?.items[0] || null;
-  const canAct = selected?.kind === "artifact";
-
-  async function refresh(next?: SalesArtifactItem) {
-    const data = await proposalsApi.workspace();
-    setWorkspace(data);
-    const preferred = next || selected || data.items[0];
-    if (preferred) {
-      const fresh = data.items.find((item) => item.kind === preferred.kind && Number(item.id) === Number(preferred.id)) || preferred;
-      await loadDetail(fresh, false);
-      setQueue(fresh.queue || queue);
-    }
+  useEffect(() => { void load(); }, [initialTarget?.leadId, initialTarget?.meetingId, initialTarget?.sourceEventId]);
+  async function load(preferred?: SalesArtifactItem) {
+    try {
+      const data = await proposalsApi.workspace(); setWorkspace(data);
+      const target = preferred || findTarget(data.items, initialTarget) || detail?.item || data.items[0];
+      if (target) { setQueue(queueOf(target)); setDetail(await proposalsApi.detail(target.kind, target.id)); }
+      else setDetail(null);
+    } catch (err) { setError(messageOf(err)); }
   }
-
-  async function loadDetail(item: SalesArtifactItem, clearMessage = true) {
-    if (clearMessage) { setError(""); setNotice(""); }
-    setDetail(await proposalsApi.detail(item.kind, item.id));
-  }
-
+  async function select(item: SalesArtifactItem) { setError(""); setNotice(""); setDetail(await proposalsApi.detail(item.kind, item.id)); }
   async function run(label: string, action: () => Promise<SalesArtifactDetail | void>) {
     setBusy(label); setError(""); setNotice("");
-    try {
-      const result = await action();
-      if (result) setDetail(result);
-      setNotice(label);
-      const current = result?.item || selected || undefined;
-      await refresh(current);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy("");
-    }
+    try { const result = await action(); if (result) setDetail(result); setNotice(label); await load(result?.item); }
+    catch (err) { setError(messageOf(err)); } finally { setBusy(""); }
   }
+  const allItems = workspace?.items || [];
+  const visible = useMemo(() => allItems.filter(item => queueOf(item) === queue && matches(item, search, typeFilter, sourceFilter)), [allItems, queue, search, typeFilter, sourceFilter]);
+  const selected = detail?.item || null;
+  const quality = detail?.quality?.[0] || null;
+  const canExport = selected?.kind === "artifact" && ["export_ready", "reviewed", "exported", "sent"].includes(selected.status) && quality?.status !== "blocked";
 
-  async function createFrom(item: SalesArtifactItem, overrides: Record<string, unknown> = {}) {
-    const result = await proposalsApi.create({
-      leadId: item.leadId || null,
-      companyId: item.companyId || null,
-      meetingId: item.meetingId || null,
-      sourceEventId: item.sourceEventId || null,
-      artifactType: item.artifactType || "executive_proposal",
-      title: item.title || "InoLead artifact",
-      objective: item.objective || item.nextAction || "Prepare a reviewed sales artifact.",
-      recommendedAngle: item.recommendedAngle || "",
-      language: item.language || "English",
-      tone: item.tone || "executive",
-      templateStyle: item.templateStyle || "minimal",
-      ...overrides
-    });
-    setDetail(result);
-    setDrawer(null);
-    return result;
-  }
-
-  async function downloadMarkdown() {
+  const create = (body: Record<string, unknown>) => run("Artifact request created. Generate content explicitly when ready.", async () => {
+    const source = requestSource;
+    setRequestOpen(false); setRequestSource(null);
+    return proposalsApi.create({ leadId: source?.leadId || initialTarget?.leadId || null, companyId: source?.companyId || initialTarget?.companyId || null,
+      meetingId: source?.meetingId || initialTarget?.meetingId || null, sourceEventId: source?.sourceEventId || initialTarget?.sourceEventId || null,
+      recommendedAngle: source?.recommendedAngle || "", language: "English", tone: "executive", templateStyle: "minimal", ...body });
+  });
+  const generate = () => {
     if (!selected || selected.kind !== "artifact") return;
-    await run("Markdown exported", async () => {
-      const result = await proposalsApi.exportMarkdown(selected.id);
-      const blob = new Blob([result.markdown], { type: "text/markdown;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = result.filename || "inolead-artifact.md";
-      link.click();
-      URL.revokeObjectURL(url);
-      return result.detail;
-    });
-  }
+    if (selected.markdownContent && !window.confirm("Generate a new full draft version? The current content will be preserved in version history.")) return;
+    void run("A new reviewable draft was generated.", () => proposalsApi.generateDraft(selected.id, { outlineConfirmed: true }));
+  };
+  const review = () => {
+    if (!selected || selected.kind !== "artifact" || quality?.status === "blocked") return;
+    const override = quality?.status === "warning";
+    if (override && !window.confirm("Quality warnings remain. Approve this reviewed artifact with an explicit warning override?")) return;
+    void run("Artifact reviewed and marked ready to use.", () => proposalsApi.review(selected.id, { qualityOverride: override, reviewNote: "Reviewed in Sales Artifact Studio" }));
+  };
+  const copy = async () => { if (!selected?.markdownContent) return; await navigator.clipboard.writeText(selected.markdownContent); setNotice("Artifact copied locally. Nothing was sent."); };
+  const download = async () => {
+    if (!selected || selected.kind !== "artifact" || !canExport) return;
+    await run("Markdown exported locally.", async () => { const result = await proposalsApi.exportMarkdown(selected.id); const url = URL.createObjectURL(new Blob([result.markdown], { type: "text/markdown;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = result.filename; link.click(); URL.revokeObjectURL(url); setExportOpen(false); return result.detail; });
+  };
 
-  return <div className="proposalStudioPage">
-    <section className="proposalHero">
-      <div>
-        <span className="uiEyebrow">Sales Artifact Studio</span>
-        <h1>Proposal, Presentation & Export Studio</h1>
-        <p>Turn qualified handoffs into reviewed proposals, decks, briefs, and copy-safe exports.</p>
-      </div>
-      <div className="proposalHeroActions">
-        <button onClick={() => setDrawer("request")}><FileText size={16} /> New request</button>
-        <button onClick={() => void refresh()} disabled={Boolean(busy)}><RefreshCw size={16} /> Refresh</button>
-      </div>
-    </section>
-
+  return <section className="proposalStudioPage">
+    <header className="proposalHero"><div><span className="uiEyebrow">Review-first commercial artifacts</span><h1>Proposal / Sales Artifact Studio</h1><p>Turn qualified Conversation and Meeting handoffs into structured, editable, quality-gated artifacts.</p></div><div className="proposalHeroActions"><button className="primary" onClick={() => { setRequestSource(null); setRequestOpen(true); }}><FileText size={15}/>New artifact</button><button onClick={() => void load(selected || undefined)} disabled={Boolean(busy)}><RefreshCw size={15}/>Refresh</button></div></header>
     {(error || notice) && <div className={`studioNotice ${error ? "error" : ""}`}>{error || notice}</div>}
-
-    <section className="proposalStudioGrid">
+    <div className="proposalStudioGrid">
       <aside className="artifactQueueRail">
-        <div className="moduleTitle"><div><span className="uiEyebrow">Pipeline</span><h2>Artifact queues</h2></div></div>
-        {workspace?.queues.map((item) => <button key={item.key} className={queue === item.key ? "active" : ""} onClick={() => setQueue(item.key)}>
-          <span>{queueLabels[item.key] || item.key}</span><b>{item.count}</b><small>{item.reason}</small>
-        </button>)}
+        <div className="proposalSearch"><Search size={14}/><input aria-label="Search artifacts" value={search} onChange={event => setSearch(event.target.value)} placeholder="Lead, company, artifact…"/></div>
+        <div className="proposalFilters"><select aria-label="Artifact type filter" value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="all">All artifact types</option>{artifactTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><select aria-label="Artifact source filter" value={sourceFilter} onChange={event => setSourceFilter(event.target.value)}><option value="all">All sources</option><option value="Conversation">Conversation</option><option value="Meeting">Meeting</option><option value="Manual">Manual</option></select></div>
+        <nav>{queues.map(entry => <button key={entry.key} className={queue === entry.key ? "active" : ""} onClick={() => setQueue(entry.key)}><span>{entry.label}</span><b>{allItems.filter(item => queueOf(item) === entry.key).length}</b><small>{entry.reason}</small></button>)}</nav>
+        <div className="artifactListStrip">{visible.length ? visible.map(item => <button key={item.key} className={selected?.key === item.key ? "selected" : ""} onClick={() => void select(item)}><span><b>{artifactLabel(item.artifactType)}</b><small>{item.leadName || "Unlinked lead"} · {item.companyName || "Company not linked"}</small><em>{sourceOf(item)} · {readable(item.status)} · {item.nextAction}</em></span></button>) : <p className="compactEmpty">No matching artifacts in this queue.</p>}</div>
       </aside>
-
-      <main className="artifactStudioPanel">
-        <div className="artifactListStrip">
-          {items.length ? items.map((item) => <button key={item.key} className={selected?.key === item.key ? "selected" : ""} onClick={() => void loadDetail(item)}>
-            <ArtifactIcon type={item.artifactType} />
-            <span><b>{item.title}</b><small>{item.leadName || "Lead unavailable"} · {item.companyName || "Company context"}</small></span>
-            <em>{item.status}</em>
-          </button>) : <div className="premiumEmptyState compact"><strong>No items in this queue</strong><p>Select another queue or create a new artifact request.</p></div>}
-        </div>
-
-        {selected && detail ? <ArtifactDetail
-          detail={detail}
-          busy={busy}
-          onOpenLead={onOpenLead}
-          onOpenCompany={onOpenCompany}
-          onCreate={() => void run("Artifact request created", () => createFrom(selected))}
-          onOutline={() => void run("Outline generated", () => proposalsApi.generateOutline(selected.id))}
-          onDraft={() => void run("Draft generated", () => proposalsApi.generateDraft(selected.id, { outlineConfirmed: true }))}
-          onReview={() => void run("Artifact approved for export", () => proposalsApi.review(selected.id, { qualityOverride: true }))}
-          onExport={downloadMarkdown}
-          onMarkSent={() => void run("Artifact marked sent/shared", () => proposalsApi.markSent(selected.id, { channel: "manual" }))}
-          onArchive={() => void run("Artifact archived", () => proposalsApi.archive(selected.id))}
-          onBrand={() => setDrawer("brand")}
-          onEdit={() => setDrawer("edit")}
-          onExportDrawer={() => setDrawer("export")}
-          canAct={canAct}
-        /> : <div className="premiumEmptyState"><Sparkles size={28} /><strong>No artifact selected</strong><p>Create a request or select a queue item to begin.</p></div>}
-      </main>
-
-      <aside className="artifactContextRail">
-        <ContextRail detail={detail} googleReason={workspace?.google.reason || ""} />
-      </aside>
-    </section>
-
-    <RequestDrawer open={drawer === "request"} onClose={() => setDrawer(null)} selected={selected} onCreate={(body) => void run("Artifact request created", async () => createFrom(selected || {} as SalesArtifactItem, body))} />
-    <BrandDrawer open={drawer === "brand"} onClose={() => setDrawer(null)} detail={detail} onSave={(body) => void run("Brand assets saved", async () => {
-      if (!detail?.item || detail.item.kind !== "artifact") return;
-      const asset = await proposalsApi.createBrand({ scopeType: "artifact", scopeId: detail.item.id, ...body });
-      return proposalsApi.update(detail.item.id, { brandAssetId: asset.id, changeNote: "Brand assets attached" });
-    })} />
-    <EditDrawer open={drawer === "edit"} onClose={() => setDrawer(null)} detail={detail} onSave={(markdownContent) => void run("Artifact content saved", async () => {
-      if (!detail?.item || detail.item.kind !== "artifact") return;
-      return proposalsApi.update(detail.item.id, { markdownContent, changeNote: "Human edited artifact content" });
-    })} />
-    <ExportDrawer open={drawer === "export"} onClose={() => setDrawer(null)} detail={detail} googleReason={workspace?.google.reason || ""} onExport={downloadMarkdown} onLink={(body) => void run("External link attached", async () => {
-      if (!detail?.item || detail.item.kind !== "artifact") return;
-      return proposalsApi.attachExternalLink(detail.item.id, body);
-    })} onUnavailable={(kind) => void run(`${kind} unavailable`, async () => {
-      if (!detail?.item || detail.item.kind !== "artifact") return;
-      if (kind === "PDF") await proposalsApi.exportPdf(detail.item.id);
-      if (kind === "Google Docs") await proposalsApi.createGoogleDoc(detail.item.id);
-      if (kind === "Google Slides") await proposalsApi.createGoogleSlides(detail.item.id);
-    })} />
-  </div>;
-}
-
-function ArtifactDetail({ detail, busy, canAct, onOpenLead, onOpenCompany, onCreate, onOutline, onDraft, onReview, onExport, onMarkSent, onArchive, onBrand, onEdit, onExportDrawer }: {
-  detail: SalesArtifactDetail;
-  busy: string;
-  canAct: boolean;
-  onOpenLead: (id: number) => void;
-  onOpenCompany: (id: number) => void;
-  onCreate: () => void;
-  onOutline: () => void;
-  onDraft: () => void;
-  onReview: () => void;
-  onExport: () => void;
-  onMarkSent: () => void;
-  onArchive: () => void;
-  onBrand: () => void;
-  onEdit: () => void;
-  onExportDrawer: () => void;
-}) {
-  const item = detail.item;
-  const latestQuality = detail.quality[0];
-  return <section className="artifactDetailCard">
-    <header>
-      <div>
-        <span className="uiEyebrow">{item.kind === "candidate" ? "Qualified handoff" : readable(item.artifactType)}</span>
-        <h2>{item.title}</h2>
-        <p>{[item.leadName, item.leadRole, item.companyName].filter(Boolean).join(" · ") || "Context unavailable"}</p>
-      </div>
-      <div className="artifactStatusStack">
-        <span className={`artifactStatus status-${item.status}`}>{item.status}</span>
-        {latestQuality && <ContentQualityBadge quality={latestQuality} compact />}
-      </div>
-    </header>
-
-    <div className="artifactPrimaryActions">
-      {item.kind === "candidate" && <button className="primary" onClick={onCreate} disabled={Boolean(busy)}><Sparkles size={16} /> Create request</button>}
-      {canAct && <button onClick={onOutline} disabled={Boolean(busy)}><FileText size={16} /> Generate outline</button>}
-      {canAct && <button onClick={onDraft} disabled={Boolean(busy)}><Presentation size={16} /> Generate draft</button>}
-      {canAct && <button onClick={onReview} disabled={Boolean(busy)}><ShieldCheck size={16} /> Review</button>}
-      {canAct && <button className="primary" onClick={onExport} disabled={Boolean(busy)}><Download size={16} /> Export MD</button>}
-      {canAct && <button onClick={onExportDrawer}><ExternalLink size={16} /> Export options</button>}
-      {canAct && <button onClick={onBrand}><Palette size={16} /> Brand</button>}
-      {canAct && <button onClick={onEdit}><FileText size={16} /> Edit</button>}
+      <main className="artifactStudioPanel">{detail && selected ? <>
+        <header className="artifactWorkspaceHeader"><div><span className="uiEyebrow">{sourceOf(selected)} source</span><h2>{selected.title}</h2><p>{selected.leadName || "Lead not linked"} · {selected.companyName || "Company not linked"}</p></div><div><span className="artifactStatus">{readable(selected.status)}</span><span className="relationshipChip">{relationshipLabel(selected.relationshipType) || "Relationship review needed"}</span>{quality && <ContentQualityBadge quality={quality} compact/>}</div></header>
+        <section className="artifactSourceStrip"><div><small>Artifact</small><b>{artifactLabel(selected.artifactType)}</b></div><div><small>Audience</small><b>{relationshipLabel(selected.relationshipType) || "Select when creating"}</b></div><div><small>Source context</small><b>{selected.sourceLabel || sourceOf(selected)}</b></div><div><small>Next action</small><b>{selected.nextAction || "Review context"}</b></div></section>
+        <div className="artifactPrimaryActions">{selected.kind === "candidate" ? <button className="primary" onClick={() => { setRequestSource(selected); setRequestOpen(true); }}><Sparkles size={15}/>Create artifact request</button> : <><button onClick={generate} disabled={Boolean(busy)}><Sparkles size={15}/>{selected.markdownContent ? "Improve full artifact" : "Generate draft"}</button><button onClick={() => void run("Quality check completed.", () => proposalsApi.qualityCheck(selected.id))} disabled={Boolean(busy) || !selected.markdownContent}><ShieldCheck size={15}/>Run quality check</button><button onClick={review} disabled={Boolean(busy) || !selected.markdownContent || quality?.status === "blocked"}><CheckCircle2 size={15}/>Mark reviewed / ready</button><button onClick={() => void copy()} disabled={!selected.markdownContent}><Clipboard size={15}/>Copy</button><button onClick={() => setExportOpen(true)} disabled={!canExport}><Download size={15}/>Export</button></>}</div>
+        {selected.kind === "artifact" ? <StructuredEditor detail={detail} busy={Boolean(busy)} onSave={(content, markdownContent) => void run("Reviewed edits saved as a new version.", () => proposalsApi.update(selected.id, { content, markdownContent, changeNote: "Structured human edit" }))} onImprove={(sectionKey, instruction) => void run("Section improvement added as a reviewable version.", () => proposalsApi.regenerateSection(selected.id, { sectionKey, instruction, mode: "save_new_version" }))}/> : <CandidateBrief item={selected}/>}
+      </> : <div className="premiumEmptyState"><Sparkles size={28}/><strong>No artifact selected</strong><p>Create a request or choose a handoff.</p></div>}</main>
+      <aside className="artifactContextRail"><ContextRail detail={detail} googleReason={workspace?.google.reason || ""} onOpenLead={onOpenLead} onOpenCompany={onOpenCompany}/></aside>
     </div>
-
-    <div className="artifactSummaryGrid">
-      <InfoTile label="Objective" value={item.objective} />
-      <InfoTile label="Recommended angle" value={item.recommendedAngle} />
-      <InfoTile label="Next action" value={item.nextAction} />
-      <InfoTile label="Brand" value={item.brandMissing ? "Brand assets missing" : item.brandLogoName || item.brandPrimaryColor || "Attached"} />
-    </div>
-
-    <section className="artifactBodyPreview">
-      <div className="moduleTitle"><div><span className="uiEyebrow">Review surface</span><h3>{item.markdownContent ? "Draft content" : item.outline?.length ? "Outline" : "Request brief"}</h3></div></div>
-      {item.markdownContent ? <MarkdownPreview value={item.markdownContent} />
-        : item.outline?.length ? <div className="outlineGrid">{item.outline.map((outline, index) => <article key={`${outline.title}-${index}`}><b>{String(outline.title || `Section ${index + 1}`)}</b><p>{short(outline.goal, 220)}</p></article>)}</div>
-          : <p className="mutedCopy">{short(item.objective || item.recommendedAngle || "Create an artifact request to begin.", 900)}</p>}
-    </section>
-
-    <footer>
-      {item.leadId && <button onClick={() => onOpenLead(Number(item.leadId))}>Open lead <ArrowRight size={15} /></button>}
-      {item.companyId && <button onClick={() => onOpenCompany(Number(item.companyId))}>Open company <ArrowRight size={15} /></button>}
-      {canAct && <button onClick={onMarkSent}><Send size={15} /> Mark sent/shared</button>}
-      {canAct && <button onClick={onArchive}><Archive size={15} /> Archive</button>}
-    </footer>
+    <RequestDrawer open={requestOpen} selected={requestSource} onClose={() => { setRequestOpen(false); setRequestSource(null); }} onCreate={create}/>
+    <SideDrawer open={exportOpen} onClose={() => setExportOpen(false)} title="Export reviewed artifact" summary="Local export only. No Google file or email is created."><div className="exportOptions"><p>Quality: <b>{quality?.status || "not checked"}</b>. The artifact must be reviewed and not blocked.</p><button className="primary" disabled={!canExport} onClick={() => void download()}><Download size={15}/>Export Markdown</button><button disabled title="Google creation is not configured"><Link2 size={15}/>Google Docs / Slides unavailable</button><small>{workspace?.google.reason}</small></div></SideDrawer>
   </section>;
 }
 
-function ContextRail({ detail, googleReason }: { detail: SalesArtifactDetail | null; googleReason: string }) {
-  const context = detail?.context;
-  return <div className="contextRailStack">
-    <section>
-      <span className="uiEyebrow">Export guardrails</span>
-      <h3>Manual confirmation only</h3>
-      <p>{googleReason || "Google artifact creation is not configured. Use Markdown export or attach an approved external link."}</p>
-    </section>
-    <section>
-      <span className="uiEyebrow">Account context</span>
-      <h3>{text(context?.company?.name) || detail?.item.companyName || "Company context"}</h3>
-      <p>{short(context?.company?.b3_snapshot || context?.companyInofit?.offer || detail?.item.recommendedAngle, 280) || "No account summary available."}</p>
-    </section>
-    <section>
-      <span className="uiEyebrow">Source evidence</span>
-      <h3>{context?.evidence?.length || 0} items</h3>
-      <div className="evidenceList">{context?.evidence?.slice(0, 4).map((item, index) => <p key={index}><b>{text(item.source_label) || text(item.source_type) || "Source"}</b><span>{text(item.confidence) || "confidence not set"}</span></p>) || <p>No source evidence attached.</p>}</div>
-    </section>
-    <section>
-      <span className="uiEyebrow">Timeline</span>
-      <CommunicationTimeline events={context?.timeline || []} />
-    </section>
-  </div>;
+function StructuredEditor({ detail, busy, onSave, onImprove }: { detail: SalesArtifactDetail; busy: boolean; onSave: (content: Record<string, unknown>, markdown: string) => void; onImprove: (key: string, instruction: string) => void }) {
+  const [content, setContent] = useState<Record<string, unknown>>({}); const [activeImprove, setActiveImprove] = useState(""); const [instruction, setInstruction] = useState("");
+  useEffect(() => setContent(detail.item.content || {}), [detail.item.id, detail.item.updatedAt, detail.item.markdownContent]);
+  const entries = Object.entries(content).filter(([key]) => key !== "title");
+  if (!entries.length) return <section className="artifactBodyPreview"><span className="uiEyebrow">Structured workspace</span><h3>Draft not generated</h3><p>Generate explicitly to create editable, artifact-specific sections. Existing content is never overwritten silently.</p></section>;
+  return <section className="structuredArtifactEditor"><header><div><span className="uiEyebrow">Structured review surface</span><h3>Edit every section before use</h3></div><button className="primary" disabled={busy} onClick={() => onSave(content, markdownFromContent(detail.item.title, content))}><Save size={15}/>Save reviewed edits</button></header>{entries.map(([key, value]) => <article key={key}><div><label htmlFor={`artifact-${key}`}>{readable(key)}</label><button onClick={() => { setActiveImprove(activeImprove === key ? "" : key); setInstruction(""); }}>Improve section</button></div>{Array.isArray(value) ? <textarea id={`artifact-${key}`} rows={5} value={value.map(text).join("\n")} onChange={event => setContent(current => ({ ...current, [key]: event.target.value.split(/\n+/).map(item => item.trim()).filter(Boolean) }))}/> : <textarea id={`artifact-${key}`} rows={5} value={text(value)} onChange={event => setContent(current => ({ ...current, [key]: event.target.value }))}/>} {activeImprove === key && <div className="sectionImprove"><input value={instruction} onChange={event => setInstruction(event.target.value)} placeholder="Improvement direction"/><button disabled={!instruction.trim() || busy} onClick={() => { onImprove(key, instruction); setActiveImprove(""); }}>Create reviewable section version</button></div>}</article>)}</section>;
 }
 
-function RequestDrawer({ open, onClose, selected, onCreate }: { open: boolean; onClose: () => void; selected: SalesArtifactItem | null; onCreate: (body: Record<string, unknown>) => void }) {
-  const [title, setTitle] = useState("");
-  const [artifactType, setArtifactType] = useState("executive_proposal");
-  const [objective, setObjective] = useState("");
-  useEffect(() => { if (open) { setTitle(selected?.title || "New InoLead artifact"); setArtifactType(selected?.artifactType || "executive_proposal"); setObjective(selected?.objective || selected?.recommendedAngle || ""); } }, [open, selected]);
-  return <SideDrawer open={open} onClose={onClose} title="Create artifact request" summary="No file is generated until you explicitly export.">
-    <div className="drawerForm">
-      <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-      <label>Type<select value={artifactType} onChange={(event) => setArtifactType(event.target.value)}>{artifactTypes.map((type) => <option key={type} value={type}>{readable(type)}</option>)}</select></label>
-      <label>Objective<textarea value={objective} onChange={(event) => setObjective(event.target.value)} rows={7} /></label>
-      <button className="primary" onClick={() => onCreate({ title, artifactType, objective: objective || "Prepare a reviewed InoLead artifact." })}>Create request</button>
-    </div>
-  </SideDrawer>;
+function CandidateBrief({ item }: { item: SalesArtifactItem }) { return <section className="artifactBodyPreview"><span className="uiEyebrow">Handoff brief</span><h3>{item.objective || "Commercial artifact requested"}</h3><p>{item.recommendedAngle || "Review the lead, company, and source event before creating an artifact request."}</p><b>No content has been generated.</b></section>; }
+function ContextRail({ detail, googleReason, onOpenLead, onOpenCompany }: { detail: SalesArtifactDetail | null; googleReason: string; onOpenLead: (id: number) => void; onOpenCompany: (id: number) => void }) {
+  const item = detail?.item; const context = detail?.context; const quality = detail?.quality?.[0]; const missing = [!item?.relationshipType && "relationship type", !context?.evidence?.length && "source evidence", !item?.markdownContent && "generated draft", !quality && "quality check"].filter(Boolean);
+  return <div className="contextRailStack"><section><span className="uiEyebrow">Decision readiness</span><h3>{missing.length ? `${missing.length} inputs need review` : "Ready for human decision"}</h3><p>{missing.length ? `Missing or unconfirmed: ${missing.join(", ")}.` : "Source, audience, draft, and quality state are available."}</p></section><section><span className="uiEyebrow">Relationship boundary</span><h3>{relationshipLabel(item?.relationshipType) || "Review required"}</h3><p>{item?.relationshipEvidence || "Choose Customer, Sales partner, Investor, or Strategic advisor when creating the artifact. Objectives are kept separate."}</p></section><section><span className="uiEyebrow">Quality gate</span><h3>{quality ? readable(quality.status) : "Not checked"}</h3>{quality ? <><p>{quality.blockedReasons?.[0] || quality.warnings?.[0] || quality.suggestions?.[0] || "No blocking issue detected."}</p><small>Score {quality.score}/100 · export is blocked when status is blocked.</small></> : <p>Run the deterministic check explicitly after generating or editing content.</p>}</section><section><span className="uiEyebrow">Source context</span><h3>{text(context?.company?.name) || item?.companyName || "Company not linked"}</h3><p>{short(context?.latestSummary?.summary || context?.sourceEvent?.body || context?.companyInofit?.offer || item?.recommendedAngle, 300) || "No source summary is available."}</p><div className="contextLinkRow">{item?.leadId && <button onClick={() => onOpenLead(Number(item.leadId))}>Open lead <ArrowRight size={13}/></button>}{item?.companyId && <button onClick={() => onOpenCompany(Number(item.companyId))}>Open company <ArrowRight size={13}/></button>}</div></section><section><span className="uiEyebrow">Export safety</span><h3>Explicit local action only</h3><p>{googleReason || "No Google action is configured."} No email or external file is created automatically.</p></section></div>;
 }
 
-function BrandDrawer({ open, onClose, detail, onSave }: { open: boolean; onClose: () => void; detail: SalesArtifactDetail | null; onSave: (body: Partial<BrandAsset>) => void }) {
-  const [primaryColor, setPrimaryColor] = useState("#ff6b35");
-  const [secondaryColor, setSecondaryColor] = useState("#222222");
-  const [accentColor, setAccentColor] = useState("#22c55e");
-  const [logoOriginalName, setLogoOriginalName] = useState("");
-  const [footerText, setFooterText] = useState("");
-  useEffect(() => { if (open) setLogoOriginalName(detail?.item.brandLogoName || ""); }, [open, detail]);
-  return <SideDrawer open={open} onClose={onClose} title="Brand assets" summary="Local metadata only. No file is uploaded to Google.">
-    <div className="drawerForm">
-      <label>Logo label<input value={logoOriginalName} onChange={(event) => setLogoOriginalName(event.target.value)} placeholder="Logo filename or brand note" /></label>
-      <div className="colorFields"><label>Primary<input type="color" value={primaryColor} onChange={(event) => setPrimaryColor(event.target.value)} /></label><label>Secondary<input type="color" value={secondaryColor} onChange={(event) => setSecondaryColor(event.target.value)} /></label><label>Accent<input type="color" value={accentColor} onChange={(event) => setAccentColor(event.target.value)} /></label></div>
-      <label>Footer<textarea value={footerText} onChange={(event) => setFooterText(event.target.value)} rows={4} /></label>
-      <button className="primary" onClick={() => onSave({ logoOriginalName, primaryColor, secondaryColor, accentColor, footerText, templateStyle: "proposal", tone: "executive" })}>Save brand</button>
-    </div>
-  </SideDrawer>;
+function RequestDrawer({ open, selected, onClose, onCreate }: { open: boolean; selected: SalesArtifactItem | null; onClose: () => void; onCreate: (body: Record<string, unknown>) => void }) {
+  const [relationship, setRelationship] = useState<Relationship>("CUSTOMER"); const [artifactType, setArtifactType] = useState("customer_system_fit_plan"); const [title, setTitle] = useState(""); const [objective, setObjective] = useState("");
+  useEffect(() => { if (!open) return; const inferred = selected?.relationshipType || "CUSTOMER"; setRelationship(inferred as Relationship); const suggested = allowedTypes(inferred as Relationship).find(([value]) => value === selected?.artifactType)?.[0] || allowedTypes(inferred as Relationship)[0][0]; setArtifactType(suggested); setTitle(selected?.title || `${artifactLabel(suggested)} — ${selected?.companyName || "New account"}`); setObjective(selected?.objective || selected?.recommendedAngle || "Prepare a source-aligned, reviewable commercial artifact."); }, [open, selected?.key]);
+  const choices = allowedTypes(relationship);
+  return <SideDrawer open={open} onClose={onClose} title="Create sales artifact" summary="Select one relationship objective. Generation happens only after creation and an explicit click."><div className="drawerForm"><label>Relationship type<select value={relationship} onChange={event => { const next = event.target.value as Relationship; setRelationship(next); setArtifactType(allowedTypes(next)[0][0]); }}><option value="CUSTOMER">Customer</option><option value="SALES_PARTNER">Sales partner</option><option value="INVESTOR">Investor</option><option value="STRATEGIC_ADVISOR">Strategic advisor</option></select></label><label>Artifact type<select value={artifactType} onChange={event => setArtifactType(event.target.value)}>{choices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Title<input value={title} onChange={event => setTitle(event.target.value)}/></label><label>Objective<textarea rows={6} value={objective} onChange={event => setObjective(event.target.value)}/></label><div className="relationshipGuard"><AlertTriangle size={15}/><span>{relationshipRule(relationship)}</span></div><button className="primary" disabled={!title.trim() || !objective.trim()} onClick={() => onCreate({ artifactType, title, objective, metadata: { relationshipType: relationship, createdFrom: sourceOf(selected) } })}>Create request — no generation</button></div></SideDrawer>;
 }
 
-function EditDrawer({ open, onClose, detail, onSave }: { open: boolean; onClose: () => void; detail: SalesArtifactDetail | null; onSave: (markdownContent: string) => void }) {
-  const [markdown, setMarkdown] = useState("");
-  useEffect(() => { if (open) setMarkdown(detail?.item.markdownContent || ""); }, [open, detail]);
-  return <SideDrawer open={open} onClose={onClose} title="Edit artifact content" summary="Every save keeps a previous version.">
-    <div className="drawerForm">
-      <textarea className="artifactEditor" value={markdown} onChange={(event) => setMarkdown(event.target.value)} rows={18} />
-      <button className="primary" onClick={() => onSave(markdown)}>Save reviewed edit</button>
-    </div>
-  </SideDrawer>;
-}
-
-function ExportDrawer({ open, onClose, detail, googleReason, onExport, onLink, onUnavailable }: {
-  open: boolean; onClose: () => void; detail: SalesArtifactDetail | null; googleReason: string;
-  onExport: () => void; onLink: (body: Record<string, unknown>) => void; onUnavailable: (kind: string) => void;
-}) {
-  const [url, setUrl] = useState("");
-  return <SideDrawer open={open} onClose={onClose} title="Export and delivery" summary="Exports are explicit and review-gated.">
-    <div className="exportOptions">
-      <button className="primary" onClick={onExport} disabled={detail?.item.kind !== "artifact"}><Download size={16} /> Export Markdown</button>
-      <button onClick={() => onUnavailable("PDF")}><FileText size={16} /> Try PDF export</button>
-      <button onClick={() => onUnavailable("Google Docs")}><ExternalLink size={16} /> Try Google Docs</button>
-      <button onClick={() => onUnavailable("Google Slides")}><Presentation size={16} /> Try Google Slides</button>
-      <p className="mutedCopy">{googleReason}</p>
-      <label>Attach reviewed external link<input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://..." /></label>
-      <button onClick={() => onLink({ url, label: "Reviewed artifact link" })}><Link2 size={16} /> Attach link</button>
-    </div>
-  </SideDrawer>;
-}
-
-function ArtifactIcon({ type }: { type?: string }) {
-  return type?.includes("deck") || type?.includes("presentation") ? <Presentation size={17} /> : <FileText size={17} />;
-}
-function InfoTile({ label, value }: { label: string; value?: unknown }) {
-  return <article><span>{label}</span><p>{short(value, 240) || "Not set"}</p></article>;
-}
-function MarkdownPreview({ value }: { value: string }) {
-  return <div className="markdownPreview">{value.split("\n").filter(Boolean).slice(0, 42).map((line, index) => {
-    const clean = line.replace(/^#{1,6}\s*/, "").replace(/^\-\s*/, "• ");
-    return line.startsWith("#") ? <h4 key={index}>{clean}</h4> : <p key={index}>{clean}</p>;
-  })}</div>;
-}
-function readable(value?: string) { return String(value || "").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()); }
-function text(value: unknown) { return typeof value === "string" || typeof value === "number" ? String(value) : ""; }
-function short(value: unknown, max = 160) {
-  const clean = text(value).replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
-  return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
-}
+function queueOf(item: SalesArtifactItem): QueueKey { if (item.status === "archived") return "archived"; if (["exported", "sent"].includes(item.status)) return "completed"; if (["export_ready", "reviewed"].includes(item.status)) return "ready"; if (["warning", "blocked"].includes(item.qualityStatus || "")) return "quality_warning"; if (item.status === "draft_ready") return "needs_review"; if (item.status === "outline_ready") return "drafts"; return "needs_draft"; }
+function matches(item: SalesArtifactItem, query: string, type: string, source: string) { const haystack = [item.title, item.leadName, item.companyName, item.artifactType, item.status].join(" ").toLowerCase(); return (!query.trim() || haystack.includes(query.trim().toLowerCase())) && (type === "all" || item.artifactType === type) && (source === "all" || sourceOf(item) === source); }
+function sourceOf(item?: SalesArtifactItem | null) { if (!item) return "Manual"; return item.meetingId ? "Meeting" : item.sourceEventId ? "Conversation" : "Manual"; }
+function findTarget(items: SalesArtifactItem[], target?: ProposalStudioTarget | null) { if (!target) return undefined; return items.find(item => target.sourceEventId && item.sourceEventId === target.sourceEventId) || items.find(item => target.meetingId && item.meetingId === target.meetingId) || items.find(item => target.leadId && item.leadId === target.leadId); }
+function allowedTypes(relationship: Relationship) { return artifactTypes.filter(([, , allowed]) => allowed === "ANY" || allowed === relationship); }
+function artifactLabel(value?: string) { return artifactTypes.find(([key]) => key === value)?.[1] || readable(value || "Sales artifact"); }
+function relationshipRule(value: Relationship) { return value === "CUSTOMER" ? "Customer artifacts focus on system direction and delivery—not partnership economics." : value === "SALES_PARTNER" ? "Partner artifacts support client opportunities without assuming commission, exclusivity, or buyer status." : value === "INVESTOR" ? "Investor artifacts focus on strategic fit without unverified valuation, traction, revenue, or return claims." : "Strategic-advisor artifacts stay guidance-oriented and do not imply a formal advisory commitment."; }
+function relationshipLabel(value?: string) { return value ? readable(value.toLowerCase()) : ""; }
+function markdownFromContent(title: string, content: Record<string, unknown>) { return [`# ${title}`, ...Object.entries(content).filter(([key]) => key !== "title").flatMap(([key, value]) => ["", `## ${readable(key)}`, Array.isArray(value) ? value.map(item => `- ${text(item)}`).join("\n") : text(value)])].join("\n"); }
+function readable(value: string) { return value.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase()); }
+function text(value: unknown) { return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? String(value) : ""; }
+function short(value: unknown, max: number) { const clean = text(value).replace(/\s+/g, " ").trim(); return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean; }

@@ -14,6 +14,7 @@ export function AuditFindingDrawer({
   onClose,
   onResolve,
   onIgnore,
+  onSkip,
   onReopen,
   onAddToSelection,
   onOpenEntity,
@@ -24,13 +25,14 @@ export function AuditFindingDrawer({
   onClose: () => void;
   onResolve: (id: number) => void;
   onIgnore: (id: number) => void;
+  onSkip: (id: number) => void;
   onReopen: (id: number) => void;
   onAddToSelection: (id: number) => void;
   onOpenEntity?: (entityType: string, entityId: number) => void;
   onNavigate?: (page: string) => void;
   onOpenConversation?: (leadId: number, intent: "reply" | "followUp" | "viewConversation") => void;
 }) {
-  const issueLbl = AUDIT_ISSUE_TYPE_LABELS[item.issue_type] ?? "Uncategorized Finding";
+  const issueLbl = item.actionability?.issueTitle || AUDIT_ISSUE_TYPE_LABELS[item.issue_type] || "Uncategorized Finding";
   const pageKey = entityPageKey(item.entity_type);
   const workflow = workflowForFinding(item);
 
@@ -91,13 +93,18 @@ export function AuditFindingDrawer({
       </div>
 
       <div className="auditDetailSection">
-        <span className="auditDetailLabel">Finding</span>
-        <p className="auditDetailValue" style={{ margin: 0 }}>{item.reason || "—"}</p>
+        <span className="auditDetailLabel">What was detected</span>
+        <p className="auditDetailValue" style={{ margin: 0 }}>{item.actionability?.explanation || item.reason || "—"}</p>
+      </div>
+
+      <div className="auditDetailSection">
+        <span className="auditDetailLabel">Why it matters</span>
+        <p className="auditDetailValue" style={{ margin: 0 }}>{item.actionability?.impact || "This issue reduces confidence in the affected workflow."}</p>
       </div>
 
       <div className="auditDetailSection">
         <span className="auditDetailLabel">Recommended Action</span>
-        <p className="auditDetailValue" style={{ margin: 0 }}>{item.recommended_action || "—"}</p>
+        <p className="auditDetailValue" style={{ margin: 0 }}>{item.actionability?.recommendedAction || item.recommended_action || "—"}</p>
       </div>
 
       <div className="auditDetailSection">
@@ -117,8 +124,8 @@ export function AuditFindingDrawer({
       </div>
 
       <div className="auditDetailSection">
-        <span className="auditDetailLabel">Source</span>
-        <span className="auditDetailValue">{item.source || "deterministic_audit"}</span>
+        <span className="auditDetailLabel">Fixability</span>
+        <span className="auditDetailValue">{fixabilityLabel(item.actionability?.fixability)}</span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -142,7 +149,7 @@ export function AuditFindingDrawer({
         <div className="auditDetailSection">
           <span className="auditDetailLabel">Updated</span>
           <span className="auditDetailValue" style={{ fontSize: "var(--text-xs)" }}>
-            {item.updated_at ? new Date(item.updated_at).toLocaleString() : "—"}
+            {item.last_detected_at ? new Date(item.last_detected_at).toLocaleString() : "—"}
           </span>
         </div>
       </div>
@@ -170,9 +177,17 @@ export function AuditFindingDrawer({
               <button
                 className="auditFindingAction"
                 style={{ flex: 1, height: 32, fontSize: "var(--text-sm)" }}
+                onClick={() => onSkip(item.id)}
+                title="Hide for this audit cycle; a later audit may reopen it."
+              >
+                Skip for now
+              </button>
+              <button
+                className="auditFindingAction"
+                style={{ flex: 1, height: 32, fontSize: "var(--text-sm)" }}
                 onClick={() => onIgnore(item.id)}
               >
-                Ignore Finding
+                Ignore permanently
               </button>
             </div>
           </>
@@ -180,7 +195,7 @@ export function AuditFindingDrawer({
         {item.status !== "open" && (
           <>
             <div className="auditRunBanner success">
-              This finding is {item.status}. Reopen it only if the issue still needs action.
+              This finding is {item.triage_disposition === "skipped" ? "skipped for the prior audit cycle" : item.triage_disposition}. {item.triage_reason || "Reopen it only if the issue still needs action."}
             </div>
             <button
               className="auditFindingAction"
@@ -194,6 +209,12 @@ export function AuditFindingDrawer({
       </div>
     </div>
   );
+}
+
+function fixabilityLabel(value?: string) {
+  if (value === "deterministic_safe_fix") return "Existing deterministic safe fix";
+  if (value === "interactive_ai_workflow") return "Interactive AI workflow — explicit action required";
+  return "Human review / manual workflow";
 }
 
 function workflowForFinding(item: AuditItem) {

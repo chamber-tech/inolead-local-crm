@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { config } from "../config";
 import { db, getSetting } from "../db";
+import { describeAiProviders } from "./ai/providerRouter";
 
 type HealthStatus = "healthy" | "warning" | "error" | "disconnected" | "unavailable" | "unknown";
 
@@ -173,6 +174,7 @@ function aiHealth(logs: any[]) {
   const aiLogs = logs.filter((log) => /ai|gemini|vertex|generation|quality|google-cloud/i.test(`${log.action} ${log.detail}`));
   const provider = config.genai.apiKey && !config.genai.useVertex ? "Gemini API key" : config.genai.useVertex ? "Vertex AI" : "unknown";
   const configured = config.genai.apiKey || config.genai.project || config.genai.useVertex;
+  const orchestrator = describeAiProviders();
   return {
     status: configured ? latestError(aiLogs) ? "warning" : "unknown" : "unavailable",
     provider,
@@ -183,6 +185,20 @@ function aiHealth(logs: any[]) {
     lastError: latestError(aiLogs),
     reauthAvailable: Boolean(config.genai.useVertex),
     features: ["P3", "B3", "InoFit", "Outreach", "Suggested response", "Follow-up", "Meeting brief", "Meeting summary", "Proposal/deck scaffold", "Content quality AI review"]
+    ,orchestrator: {
+      mode: orchestrator.mode,
+      providers: orchestrator.providers.map((item) => ({
+        provider: item.provider,
+        label: item.provider === "google" ? "Google Vertex / Gemini" : item.provider === "azure" ? "Azure OpenAI" : "AWS Bedrock",
+        configured: item.available,
+        providerClass: item.mode,
+        modelClasses: item.modelLabels,
+        supports: item.supports,
+        lastSuccess: aiLogs.find((log) => log.action === `ai.provider-test.${item.provider}` && log.status === "success")?.createdAt || "",
+        lastError: aiLogs.find((log) => log.action === `ai.provider-test.${item.provider}` && log.status !== "success")?.message || ""
+      })),
+      taskPolicy: orchestrator.taskPolicy
+    }
   };
 }
 
@@ -230,7 +246,7 @@ function recentSyncLogs(limit = 80) {
   return db.prepare("SELECT id, action, status, detail, created_at AS createdAt FROM sync_logs ORDER BY created_at DESC, id DESC LIMIT ?")
     .all(limit).map((row: any) => ({
       id: row.id, service: serviceFromAction(row.action), action: row.action || "", status: row.status || "unknown",
-      message: summarizeError(row.detail), retryAvailable: retryAvailable(row.action),
+      message: summarizeError(row.detail), likelyAction: likelyLogAction(row.action, row.status), retryAvailable: retryAvailable(row.action),
       createdAt: row.createdAt || ""
     }));
 }
@@ -254,19 +270,19 @@ function buildCategories(input: any) {
   const failedAutomation = input.automation.filter((run: any) => run.status === "failed").length;
   const failedExports = input.exports.filter((row: any) => row.status === "failed").length;
   return [
-    category("system", "System Health", input.database.status === "healthy" ? "healthy" : "warning", 0),
-    category("oauth", "Google OAuth", input.google.oauth.status, input.google.oauth.status === "healthy" ? 0 : 1),
-    category("sheets", "Google Sheets", input.google.sheets.status, input.google.sheets.lastError ? 1 : 0),
+    category("system", "System Status", input.database.status === "healthy" ? "healthy" : "warning", 0),
+    category("ai", "AI Orchestrator", input.ai.status, input.ai.lastError ? 1 : 0),
+    category("oauth", "Google Integrations", input.google.oauth.status, input.google.oauth.status === "healthy" ? 0 : 1),
     category("gmail", "Gmail", input.google.gmail.status, input.google.gmail.lastError ? 1 : 0),
     category("calendar", "Calendar / Meet", input.google.calendar.status, input.google.calendar.lastError ? 1 : 0),
     category("drive", "Drive / Docs / Slides", input.google.drive.status, 1),
-    category("ai", "Vertex / Gemini", input.ai.status, input.ai.lastError ? 1 : 0),
-    category("database", "Local Database", input.database.status, input.database.status === "healthy" ? 0 : 1),
-    category("syncLogs", "Sync Logs", input.logs.length ? "healthy" : "unknown", input.logs.filter((log: any) => log.status !== "success").length),
+    category("sheets", "Legacy / Optional Data Import", input.google.sheets.status, input.google.sheets.lastError ? 1 : 0),
+    category("database", "Data & Local Storage Safety", input.database.status, input.database.status === "healthy" ? 0 : 1),
+    category("syncLogs", "Logs / Recent Errors", input.logs.length ? "healthy" : "unknown", input.logs.filter((log: any) => log.status !== "success").length),
     category("automationRuns", "Automation Runs", failedAutomation ? "warning" : "healthy", failedAutomation),
     category("exportLogs", "Export Logs", failedExports ? "warning" : input.exports.length ? "healthy" : "unknown", failedExports),
     category("security", "Security & Privacy", "healthy", 0),
-    category("danger", "Danger Zone", "warning", 0)
+    category("danger", "Developer Diagnostics", "warning", 0)
   ];
 }
 
@@ -286,6 +302,15 @@ function summarizeScopes(scopes: string) { return { sheets: scopes.includes("spr
 function latestAction(logs: any[], action: string) { return logs.find((log) => log.action === action)?.createdAt || ""; }
 function latestError(logs: any[], contains = "") { const row = logs.find((log) => (!contains || log.action.includes(contains) || log.message?.includes(contains)) && log.status !== "success"); return row?.message || ""; }
 function retryAvailable(action: string) { return /sheets\.test|calendar\.test|google-cloud\.reauth/i.test(action); }
+function likelyLogAction(action: string, status: string) {
+  if (status === "success") return "No action required.";
+  if (/gmail/i.test(action)) return "Review Gmail connection and scopes; do not resend automatically.";
+  if (/calendar|meet/i.test(action)) return "Test Calendar access explicitly, then retry from Meetings.";
+  if (/sheets/i.test(action)) return "Open Legacy / Optional Data Import and run an explicit access test.";
+  if (/ai|vertex|azure|bedrock|gemini/i.test(action)) return "Open AI Orchestrator and run the selected provider health test explicitly.";
+  if (/automation/i.test(action)) return "Open Lead Automation and review the failed run before retrying.";
+  return "Review the related health section and retry only after confirming the scope.";
+}
 function serviceFromAction(action: string) { const prefix = String(action || "").split(".")[0]; return prefix || "system"; }
 function maskId(value: string) { if (!value) return ""; const compact = value.replace(/\s+/g, ""); return compact.length <= 10 ? "configured" : `${compact.slice(0, 4)}...${compact.slice(-4)}`; }
 function safeHost(value: string) { try { return new URL(value).origin; } catch { return value ? "configured" : ""; } }
@@ -293,7 +318,18 @@ function safeExternalUrl(value: string) { if (!value) return ""; try { const url
 function summarizeError(value: unknown) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text) return "";
-  return text.replace(/(access_token|refresh_token|client_secret|api[_-]?key)["':=\s]+[^,\s}]+/gi, "$1 hidden").slice(0, 420);
+  let readable = text;
+  try {
+    const parsed = JSON.parse(text);
+    readable = String(parsed?.error_description || parsed?.message || (typeof parsed?.error === "string" ? parsed.error : parsed?.error?.message) || "Structured provider error; open the related integration and retry explicitly.");
+  } catch {
+    // Plain-text diagnostic.
+  }
+  return readable
+    .replace(/https?:\/\/[^\s,)"']+/gi, "link hidden")
+    .replace(/(access_token|refresh_token|client_secret|api[_-]?key|token|secret|credential)["':=\s]+[^,\s}]+/gi, "$1 hidden")
+    .replace(/[{}\[\]"]/g, "")
+    .slice(0, 420);
 }
 function packageVersion() {
   try {

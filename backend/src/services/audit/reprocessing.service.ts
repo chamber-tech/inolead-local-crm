@@ -6,8 +6,10 @@ import type { ReprocessingMode } from "../../types/audit";
 import { refreshCompanyBriefSet, refreshLeadBriefSet, refreshMeetingBriefSet, refreshRequestedBrief } from "../briefs/briefRefresh.service";
 import { refreshMessageClassification } from "./messageAudit.service";
 import { companyMatchingService } from "../companyMatching.service";
+import { MAX_AUDIT_SELECTION } from "../../schemas/audit.schema";
 
 export function createReprocessingJob(input: { auditRunId?: number; scope: "selected" | "all"; mode: ReprocessingMode; auditItemIds: number[] }) {
+  assertSelection(input.auditItemIds);
   if (input.mode === "audit_only") throw new Error("Use the intelligence audit endpoint for audit_only mode.");
   if (["ai_refresh_selected", "full_refresh_selected"].includes(input.mode) && (!input.auditItemIds.length || input.scope !== "selected")) {
     throw new Error("AI and full refresh modes require explicit selected audit items.");
@@ -16,20 +18,66 @@ export function createReprocessingJob(input: { auditRunId?: number; scope: "sele
   const selected = input.auditItemIds.map((id) => intelligenceAuditRepo.getItem(id)).filter(Boolean) as any[];
   if (selected.length !== input.auditItemIds.length) throw new Error("One or more selected audit items could not be found.");
   if (selected.some((item) => item.status !== "open")) throw new Error("Only open audit findings can be added to a reprocessing job.");
-  if (input.mode === "safe_auto_fix" && selected.some((item) => !item.safe_auto_fix_available)) throw new Error("Safe auto-fix jobs can include only findings with deterministic safe fixes.");
+  const ineligible = selected.filter((item) => !isEligible(item, input.mode));
+  if (ineligible.length) throw new Error(`${ineligible.length} selected finding(s) are not eligible for ${input.mode}. Preview the selection and submit only eligible findings.`);
   return reprocessingJobsRepo.create(input.auditRunId || null, input.scope, input.mode, input.auditItemIds);
 }
 
 export function previewReprocessing(input: { mode: ReprocessingMode; auditItemIds: number[] }) {
-  if (input.mode === "audit_only") return { mode: input.mode, summary: "Audit-only is read-only and creates no fix job.", items: [] };
+  assertSelection(input.auditItemIds, true);
+  if (input.mode === "audit_only") return { mode: input.mode, summary: "Audit-only is read-only and creates no fix job.", selectedCount: 0, eligibleCount: 0, ineligibleCount: 0, eligibleItemIds: [], requiresAi: false, requiresConfirmation: false, riskLevel: "safe", expectedChanges: ["Refresh deterministic findings from current local CRM data."], notHappen: ["No AI call", "No content overwrite", "No message send", "No external mutation"], items: [] };
   const items = input.auditItemIds.map((id) => intelligenceAuditRepo.getItem(id)).filter(Boolean) as any[];
+  const previews = items.map((item) => {
+    const eligible = isEligible(item, input.mode);
+    return { auditItemId: item.id, entityType: item.entity_type, entityId: item.entity_id,
+      entityName: item.entity_name, issueType: item.issue_type, availability: eligible ? actionAvailability(item, input.mode) : "ineligible",
+      eligible, ineligibleReason: eligible ? "" : ineligibleReason(item, input.mode),
+      preview: previewForItem(item, input.mode), workflow: workflowForItem(item), safeToApply: input.mode === "safe_auto_fix" && Boolean(item.safe_auto_fix_available) && !item.requires_ai };
+  });
+  const eligible = previews.filter((item) => item.eligible);
   return {
     mode: input.mode,
     summary: previewSummary(input.mode, items),
-    items: items.map((item) => ({ auditItemId: item.id, entityType: item.entity_type, entityId: item.entity_id,
-      entityName: item.entity_name, issueType: item.issue_type, availability: actionAvailability(item, input.mode),
-      preview: previewForItem(item, input.mode), workflow: workflowForItem(item), safeToApply: input.mode === "safe_auto_fix" && Boolean(item.safe_auto_fix_available) && !item.requires_ai }))
+    selectedCount: items.length,
+    eligibleCount: eligible.length,
+    ineligibleCount: previews.length - eligible.length,
+    eligibleItemIds: eligible.map((item) => item.auditItemId),
+    requiresAi: ["ai_refresh_selected", "full_refresh_selected"].includes(input.mode),
+    requiresConfirmation: true,
+    riskLevel: input.mode === "safe_auto_fix" ? "moderate" : ["ai_refresh_selected", "full_refresh_selected"].includes(input.mode) ? "high" : "safe",
+    expectedChanges: expectedChanges(input.mode),
+    notHappen: ["No automatic AI call from Audit", "No silent content overwrite", "No message send", "No Calendar, Meet, Drive, Docs, Slides, or Sheets mutation"],
+    items: previews,
   };
+}
+
+function assertSelection(ids: number[], allowEmpty = false) {
+  if (ids.length > MAX_AUDIT_SELECTION) throw new Error(`Selection is limited to ${MAX_AUDIT_SELECTION} findings per action.`);
+  if (new Set(ids).size !== ids.length) throw new Error("Selection contains duplicate finding IDs.");
+  if (!allowEmpty && !ids.length) throw new Error("Select at least one audit item.");
+}
+
+function isEligible(item: any, mode: ReprocessingMode) {
+  if (!item || item.status !== "open") return false;
+  if (mode === "safe_auto_fix") return Boolean(item.safe_auto_fix_available) && !item.requires_ai;
+  if (mode === "review_required") return true;
+  if (mode === "ai_refresh_selected") return Boolean(item.requires_ai);
+  if (mode === "full_refresh_selected") return Boolean(item.requires_ai || item.requires_user_confirmation);
+  return false;
+}
+
+function ineligibleReason(item: any, mode: ReprocessingMode) {
+  if (item.status !== "open") return "Finding is not open.";
+  if (mode === "safe_auto_fix") return "No existing deterministic safe fix is available.";
+  if (mode === "ai_refresh_selected") return "This finding does not require an AI-assisted workflow.";
+  if (mode === "full_refresh_selected") return "This finding has no guarded refresh or confirmation workflow.";
+  return "This finding is not eligible for the selected mode.";
+}
+
+function expectedChanges(mode: ReprocessingMode) {
+  if (mode === "safe_auto_fix") return ["Only existing deterministic handlers run for eligible findings.", "Successful safe fixes mark their finding resolved."];
+  if (mode === "review_required") return ["Eligible findings are grouped in a human-review job.", "Source content remains unchanged."];
+  return ["A guarded review job records the selected eligible findings.", "Generation remains inside the existing interactive workflow and requires explicit user action."];
 }
 
 export function runReprocessingJob(id: number, confirm = false) {

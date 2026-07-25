@@ -2,6 +2,13 @@ export type IntelligenceKind = "leadP3" | "companyB3" | "leadInofit" | "companyI
 
 export type IntelligenceSection = { key: string; title: string; body: string };
 
+export type WidgetPreview = {
+  state: "ready" | "needs_review";
+  summary: string;
+  bullets: string[];
+  reason?: string;
+};
+
 const intelligenceSchemas: Record<IntelligenceKind, Array<{ key: string; title: string; aliases: string[] }>> = {
   leadP3: [
     field("executiveSummary", "Executive Summary", ["one-line summary", "summary", "public persona"]),
@@ -80,14 +87,42 @@ export function short(value?: unknown, max = 190, fallback = "Not available") {
   return text.length > max ? `${text.slice(0, max - 1).trim()}…` : text;
 }
 
+export function confidenceLabel(value?: unknown) {
+  const label = short(value, 28, "Current");
+  return label.length > 24 || /[{\[]|\b(reason|evidence|limitation|language)\b/i.test(label) ? "Legacy cache" : label;
+}
+
+export function widgetPreview(value?: unknown, options: { maxSentence?: number; maxBullets?: number } = {}): WidgetPreview {
+  const maxSentence = options.maxSentence || 190;
+  const maxBullets = options.maxBullets ?? 3;
+  const text = plain(value, "").trim();
+  if (!text) return needsReview("No reviewed content is available for this decision field.");
+  if (/\[object Object\]|```|^\s*[\[{]/i.test(text)) return needsReview("The cached format needs review before it can be shown here.");
+  if (/[\u0600-\u06ff]/.test(text)) return needsReview("Legacy or mixed-language intelligence needs an English review.");
+
+  const segments = text
+    .split(/(?<=[.!?])\s+|\s*[;|•]\s*|\s+[-–—]\s+/)
+    .map((item) => item.replace(/^\s*[-+•]\s*/, "").trim())
+    .filter((item) => item.length >= 8 && item.length <= maxSentence && /[A-Za-z]/.test(item))
+    .map(completeSentence);
+  const unique = [...new Set(segments)];
+
+  if (text.length <= maxSentence && /[A-Za-z]/.test(text)) {
+    return { state: "ready", summary: completeSentence(text), bullets: [] };
+  }
+  if (!unique.length) return needsReview("The cached text is too long or unstructured for a reliable preview.");
+  if (unique.length === 1 || maxBullets === 0) return { state: "ready", summary: unique[0], bullets: [] };
+  return { state: "ready", summary: "", bullets: unique.slice(0, maxBullets) };
+}
+
 export function sections(value?: unknown) {
   const raw = toReadableText(value).replace(/\r/g, "");
   const headings = [...raw.matchAll(/^#{1,6}\s+(.+)$/gm)];
-  if (!headings.length) return [{ title: "Summary", body: short(raw, 520) }];
+  if (!headings.length) return [{ title: "Summary", body: plain(raw, "") }];
   return headings.slice(0, 12).map((match, index) => {
     const start = (match.index || 0) + match[0].length;
     const end = headings[index + 1]?.index ?? raw.length;
-    return { title: plain(match[1]), body: short(raw.slice(start, end), 520) };
+    return { title: plain(match[1]), body: plain(raw.slice(start, end), "") };
   }).filter((item) => item.body !== "Not available");
 }
 
@@ -99,9 +134,15 @@ export function intelligenceSections(value: unknown, kind: IntelligenceKind, opt
   const built = schema.map((spec) => {
     const direct = byKey[spec.key] ?? byKey[spec.title] ?? byKey[camelToSnake(spec.key)];
     const matched = rawSections.find((item) => sectionMatches(item.title, spec));
-    return { key: spec.key, title: spec.title, body: short(direct ?? matched?.body, 620, "") };
+    return { key: spec.key, title: spec.title, body: plain(direct ?? matched?.body, "") };
   }).filter((item) => item.body);
-  if (built.length) return built.slice(0, options.maxSections || built.length);
+  if (built.length) {
+    const extras = rawSections
+      .filter((item) => item.body && item.body !== "Not available" && !built.some((known) => normalizeLabel(known.body).slice(0, 120) === normalizeLabel(item.body).slice(0, 120)))
+      .map((item, index) => ({ key: `legacy-extra-${index}`, title: item.title, body: item.body }));
+    const combined = [...built, ...extras];
+    return combined.slice(0, options.maxSections || combined.length);
+  }
   const fallback = sections(parsed).filter((item) => item.body !== "Not available").slice(0, options.maxSections || 8);
   if (fallback.length) return fallback.map((item, index) => ({ key: `legacy-${index}`, title: item.title, body: item.body }));
   return [{ key: "empty", title: "Not available", body: options.fallback || "No reviewed intelligence is available yet." }];
@@ -151,4 +192,13 @@ function humanizeKey(value: string) {
 
 function camelToSnake(value: string) {
   return value.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+
+function completeSentence(value: string) {
+  const text = value.replace(/\s+/g, " ").trim();
+  return /[.!?]$/.test(text) ? text : `${text}.`;
+}
+
+function needsReview(reason: string): WidgetPreview {
+  return { state: "needs_review", summary: "Needs review", bullets: [], reason };
 }

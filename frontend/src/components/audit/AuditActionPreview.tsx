@@ -47,6 +47,8 @@ export function AuditActionPreview({
   const requiresTyped = mode === "full_refresh_selected";
   const description = REPROCESSING_MODE_DESCRIPTIONS[mode];
   const modeLabel = REPROCESSING_MODE_LABELS[mode];
+  const eligibleCount = mode === "audit_only" ? 0 : preview?.eligibleCount ?? 0;
+  const ineligibleCount = mode === "audit_only" ? 0 : preview?.ineligibleCount ?? 0;
   const selectedKey = selectedItems.map((item) => item.id).join(",");
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function AuditActionPreview({
   const canSubmit =
     mode === "audit_only"
       ? true
-      : count > 0 && (!requiresTyped || typedConfirm.toLowerCase() === "confirm");
+      : eligibleCount > 0 && (!requiresTyped || typedConfirm.toLowerCase() === "confirm");
 
   function handleAction() {
     if (mode === "audit_only") {
@@ -77,11 +79,7 @@ export function AuditActionPreview({
   function handleConfirm() {
     setShowConfirm(false);
     setTypedConfirm("");
-    onCreateJob(
-      mode,
-      selectedItems.map((i) => i.id),
-      latestRunId,
-    );
+    onCreateJob(mode, preview?.eligibleItemIds || [], latestRunId);
   }
 
   return (
@@ -118,17 +116,14 @@ export function AuditActionPreview({
             >
               Mode
             </label>
-            <select
-              className="auditModeSelect"
-              value={mode}
-              onChange={(e) => setMode(e.target.value as ReprocessingMode)}
-            >
-              {MODES.map((m) => (
-                <option key={m} value={m}>
-                  {REPROCESSING_MODE_LABELS[m]}
-                </option>
+            <div className="auditModeCards">
+              {MODES.map((candidate) => (
+                <button key={candidate} className={`auditModeCard${mode === candidate ? " active" : ""}`} onClick={() => setMode(candidate)}>
+                  <strong>{REPROCESSING_MODE_LABELS[candidate]}</strong>
+                  <span>{candidate === "audit_only" ? "Read only" : candidate === "safe_auto_fix" ? "Deterministic only" : candidate === "review_required" ? "No content change" : "Interactive workflow"}</span>
+                </button>
               ))}
-            </select>
+            </div>
           </div>
 
           <div
@@ -139,6 +134,14 @@ export function AuditActionPreview({
 
           <div className="auditActionDivider" />
 
+          <div className="auditActionStat">
+            <span>Eligible</span>
+            <strong style={{ color: eligibleCount ? "var(--success)" : "var(--text-muted)" }}>{eligibleCount}</strong>
+          </div>
+          <div className="auditActionStat">
+            <span>Ineligible</span>
+            <strong style={{ color: ineligibleCount ? "#915f00" : "var(--text-muted)" }}>{ineligibleCount}</strong>
+          </div>
           <div className="auditActionStat">
             <span>Requires AI</span>
             <strong style={{ color: requiresAi ? "#005a99" : "var(--text-soft)" }}>
@@ -175,13 +178,19 @@ export function AuditActionPreview({
                 <ul style={{ margin: 0, paddingLeft: 16, display: "grid", gap: 5, fontSize: "var(--text-xs)", color: "var(--text-muted)" }}>
                   {preview.items.slice(0, 5).map((item) => (
                     <li key={item.auditItemId}>
-                      <strong style={{ color: "var(--text-main)" }}>{item.entityName || item.entityType}</strong>: {item.preview}
+                      <strong style={{ color: "var(--text-main)" }}>{item.entityName || item.entityType}</strong>: {item.eligible ? item.preview : `Ineligible — ${item.ineligibleReason}`}
                       {item.workflow?.available ? ` Next: ${item.workflow.label}` : ` ${item.workflow?.label || ""}`}
                     </li>
                   ))}
                   {preview.items.length > 5 && <li>…and {preview.items.length - 5} more previewed item(s)</li>}
                 </ul>
               ) : null}
+              {preview && (
+                <div className="auditPreviewContract">
+                  <div><strong>Expected changes</strong>{preview.expectedChanges.map((line) => <span key={line}>✓ {line}</span>)}</div>
+                  <div><strong>What will not happen</strong>{preview.notHappen.map((line) => <span key={line}>— {line}</span>)}</div>
+                </div>
+              )}
               <div className="auditActionDivider" />
               <div
                 style={{
@@ -235,8 +244,8 @@ export function AuditActionPreview({
             <button
               className="btn primary"
               onClick={handleAction}
-              disabled={count === 0 || creating}
-              title={count === 0 ? "Select findings first" : undefined}
+              disabled={count === 0 || eligibleCount === 0 || creating || Boolean(previewError)}
+              title={count === 0 ? "Select findings first" : eligibleCount === 0 ? "No selected findings are eligible for this mode" : undefined}
               style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", height: 36, justifyContent: "center", fontSize: "var(--text-sm)" }}
             >
               <Zap size={15} />
@@ -244,7 +253,9 @@ export function AuditActionPreview({
                 ? "Creating job…"
                 : count === 0
                 ? "Select findings first"
-                : `Create ${modeLabel} Job`}
+                : eligibleCount === 0
+                ? "No eligible findings"
+                : `Create job for ${eligibleCount} eligible`}
             </button>
           )}
         </div>
@@ -275,7 +286,7 @@ export function AuditActionPreview({
             <div className="auditConfirmBody">
               <div className="auditActionStat">
                 <span>Selected items</span>
-                <strong>{count}</strong>
+                <strong>{eligibleCount} eligible of {count}</strong>
               </div>
               <div className="auditActionStat">
                 <span>Mode</span>
@@ -286,9 +297,8 @@ export function AuditActionPreview({
                   className="auditActionModeInfo warning"
                   style={{ fontSize: "var(--text-xs)" }}
                 >
-                  AI will be called only for the {count} selected finding
-                  {count !== 1 ? "s" : ""}. Output will be reviewable before use. No messages
-                  will be sent. No calendar events will be created.
+                  Audit will create a guarded review job for {eligibleCount} eligible finding
+                  {eligibleCount !== 1 ? "s" : ""}. No AI call or content overwrite happens here. Generation remains an explicit action inside the routed workflow.
                 </div>
               )}
               {requiresTyped && (

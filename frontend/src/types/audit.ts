@@ -48,9 +48,22 @@ export const REPROCESSING_MODE_DESCRIPTIONS: Record<ReprocessingMode, string> = 
   review_required:
     "Marks selected findings for human review queue. Does not change content.",
   ai_refresh_selected:
-    "Runs AI generation only on selected findings after explicit confirmation. Output is reviewable before use.",
+    "Creates a guarded review job only for selected AI-eligible findings. AI generation stays in the existing interactive workflow.",
   full_refresh_selected:
-    "Full regeneration of selected entities. Requires strong confirmation. Previous content is preserved where possible.",
+    "Records selected eligible findings for a guarded full-review workflow. Audit does not regenerate or overwrite content.",
+};
+
+export const MAX_AUDIT_SELECTION = 500;
+
+export type AuditActionability = {
+  issueTitle: string;
+  explanation: string;
+  impact: string;
+  recommendedAction: string;
+  fixability: "deterministic_safe_fix" | "interactive_ai_workflow" | "human_review";
+  suggestedMode: ReprocessingMode;
+  route: { page: string; label: string; available: boolean };
+  riskLevel: "safe" | "moderate" | "high";
 };
 
 export type AuditItem = {
@@ -68,6 +81,10 @@ export type AuditItem = {
   requires_user_confirmation: boolean;
   source: string;
   metadata: Record<string, unknown>;
+  triage_disposition: "open" | "resolved" | "ignored" | "skipped";
+  triage_reason: string;
+  last_detected_at: string;
+  actionability: AuditActionability;
   status: AuditItemStatus;
   created_at: string;
   updated_at: string;
@@ -139,16 +156,28 @@ export type ReprocessingPreviewItem = {
   availability: string;
   preview: string;
   safeToApply: boolean;
+  eligible: boolean;
+  ineligibleReason: string;
   workflow: { page: string; entityId: number | null; label: string; available: boolean };
 };
 
 export type ReprocessingPreview = {
   mode: ReprocessingMode;
   summary: string;
+  selectedCount: number;
+  eligibleCount: number;
+  ineligibleCount: number;
+  eligibleItemIds: number[];
+  requiresAi: boolean;
+  requiresConfirmation: boolean;
+  riskLevel: "safe" | "moderate" | "high";
+  expectedChanges: string[];
+  notHappen: string[];
   items: ReprocessingPreviewItem[];
 };
 
 export type AuditQueueKey =
+  | "start_here"
   | "latest"
   | "critical"
   | "high"

@@ -1,22 +1,32 @@
-import { CalendarCheck2, CalendarClock, CalendarPlus2, CheckCircle2, ClipboardCheck, FileText, Handshake, MessageSquareReply, NotebookPen, Presentation, ScrollText, Sparkles } from "lucide-react";
+import { Archive, CalendarClock, CalendarPlus2, ClipboardCheck, Handshake, Sparkles } from "lucide-react";
 import type { MeetingQueueKey, MeetingWorkspaceItem } from "../../types/meeting";
 
-const queueMeta:Record<MeetingQueueKey,{label:string;icon:any}>={
-  replied_needs_meeting:{label:"Replied / Needs meeting",icon:MessageSquareReply},
-  meeting_opportunity:{label:"Meeting opportunities",icon:Handshake},
-  meeting_proposed:{label:"Proposed meetings",icon:CalendarPlus2},
-  meeting_scheduled:{label:"Scheduled meetings",icon:CalendarClock},
-  prep_needed:{label:"Prep needed",icon:NotebookPen},brief_ready:{label:"Brief ready",icon:ClipboardCheck},
-  meeting_today:{label:"Today",icon:CalendarCheck2},summary_needed:{label:"Summary needed",icon:FileText},
-  transcript_available:{label:"Transcript / notes",icon:ScrollText},post_meeting_follow_up:{label:"Post-meeting follow-up",icon:Sparkles},
-  handoff:{label:"Proposal / presentation",icon:Presentation},completed:{label:"Completed / archived",icon:CheckCircle2}
-};
+export type MeetingQueueGroup = "needs_meeting" | "proposed" | "scheduled" | "prep" | "post_meeting" | "done";
 
-export function MeetingQueueRail({items,queues,active,selectedKey,onQueue,onSelect}:{items:MeetingWorkspaceItem[];queues:Array<{key:MeetingQueueKey;count:number;reason:string}>;active:MeetingQueueKey;selectedKey?:string;onQueue:(key:MeetingQueueKey)=>void;onSelect:(item:MeetingWorkspaceItem)=>void}){
-  const visible=items.filter(item=>item.operationalState===active);
+export const meetingQueueDefinitions: Array<{key:MeetingQueueGroup;label:string;icon:any;states:MeetingQueueKey[]}> = [
+  {key:"needs_meeting",label:"Needs meeting",icon:Handshake,states:["replied_needs_meeting","meeting_opportunity"]},
+  {key:"proposed",label:"Proposed",icon:CalendarPlus2,states:["meeting_proposed"]},
+  {key:"scheduled",label:"Scheduled",icon:CalendarClock,states:["meeting_scheduled","meeting_today"]},
+  {key:"prep",label:"Prep",icon:ClipboardCheck,states:["prep_needed","brief_ready"]},
+  {key:"post_meeting",label:"Post-meeting",icon:Sparkles,states:["summary_needed","transcript_available","post_meeting_follow_up","handoff"]},
+  {key:"done",label:"Done",icon:Archive,states:["completed"]}
+];
+
+export function meetingGroupFor(state:MeetingQueueKey):MeetingQueueGroup {
+  return meetingQueueDefinitions.find(group=>group.states.includes(state))?.key||"needs_meeting";
+}
+
+export function meetingInGroup(item:MeetingWorkspaceItem,group:MeetingQueueGroup) {
+  return meetingQueueDefinitions.find(definition=>definition.key===group)?.states.includes(item.operationalState)||false;
+}
+
+export function MeetingQueueRail({items,active,selectedKey,onQueue,onSelect}:{items:MeetingWorkspaceItem[];active:MeetingQueueGroup;selectedKey?:string;onQueue:(key:MeetingQueueGroup)=>void;onSelect:(item:MeetingWorkspaceItem)=>void}){
+  const visible=items.filter(item=>meetingInGroup(item,active));
   return <aside className="meetingQueueRail">
-    <nav>{queues.map(queue=>{const meta=queueMeta[queue.key];const Icon=meta.icon;return <button key={queue.key} className={queue.key===active?"active":""} onClick={()=>onQueue(queue.key)} title={queue.reason}><Icon size={14}/><span>{meta.label}</span><b>{queue.count}</b></button>;})}</nav>
-    <div className="meetingQueueItems">{visible.length?visible.map(item=><button key={item.key} className={item.key===selectedKey?"selected":""} onClick={()=>onSelect(item)}><span className="meetingInitial">{initials(item.leadName)}</span><span><b>{item.leadName}</b><small>{item.companyName||"Company not linked"}</small><em>{item.nextAction}</em></span></button>):<p>No items in this queue.</p>}</div>
+    <nav>{meetingQueueDefinitions.map(({key,label,icon:Icon})=>{const count=items.filter(item=>meetingInGroup(item,key)).length;return <button key={key} className={key===active?"active":""} onClick={()=>onQueue(key)}><Icon size={14}/><span>{label}</span><b>{count}</b></button>;})}</nav>
+    <div className="meetingQueueItems">{visible.length?visible.map(item=><button key={item.key} className={item.key===selectedKey?"selected":""} onClick={()=>onSelect(item)}><span className="meetingInitial">{initials(item.leadName)}</span><span><b>{item.leadName}</b><small>{item.companyName||"Company not linked"}</small><span className="meetingItemTags">{meetingTags(item).map(tag=><i key={tag}>{tag}</i>)}</span><em>{item.nextAction}</em></span></button>):<p>No items in this queue.</p>}</div>
   </aside>;
 }
+function meetingTags(item:MeetingWorkspaceItem){const tags=[label(item.operationalState),item.briefId?(item.briefReviewed?"Brief reviewed":"Brief ready"):"Brief missing",item.transcriptCount?"Notes available":"",item.savedSummaryCount?"Summary saved":""];return [...new Set(tags.filter(Boolean))].slice(0,3);}
+function label(value:string){return value.replace(/_/g," ").replace(/\b\w/g,letter=>letter.toUpperCase());}
 function initials(value:string){return value.split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"M";}

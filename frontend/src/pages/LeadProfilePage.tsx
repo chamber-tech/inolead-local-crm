@@ -82,12 +82,23 @@ export function LeadProfilePage({ id, onOpenLead, onOpenCompany, onNavigate, onO
   return <section className="leadIntelligencePage">
     <LeadProfileHeader lead={lead} auditCount={audit.length} onMessage={() => setDrawer("message")} onImprove={() => setDrawer("improve")} onMeeting={() => onNavigate("meetings")} onCompany={() => lead.primaryCompanyId && onOpenCompany(lead.primaryCompanyId)} onExport={() => window.print()} />
     {briefComplete && <LeadDecisionBrief brief={brief} />}
-    <IntelligenceCompletionStack items={completion} />
+    <div className="leadCockpitGrid">
+      <div className="leadCockpitMain">
+        {(lead.p3Snapshot || lead.p3Card) && <P3Carousel text={lead.p3Snapshot || lead.p3Card} onOpen={() => setDetail("p3")} />}
+        {lead.inofitOffer && <LeadInoFitPanel lead={lead} onOpen={() => setDetail("inofit")} />}
+      </div>
+      <aside className="leadCockpitRail">
+        <OutreachPlaybook lead={lead} qualityIssue={weak} onImprove={() => setDrawer("improve")} onMarkSent={async () => { await leadsApi.markSent(id); await load(); }} onMarkReplied={async () => { await leadsApi.markReplied(id); await load(); }} />
+        <RelatedLeadsPanel leads={related} currentId={lead.id} onOpen={onOpenLead} />
+        <button className="evidenceLauncher" onClick={() => setDrawer("evidence")}><FileSearch size={17} /><span><b>Source evidence</b><small>{evidence.length} cached source{evidence.length === 1 ? "" : "s"} · hidden by default</small></span></button>
+      </aside>
+    </div>
+    <div className="leadLowerContextGrid">
+      <section className="leadCommunicationTimeline"><header><div><span className="uiEyebrow">Communication history</span><h2>Lead timeline</h2></div><span className="uiChip tone-neutral">{communicationEvents.length}</span></header><CommunicationTimeline events={communicationEvents} /></section>
+      {((lead.primaryCompanyId && companyHasB3) || (!lead.primaryCompanyId && (lead.b3Snapshot || lead.b3Card))) && <CompanyB3Panel lead={lead} onOpen={() => setDetail("b3")} />}
+    </div>
     <div className="leadProfilePrimaryGrid"><LeadIntelligenceCard lead={lead} /><CompanyContextCard lead={lead} companyInofit={companyInofit} onOpen={() => lead.primaryCompanyId && onOpenCompany(lead.primaryCompanyId)} /><LeadAuditStatus items={allIssues} auditAvailable={auditAvailable} auditDate={auditDate} onOpen={() => setDrawer("audit")} /></div>
-    <div className={`leadProfileAsymmetric ${(!lead.inofitOffer && !lead.p3Snapshot && !lead.p3Card) ? "singleColumn" : ""}`}><div>{lead.inofitOffer && <LeadInoFitPanel lead={lead} onOpen={() => setDetail("inofit")} />}{(lead.p3Snapshot || lead.p3Card) && <P3Carousel text={lead.p3Snapshot || lead.p3Card} onOpen={() => setDetail("p3")} />}</div><div><OutreachPlaybook lead={lead} qualityIssue={weak} onImprove={() => setDrawer("improve")} onMarkSent={async () => { await leadsApi.markSent(id); await load(); }} onMarkReplied={async () => { await leadsApi.markReplied(id); await load(); }} /><RelatedLeadsPanel leads={related} currentId={lead.id} onOpen={onOpenLead} /></div></div>
-    <section className="leadCommunicationTimeline"><header><div><span className="uiEyebrow">Communication history</span><h2>Lead timeline</h2></div><span className="uiChip tone-neutral">{communicationEvents.length}</span></header><CommunicationTimeline events={communicationEvents} /></section>
-    {((lead.primaryCompanyId && companyHasB3) || (!lead.primaryCompanyId && (lead.b3Snapshot || lead.b3Card))) && <CompanyB3Panel lead={lead} onOpen={() => setDetail("b3")} />}
-    <button className="evidenceLauncher" onClick={() => setDrawer("evidence")}><FileSearch size={17} /><span><b>Source evidence</b><small>{evidence.length} cached source{evidence.length === 1 ? "" : "s"} · hidden by default</small></span></button>
+    <IntelligenceCompletionStack items={completion} />
 
     <GlassModal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail === "p3" ? "Full P3" : detail === "b3" ? (lead.primaryCompanyId ? "Company B3" : "Legacy B3") : "Lead Entry InoFit"} summary="Cached intelligence · no AI runs on open"><ReadableReport text={detailText} kind={detail === "p3" ? "leadP3" : detail === "b3" ? "companyB3" : "leadInofit"} /></GlassModal>
     <SideDrawer open={drawer === "message"} onClose={() => setDrawer(null)} title="Outreach message" summary={`${lead.platform || "Channel not set"} · ${lead.dateMsgSent || "Not sent"}`}><div className="drawerMessage">{short(lead.msg, 1800, "No message has been prepared yet.")}</div><div className="moduleActions">{lead.msg && <button onClick={() => navigator.clipboard.writeText(lead.msg || "")}>Copy message</button>}<button onClick={() => setDrawer("improve")}><Sparkles size={15} />Improve</button>{lead.msg && !lead.dateMsgSent && <button className="primary" onClick={async () => { await leadsApi.markSent(id); setDrawer(null); await load(); }}>Mark sent</button>}</div></SideDrawer>

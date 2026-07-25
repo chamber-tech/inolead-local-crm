@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Clipboard, FileSearch, LoaderCircle, Pencil, RefreshCw, Save, Search, Sparkles, TriangleAlert, X } from "lucide-react";
 import { automationApi } from "../api/automation.api";
+import { contentQualityApi } from "../api/contentQuality.api";
 import {
   AutomationStepper,
   b3Summary,
@@ -15,6 +16,7 @@ import {
   SourceEvidencePreview
 } from "../components/automation";
 import { AIChip, EmptyState, GlassModal, SideDrawer, StatusChip } from "../components/ui";
+import { ContentQualityPanel } from "../components/quality";
 import type {
   AutomationDraftSnapshot,
   AutomationInputMode,
@@ -30,6 +32,8 @@ import type {
   ResearchResult
 } from "../types/automation";
 import type { Lead } from "../types/lead";
+import type { ContentQualityResult } from "../types/contentQuality";
+import { messageOf } from "../utils/errors";
 
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const stageMeta: Array<[AutomationStageKey, string, string]> = [
@@ -75,6 +79,11 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
   const [draftRunId, setDraftRunId] = useState<number | null>(null);
   const [manualLead, setManualLead] = useState<Partial<Lead>>({});
   const [notice, setNotice] = useState("");
+  const [outreachQuality, setOutreachQuality] = useState<ContentQualityResult | null>(null);
+  const [outreachQualityOverride, setOutreachQualityOverride] = useState<AutomationDraftSnapshot["outreachQualityOverride"]>(null);
+  const [outreachQualityMode, setOutreachQualityMode] = useState<"idle" | "checking" | "aiRunning">("idle");
+  const [outreachOverrideOpen, setOutreachOverrideOpen] = useState(false);
+  const [outreachOverrideConfirmed, setOutreachOverrideConfirmed] = useState(false);
 
   useEffect(() => {
     automationApi.listLeads().then(setExistingLeads).catch(() => setExistingLeads([]));
@@ -119,6 +128,8 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
       b3,
       fit,
       outreach,
+      outreachQuality,
+      outreachQualityOverride,
       manualLead,
       savedLead,
       overwriteConfirmed,
@@ -154,6 +165,8 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
     setB3(snapshot.b3 || null);
     setFit(snapshot.fit || null);
     setOutreach(snapshot.outreach || null);
+    setOutreachQuality(snapshot.outreachQuality || null);
+    setOutreachQualityOverride(snapshot.outreachQualityOverride || null);
     setManualLead(snapshot.manualLead || {});
     setSavedLead(snapshot.savedLead || null);
     setOverwriteConfirmed(Boolean(snapshot.overwriteConfirmed));
@@ -237,6 +250,7 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
         setSelectedOpportunityId(opportunity.id);
       }
       if (lead.msg) setOutreach({ primaryChannel: lead.messageType || lead.platform, linkedin: lead.msg, salutationChoice: lead.salutationChoice, salutationReason: lead.salutationReason, outreachInternalNote: lead.outreachInternalNote });
+      setOutreachQuality(null); setOutreachQualityOverride(null);
       setActiveIndex(merged.companyMatch?.decision === "pending_confirmation" || merged.companyMatch?.decision === "unassigned" ? 2 : lead.b3Snapshot || lead.b3Card ? lead.inofitOffer ? lead.msg ? 7 : 6 : 5 : 4);
     } catch (caught) { setError(messageOf(caught)); }
     finally { setBusy(""); }
@@ -288,13 +302,20 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
     if (!research || !fit || !selectedOpportunity) return;
     if (outreach && !force && !window.confirm("An outreach draft already exists. Improve and replace the current preview?")) return;
     setBusy("outreach"); setError("");
-    try { setOutreach(await automationApi.buildOutreach({ research, b3: b3 || skippedB3(research), fit, selectedOpportunity })); setActiveIndex(7); }
+    try { setOutreach(await automationApi.buildOutreach({ research, b3: b3 || skippedB3(research), fit, selectedOpportunity })); setOutreachQuality(null); setOutreachQualityOverride(null); setActiveIndex(7); }
     catch (caught) { setError(messageOf(caught)); }
     finally { setBusy(""); }
   }
 
   async function saveToCrm() {
     if (!research || !outreach) return;
+    if (outreach.relationshipReviewRequired) {
+      setError(outreach.relationshipReviewMessage || "Relationship type needs review before outreach generation.");
+      return;
+    }
+    if (!outreachQuality) { setError("Run the Content Quality check and review the outreach before saving it to CRM."); return; }
+    if (outreachQuality.status === "blocked") { setError("Content Quality found a hard safety block. Revise the outreach before saving it to CRM."); return; }
+    if (outreachQuality.status === "warning" && !outreachQualityOverride) { setError("Review the quality warnings and explicitly approve them before saving this outreach."); return; }
     if (sourceLead && !overwriteConfirmed) {
       document.getElementById("crm-save-confirmation")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -315,9 +336,56 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
     finally { setBusy(""); }
   }
 
+  function outreachQualityRequest() {
+    if (!outreach || !research) throw new Error("Create a reviewable outreach draft before running Content Quality.");
+    const content = primaryMessage(outreach).trim();
+    if (!content) throw new Error("The outreach draft is empty.");
+    const channel = hasText(outreach.linkedin) ? "linkedin" : hasText(outreach.email) ? "email" : "whatsapp";
+    const leadId = Number(sourceLead?.id || selectedLeadId || 0);
+    const runId = Number(research.automationRunId || draftRunId || 0);
+    if (!leadId && !runId) throw new Error("Save the automation run as a draft before storing its quality review.");
+    return { contentType: "outreach_message" as const, entityType: leadId ? "lead" as const : "system" as const,
+      entityId: leadId || runId, content, channel,
+      sourceFacts: { leadName: research.lead.name || "", companyName: research.lead.company || "", role: research.lead.jobTitle || "",
+        knownEmails: [research.lead.email].filter(Boolean), knownPhones: [research.lead.phone].filter(Boolean),
+        relationshipType: outreach.relationshipType || selectedOpportunity?.type || "", hasSourceEvidence: Boolean(research.externalEvidenceSummary?.length) },
+      controls: { autoSend: false, sendConfirmed: false, deliveryMode: channel === "email" ? "confirmation_only" : "copy_only" } };
+  }
+
+  async function runOutreachQuality(ai = false) {
+    if (ai && !window.confirm("Run an AI quality review? It will only add feedback and will not rewrite, approve, copy, or send the outreach.")) return;
+    setOutreachQualityMode(ai ? "aiRunning" : "checking");setError("");setNotice("");
+    try {
+      const quality = ai ? await contentQualityApi.aiReview(outreachQualityRequest()) : await contentQualityApi.check(outreachQualityRequest());
+      setOutreachQuality(quality);setOutreachQualityOverride(null);
+      setNotice(ai ? "AI quality review complete. The outreach was not changed or sent." : "Deterministic Content Quality check complete.");
+    } catch (caught) { setError(messageOf(caught)); }
+    finally { setOutreachQualityMode("idle"); }
+  }
+
+  function approveOutreachWarnings() { setOutreachOverrideConfirmed(false);setOutreachOverrideOpen(true); }
+  function confirmOutreachWarnings() {
+    if (!outreachQuality || outreachQuality.status !== "warning" || !outreachOverrideConfirmed) return;
+    const overrideAt = new Date().toISOString();
+    setOutreachQualityOverride({ overrideByUser: true, overrideAt,
+      overrideReason: "I reviewed these warnings and want to use this outreach.", overriddenQualityStatus: "warning",
+      qualityIssuesAtOverride: [...outreachQuality.issues, ...outreachQuality.warnings] });
+    setOutreachOverrideOpen(false);setOutreachOverrideConfirmed(false);
+    setNotice("Outreach marked reviewed with warnings. LinkedIn and WhatsApp remain copy-only; Gmail still requires final confirmation.");
+  }
+
+  async function copyReviewedOutreach() {
+    if (!outreach || !outreachQuality || outreachQuality.status === "blocked" || outreachQuality.status === "warning" && !outreachQualityOverride) {
+      setError("Run Content Quality and approve any review warnings before copying this outreach.");return;
+    }
+    await copyText(primaryMessage(outreach));setNotice("Reviewed outreach copied for manual delivery. Nothing was sent.");
+  }
+
+  function editOutreach(value: OutreachResult) { setOutreach(value);setOutreachQuality(null);setOutreachQualityOverride(null); }
+
   function resetRun(clearFile = true) {
     if (clearFile) setFile(null);
-    setDuplicate(null); setSourceLead(null); setResearch(null); setB3(null); setFit(null); setOutreach(null);
+    setDuplicate(null); setSourceLead(null); setResearch(null); setB3(null); setFit(null); setOutreach(null);setOutreachQuality(null);setOutreachQualityOverride(null);setOutreachQualityMode("idle");setOutreachOverrideOpen(false);setOutreachOverrideConfirmed(false);
     setSelectedOpportunityId(""); setError(""); setFileError(""); setActiveIndex(0); setOverwriteConfirmed(false); setSavedLead(null); setRunRecord(null); setNotice("");
   }
 
@@ -357,7 +425,7 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
         </div>
         <p>PDF and existing-lead research only run from their explicit buttons. Manual entry saves a CRM lead without AI.</p>
       </section>
-      {inputMode === "pdf" && <PdfUploadCard file={file} checking={busy === "duplicate"} error={fileError} duplicate={duplicate} onFile={chooseFile} onClear={() => resetRun()} onOpenDuplicate={onOpenLead} onStart={extractPdf} busy={busy === "research"} />}
+      {inputMode === "pdf" && <PdfUploadCard onOpenLead={onOpenLead} />}
       {inputMode === "existing" && <section className="existingLeadAutomation">
         <div><span className="uiEyebrow">Existing CRM lead</span><h2>Run with saved context</h2><p>Research is only started after you choose a lead. Existing intelligence is never replaced without confirmation.</p></div>
         <ExistingLeadPicker leads={existingLeads} selectedId={selectedLeadId} onSelect={setSelectedLeadId} />
@@ -420,9 +488,10 @@ export function LeadAutomationPage({ onOpenLead, onNavigate, initialLeadId }: {
 
     {savedLead && <section className="automationSaveSuccess"><Check size={20} /><div><strong>Saved to CRM</strong><p>{savedLead.name} is ready in the reviewed lead profile.</p></div><button onClick={() => resetRun()}>Start another run</button></section>}
 
-    <SideDrawer open={Boolean(drawer)} onClose={() => setDrawer(null)} title={drawer?.title || "Details"} summary={drawer?.summary} actions={drawer?.mode === "outreach" && outreach ? <><button onClick={() => copyText(primaryMessage(outreach))}><Clipboard size={15} /> Copy</button><button className="primary" onClick={saveToCrm} disabled={Boolean(busy || savedLead || requiresOverwriteConfirmation && !overwriteConfirmed)}><Save size={15} /> Save</button></> : undefined} className="automationDetailDrawer">
-      {drawer?.mode === "outreach" && outreach ? <OutreachEditor outreach={outreach} lead={research?.lead} onChange={setOutreach} onImprove={() => buildOutreach(true)} busy={busy === "outreach"} /> : <FormattedDetails value={drawer?.content} />}
+    <SideDrawer open={Boolean(drawer)} onClose={() => setDrawer(null)} title={drawer?.title || "Details"} summary={drawer?.summary} actions={drawer?.mode === "outreach" && outreach ? <><button onClick={() => void copyReviewedOutreach()} disabled={!outreachQuality || outreachQuality.status === "blocked" || outreachQuality.status === "warning" && !outreachQualityOverride}><Clipboard size={15} /> Copy reviewed</button><button className="primary" onClick={saveToCrm} disabled={Boolean(busy || savedLead || !outreachQuality || outreachQuality.status === "blocked" || outreachQuality.status === "warning" && !outreachQualityOverride || requiresOverwriteConfirmation && !overwriteConfirmed)}><Save size={15} /> Save</button></> : undefined} className="automationDetailDrawer">
+      {drawer?.mode === "outreach" && outreach ? <OutreachEditor outreach={outreach} lead={research?.lead} quality={outreachQuality} qualityMode={outreachQualityMode} onChange={editOutreach} onImprove={() => buildOutreach(true)} onCheck={() => void runOutreachQuality(false)} onAiReview={() => void runOutreachQuality(true)} onApproveWarning={approveOutreachWarnings} busy={busy === "outreach"} /> : <FormattedDetails value={drawer?.content} />}
     </SideDrawer>
+    <GlassModal open={outreachOverrideOpen} onClose={() => { setOutreachOverrideOpen(false);setOutreachOverrideConfirmed(false); }} title="Approve outreach with warnings" summary="Explicit human override · nothing is sent"><div className="qualityConfirmModal"><p>The current findings are reviewable quality or policy warnings. The override will be retained in the saved automation draft metadata.</p><label className="gmailFinalCheck"><input type="checkbox" checked={outreachOverrideConfirmed} onChange={event => setOutreachOverrideConfirmed(event.target.checked)}/><span>I reviewed these warnings and want to use this outreach.</span></label><div className="drawerButtonRow"><button onClick={() => setOutreachOverrideOpen(false)}>Cancel</button><button className="primary" onClick={confirmOutreachWarnings} disabled={!outreachOverrideConfirmed}>Mark reviewed with warnings</button></div></div></GlassModal>
   </div>;
 }
 
@@ -606,14 +675,16 @@ function AuditPreview({ stages, runId, runRecord }: { stages: AutomationStage[];
   return <section className="automationAuditPreview"><header><div><span className="uiEyebrow">Audit preview</span><h3>{runId ? `Run #${runId}` : "Review-only run"}</h3></div><StatusChip status={status} /></header><ul>{stages.slice(0, 5).map((stage) => <li key={stage.key}><span data-status={stage.status} /><b>{stage.label}</b><small>{stage.status.replace("_", " ")}</small></li>)}</ul>{runRecord?.warnings?.length ? <div className="generationWarning"><TriangleAlert size={14} /> {runRecord.warnings.slice(0, 2).join(" · ")}</div> : null}</section>;
 }
 
-function OutreachEditor({ outreach, lead, onChange, onImprove, busy }: { outreach: OutreachResult; lead?: Partial<Lead>; onChange: (value: OutreachResult) => void; onImprove: () => void; busy: boolean }) {
+function OutreachEditor({ outreach, lead, quality, qualityMode, onChange, onImprove, onCheck, onAiReview, onApproveWarning, busy }: { outreach: OutreachResult; lead?: Partial<Lead>; quality: ContentQualityResult | null; qualityMode: "idle" | "checking" | "aiRunning"; onChange: (value: OutreachResult) => void; onImprove: () => void; onCheck: () => void; onAiReview: () => void; onApproveWarning: () => void; busy: boolean }) {
+  if (outreach.relationshipReviewRequired) return <div className="automationOutreachEditor"><div className="automationMutedNote"><TriangleAlert size={15} /> {outreach.relationshipReviewMessage || "Relationship type needs review before outreach generation."}</div><p>Confirm a Customer, Sales partner, Investor, or Strategic advisor direction in the selected outreach opportunity, then generate again.</p></div>;
   const channel = hasText(outreach.linkedin) ? "linkedin" : hasText(outreach.email) ? "email" : "whatsapp";
   const value = reportText(outreach[channel]);
   return <div className="automationOutreachEditor">
     <div className="outreachQualityGrid"><div><span>Lead</span><b>{lead?.name || "Not set"}</b></div><div><span>Company</span><b>{lead?.company || "Unassigned"}</b></div><div><span>Message type</span><b>{lead?.messageType || outreach.primaryChannel || "Outreach"}</b></div><div><span>Platform</span><b>{lead?.platform || outreach.primaryChannel || channel}</b></div><div><span>Quality</span><b>{value.length >= 120 ? "Ready for review" : "Needs context"}</b></div><div><span>CTA strength</span><b>{/call|meeting|conversation|discuss/i.test(value) ? "Clear" : "Review"}</b></div></div>
     <label><span>Edit draft</span><textarea value={value} rows={15} onChange={(event) => onChange({ ...outreach, [channel]: event.target.value })} /></label>
     {value.length < 120 && <div className="automationMutedNote"><TriangleAlert size={15} /> The draft is short or missing context. Review before saving.</div>}
-    <div className="automationButtonRow"><button onClick={() => copyText(value)}><Clipboard size={15} /> Copy</button><button onClick={() => document.querySelector<HTMLTextAreaElement>(".automationOutreachEditor textarea")?.focus()}><Pencil size={15} /> Edit</button><button className="primary" onClick={onImprove} disabled={busy}>{busy ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />} Improve</button></div>
+    <ContentQualityPanel quality={quality} checking={qualityMode === "checking"} aiRunning={qualityMode === "aiRunning"} onEdit={() => document.querySelector<HTMLTextAreaElement>(".automationOutreachEditor textarea")?.focus()} onCheck={onCheck} onAiReview={onAiReview} onApproveWarning={onApproveWarning}/>
+    <div className="automationButtonRow"><button onClick={() => document.querySelector<HTMLTextAreaElement>(".automationOutreachEditor textarea")?.focus()}><Pencil size={15} /> Edit</button><button className="primary" onClick={onImprove} disabled={busy}>{busy ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />} Improve</button></div>
   </div>;
 }
 
@@ -635,7 +706,7 @@ function deriveStages(input: { file: File | null; duplicate: DuplicateCheck | nu
     research?.p3Snapshot || research?.p3Card ? sourceHasP3Reuse(research) ? "reused" : "generated" : research ? "failed" : "needs_review",
     b3Status,
     fit ? "generated" : match?.decision === "unassigned" ? "skipped" : "needs_review",
-    outreach ? "generated" : "needs_review",
+    outreach?.relationshipReviewRequired ? "needs_review" : outreach ? "generated" : "needs_review",
     savedLead ? "generated" : "needs_review"
   ];
   return stageMeta.map(([key, label, description], index) => ({ key, label, description, status: statuses[index], reason: stageReason(key, statuses[index], match, b3, fit) }));
@@ -729,5 +800,4 @@ function primaryMessage(outreach: OutreachResult) { return reportText(outreach.l
 function hasText(value: unknown) { return Boolean(reportText(value).trim()); }
 function humanize(value: string) { return value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase()); }
 function busyLabel(value: string) { return ({ duplicate: "Checking for duplicate leads...", research: "Extracting lead and P3 intelligence...", existing: "Researching the selected lead...", b3: "Generating or reusing company B3...", fit: "Generating collaboration fit...", outreach: "Drafting outreach...", save: "Saving reviewed intelligence to CRM...", draft: "Saving draft run..." } as Record<string, string>)[value] || "Working..."; }
-function messageOf(error: unknown) { return error instanceof Error ? error.message : String(error); }
 function copyText(value: string) { if (value) navigator.clipboard.writeText(value).catch(() => undefined); }

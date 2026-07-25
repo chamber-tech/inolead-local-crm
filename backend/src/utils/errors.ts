@@ -2,16 +2,47 @@ import type { ErrorRequestHandler } from "express";
 import { logSync } from "../db";
 
 export const apiErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-  const anyError = error as any;
-  const message = error instanceof Error ? error.message : String(error);
-  const status = anyError?.name === "ZodError" ? 422 : 400;
+  const candidate = isErrorRecord(error) ? error : {};
+  const status = candidate.name === "ZodError" ? 422 : 400;
+  const message = safeErrorMessage(error);
   logSync("api.error", "error", message);
   res.status(status).json({
     ok: false,
     error: {
       code: status === 422 ? "VALIDATION_ERROR" : "REQUEST_FAILED",
       message,
-      details: anyError?.issues || undefined
+      details: status === 422 ? safeValidationIssues(candidate.issues) : undefined
     }
   });
 };
+
+function isErrorRecord(value: unknown): value is Record<string, unknown> & { name?: unknown; message?: unknown; issues?: unknown } {
+  return Boolean(value && typeof value === "object");
+}
+
+function safeValidationIssues(value: unknown) {
+  if (!Array.isArray(value)) return undefined;
+  return value.slice(0, 20).map((issue) => {
+    const item = isErrorRecord(issue) ? issue : {};
+    const path = "path" in item && Array.isArray(item.path) ? item.path.map(String).slice(0, 8) : [];
+    return { path, message: safeText(item.message, "Invalid value") };
+  });
+}
+
+function safeErrorMessage(error: unknown) {
+  const raw = error instanceof Error ? error.message : typeof error === "string" ? error : "The request could not be completed.";
+  return safeText(raw, "The request could not be completed.");
+}
+
+function safeText(value: unknown, fallback: string) {
+  const text = String(value || "")
+    .replace(/\b(api[-_ ]?key|access[-_ ]?token|refresh[-_ ]?token|client[-_ ]?secret|authorization|password)\s*[:=]\s*\S+/gi, "$1=hidden")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+/gi, "Bearer hidden")
+    .replace(/\bA[KS]IA[0-9A-Z]{16}\b/g, "credential hidden")
+    .replace(/(?:\/Users\/|\/home\/)[^\s"']+|[A-Za-z]:\\[^\s"']+/g, "local path hidden")
+    .replace(/https?:\/\/[^\s"']+/g, "external service")
+    .replace(/\n\s*at\s+[^\n]+/g, "")
+    .replace(/\[object Object\]/gi, "")
+    .trim();
+  return (text || fallback).slice(0, 600);
+}

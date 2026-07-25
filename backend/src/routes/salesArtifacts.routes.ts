@@ -29,6 +29,7 @@ import {
   markArtifactSent,
   regenerateSection,
   reviewArtifact,
+  runArtifactQuality,
   updateArtifact,
   updateBrandAsset
 } from "../services/salesArtifacts.service";
@@ -74,6 +75,11 @@ salesArtifactsRouter.post("/sales-artifacts/:id/regenerate-section", (req, res) 
 
 salesArtifactsRouter.post("/sales-artifacts/:id/review", (req, res) => {
   res.json(reviewArtifact(Number(req.params.id), parseBody(reviewArtifactSchema, req.body)));
+});
+
+salesArtifactsRouter.post("/sales-artifacts/:id/quality-check", (req, res) => {
+  parseBody(exportArtifactSchema, req.body);
+  res.json(runArtifactQuality(Number(req.params.id)));
 });
 
 salesArtifactsRouter.post("/sales-artifacts/:id/export-markdown", (req, res) => {

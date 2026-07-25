@@ -49,6 +49,19 @@ export const contentQualityChecksRepo = {
     return db.prepare(`${select} WHERE entity_type=? AND entity_id=? ORDER BY checked_at DESC, id DESC`)
       .all(entityType, entityId).map(hydrate);
   },
+  listIssues() {
+    return db.prepare(`${select} WHERE id IN (
+      SELECT MAX(id) FROM content_quality_checks GROUP BY entity_type, entity_id, content_type
+    ) AND status IN ('blocked','warning','not_checked')
+      ORDER BY CASE status WHEN 'blocked' THEN 1 WHEN 'warning' THEN 2 ELSE 3 END, checked_at DESC, id DESC`)
+      .all().map(hydrate).filter((item: any) => {
+        if (item.entityType === "communication_event") {
+          const event = db.prepare("SELECT metadata_json AS metadataJson FROM communication_events WHERE id=?").get(item.entityId) as any;
+          try { if (JSON.parse(event?.metadataJson || "{}").isRemovedFromActiveThread === true) return false; } catch { /* keep auditable check */ }
+        }
+        return item.contentType !== "outreach_message" || String(item.metadata?.ruleVersion || "").startsWith("quality-gate-v3");
+      });
+  },
   latestForEntity(entityType: string, entityId: number, contentHash?: string) {
     const row = contentHash
       ? db.prepare(`${select} WHERE entity_type=? AND entity_id=? AND content_hash=? ORDER BY checked_at DESC, id DESC LIMIT 1`).get(entityType, entityId, contentHash)

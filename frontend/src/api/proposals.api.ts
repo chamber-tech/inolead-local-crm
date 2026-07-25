@@ -10,6 +10,7 @@ export const proposalsApi = {
   generateDraft: (id: number, body: Record<string, unknown> = {}) => api<SalesArtifactDetail>(`/sales-artifacts/${id}/generate-draft`, { method: "POST", body: { confirm: true, ...body } }),
   regenerateSection: (id: number, body: Record<string, unknown>) => api<SalesArtifactDetail>(`/sales-artifacts/${id}/regenerate-section`, { method: "POST", body: { confirm: true, ...body } }),
   review: (id: number, body: Record<string, unknown> = {}) => api<SalesArtifactDetail>(`/sales-artifacts/${id}/review`, { method: "POST", body: { confirm: true, ...body } }),
+  qualityCheck: (id: number) => api<SalesArtifactDetail>(`/sales-artifacts/${id}/quality-check`, { method: "POST", body: { confirm: true } }),
   exportMarkdown: (id: number, body: Record<string, unknown> = {}) => api<{ detail: SalesArtifactDetail; markdown: string; filename: string }>(`/sales-artifacts/${id}/export-markdown`, { method: "POST", body: { confirm: true, ...body } }),
   createGoogleDoc: (id: number) => api(`/sales-artifacts/${id}/create-google-doc`, { method: "POST", body: { confirm: true } }),
   createGoogleSlides: (id: number) => api(`/sales-artifacts/${id}/create-google-slides`, { method: "POST", body: { confirm: true } }),

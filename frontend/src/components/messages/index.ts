@@ -5,6 +5,7 @@ export * from "./ConversationFilters";
 export * from "./ConversationQueueRail";
 export * from "./ConversationReviewPanel";
 export * from "./FollowUpGeneratorPanel";
+export * from "./FollowUpCalendar";
 export * from "./MessageQualityPanel";
 export * from "./MessageReviewDrawer";
 export * from "./ReplyCaptureDrawer";

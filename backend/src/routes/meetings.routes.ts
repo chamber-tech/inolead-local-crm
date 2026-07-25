@@ -7,6 +7,7 @@ import { refreshMeetingBriefSet } from "../services/briefs/briefRefresh.service"
 import { markCommunicationSentSchema } from "../schemas/communication.schemas";
 import {
   calendarMeetingSchema, manualMeetingSchema, meetingBriefGenerateSchema, meetingBriefReviewSchema,
+  meetingBriefSectionSchema, meetingBriefUpdateSchema,
   meetingHandoffSchema, meetingHeldSchema, meetingProposalSchema, meetingSummarySchema,
   postMeetingFollowUpSchema, summaryGenerateSchema, transcriptSchema
 } from "../schemas/meetingLifecycle.schemas";
@@ -14,7 +15,7 @@ import {
   createGoogleMeeting, createManualMeeting, createMeetingHandoff, generateMeetingBrief,
   generatePostMeetingFollowUp, generateSummaryDraft, getMeetingWorkspace, getMeetingWorkspaceDetail,
   importMeetingTranscript, markMeetingHeld, markPostMeetingFollowUpSent, proposeMeeting,
-  reviewMeetingBrief, saveMeetingSummary
+  reviewMeetingBrief, runMeetingBriefQuality, saveMeetingBriefEdit, improveMeetingBriefSection, saveMeetingSummary
 } from "../services/meetingLifecycle.service";
 
 export const meetingsRouter = Router();
@@ -50,6 +51,18 @@ meetingsRouter.post("/meetings/:id/brief/generate", (req, res) => {
 meetingsRouter.post("/meetings/:id/brief/review", (req, res) => {
   const input = parseBody(meetingBriefReviewSchema, req.body);
   res.status(201).json(reviewMeetingBrief(Number(req.params.id), input.briefId, input.userNotes));
+});
+meetingsRouter.put("/meetings/:id/brief", (req, res) => {
+  const input = parseBody(meetingBriefUpdateSchema, req.body);
+  res.json(saveMeetingBriefEdit(Number(req.params.id), input.briefId, input.payload, input.changeNote));
+});
+meetingsRouter.post("/meetings/:id/brief/improve-section", (req, res) => {
+  const input = parseBody(meetingBriefSectionSchema, req.body);
+  res.json(improveMeetingBriefSection(Number(req.params.id), input.briefId, input.sectionKey, input.instruction));
+});
+meetingsRouter.post("/meetings/:id/brief/quality-check", (req, res) => {
+  const input = parseBody(meetingBriefReviewSchema, req.body);
+  res.json(runMeetingBriefQuality(Number(req.params.id), input.briefId));
 });
 meetingsRouter.post("/meetings/:id/held", (req, res) => {
   const input = parseBody(meetingHeldSchema, req.body);

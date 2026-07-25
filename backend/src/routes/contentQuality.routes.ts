@@ -3,8 +3,18 @@ import { parseBody } from "../schemas";
 import { contentQualityAiReviewSchema, contentQualityCheckSchema, entityTypes } from "../schemas/contentQuality.schemas";
 import { checkContentQuality, getContentQuality, listContentQuality, reviewContentQualityWithAi } from "../services/contentQuality.service";
 import { asyncRoute } from "../utils/asyncRoute";
+import { contentQualityChecksRepo } from "../db/repositories/contentQualityChecks.repo";
+import { db } from "../db";
 
 export const contentQualityRouter = Router();
+
+contentQualityRouter.get("/content-quality/issues", (_req, res) => {
+  res.json(contentQualityChecksRepo.listIssues().map((item: any) => {
+    if (item.entityType !== "communication_event") return item;
+    const event = db.prepare("SELECT lead_id AS leadId FROM communication_events WHERE id=?").get(item.entityId) as { leadId?: number } | undefined;
+    return { ...item, metadata: { ...(item.metadata || {}), leadId: event?.leadId || null } };
+  }));
+});
 
 contentQualityRouter.post("/content-quality/check", (req, res) => {
   res.status(201).json(checkContentQuality(parseBody(contentQualityCheckSchema, req.body)));

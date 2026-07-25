@@ -11,5 +11,7 @@ export const settingsHealthApi = {
   pullSheets: (body: Record<string, unknown>) => api("/google/sheets/pull", { method: "POST", body }),
   pushSheets: () => api("/google/sheets/push", { method: "POST", body: {} }),
   testCalendar: () => api("/google/calendar/test", { method: "POST", body: {} }),
-  listGmailMessages: () => api("/google/gmail/messages?maxResults=1")
+  listGmailMessages: () => api("/google/gmail/messages?maxResults=1"),
+  providerHealth: () => api("/ai/providers/health"),
+  testProvider: (provider: string) => api(`/ai/providers/${encodeURIComponent(provider)}/test`, { method: "POST", body: { confirm: true } })
 };

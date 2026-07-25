@@ -2,7 +2,7 @@ import { Router } from "express";
 import { intelligenceAuditRepo } from "../db/repositories/intelligenceAudit.repo";
 import { reprocessingJobsRepo } from "../db/repositories/reprocessingJobs.repo";
 import { parseBody } from "../schemas";
-import { auditItemsQuerySchema, auditRunSchema, reprocessingJobSchema, reprocessingPreviewSchema, reprocessingRunSchema } from "../schemas/audit.schema";
+import { auditDispositionSchema, auditItemsQuerySchema, auditRunSchema, reprocessingJobSchema, reprocessingPreviewSchema, reprocessingRunSchema } from "../schemas/audit.schema";
 import { runIntelligenceAudit } from "../services/audit/intelligenceAudit.service";
 import { createReprocessingJob, previewReprocessing, runReprocessingJob } from "../services/audit/reprocessing.service";
 
@@ -21,8 +21,9 @@ auditRouter.get("/audit/intelligence/items", (req, res) => {
   const q = auditItemsQuerySchema.parse(req.query);
   res.json(intelligenceAuditRepo.listItems({ runId: q.run_id, entityType: q.entity_type, issueType: q.issue_type, severity: q.severity, status: q.status }));
 });
-auditRouter.post("/audit/intelligence/items/:id/resolve", (req, res) => res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "resolved")));
-auditRouter.post("/audit/intelligence/items/:id/ignore", (req, res) => res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "ignored")));
+auditRouter.post("/audit/intelligence/items/:id/resolve", (req, res) => { const input = parseBody(auditDispositionSchema, req.body); res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "resolved", input.reason)); });
+auditRouter.post("/audit/intelligence/items/:id/ignore", (req, res) => { const input = parseBody(auditDispositionSchema, req.body); res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "ignored", input.reason)); });
+auditRouter.post("/audit/intelligence/items/:id/skip", (req, res) => { const input = parseBody(auditDispositionSchema, req.body); res.json(intelligenceAuditRepo.skipItem(Number(req.params.id), input.reason)); });
 auditRouter.post("/audit/intelligence/items/:id/reopen", (req, res) => res.json(intelligenceAuditRepo.setItemStatus(Number(req.params.id), "open")));
 auditRouter.post("/reprocessing/preview", (req, res) => {
   const input = parseBody(reprocessingPreviewSchema, req.body);

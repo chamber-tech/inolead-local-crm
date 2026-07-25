@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { auditApi } from "../api/audit.api";
 import { contentQualityApi } from "../api/contentQuality.api";
+import { messageOf } from "../utils/errors";
 import { SideDrawer } from "../components/ui";
 import {
   AuditActionPreview,
@@ -19,6 +20,7 @@ import type {
   ReprocessingJob,
   ReprocessingMode,
 } from "../types/audit";
+import { MAX_AUDIT_SELECTION } from "../types/audit";
 import type { ContentQualityResult } from "../types/contentQuality";
 import "../styles/audit-reprocessing.css";
 
@@ -33,7 +35,7 @@ export function AuditReprocessingPage({
   onNavigate?: (page: string) => void;
   onOpenConversation?: (leadId: number, intent: "reply" | "followUp" | "viewConversation") => void;
 }) {
-  const [queue, setQueue] = useState<AuditQueueKey>("latest");
+  const [queue, setQueue] = useState<AuditQueueKey>("start_here");
   const [runs, setRuns] = useState<AuditRun[]>([]);
   const [activeRunId, setActiveRunId] = useState<number | null>(null);
   const [items, setItems] = useState<AuditItem[]>([]);
@@ -41,6 +43,8 @@ export function AuditReprocessingPage({
   const [qualityIssues, setQualityIssues] = useState<ContentQualityResult[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [severityFilter, setSeverityFilter] = useState("");
+  const [entityFilter, setEntityFilter] = useState("");
+  const [contentFilter, setContentFilter] = useState("");
   const [loadingRuns, setLoadingRuns] = useState(false);
   const [loadingItems, setLoadingItems] = useState(false);
   const [loadingJobs, setLoadingJobs] = useState(false);
@@ -94,9 +98,8 @@ export function AuditReprocessingPage({
 
   const loadQualityIssues = useCallback(async () => {
     try {
-      // Fetch stored content quality checks for common entity types via a broad query
-      // Quality issues are only shown if already stored — we never run checks on page load
-      const res = await contentQualityApi.forEntity("lead", 0).catch(() => [] as ContentQualityResult[]);
+      // Read stored checks only. This never runs a quality check or AI on page load.
+      const res = await contentQualityApi.issues().catch(() => [] as ContentQualityResult[]);
       setQualityIssues(Array.isArray(res) ? res : []);
     } catch {
       setQualityIssues([]);
@@ -147,6 +150,18 @@ export function AuditReprocessingPage({
       if (drawerFinding?.id === id) setDrawerFinding(updated);
     } catch (err) {
       setRunBanner({ kind: "error", msg: messageOf(err, "Ignore action failed.") });
+    }
+  }
+
+  async function handleSkip(id: number) {
+    try {
+      const updated = await auditApi.skipItem(id, "Skipped for the current audit cycle.");
+      setItems((prev) => prev.map((i) => (i.id === id ? updated : i)));
+      setSelectedIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
+      if (drawerFinding?.id === id) setDrawerFinding(updated);
+      setRunBanner({ kind: "success", msg: "Finding skipped for this cycle. It may return if a later audit detects it again." });
+    } catch (err) {
+      setRunBanner({ kind: "error", msg: messageOf(err, "Skip action failed.") });
     }
   }
 
@@ -211,16 +226,27 @@ export function AuditReprocessingPage({
 
   /* ── Selection ── */
   function toggleSelect(id: number, checked: boolean) {
+    if (checked && selectedIds.size >= MAX_AUDIT_SELECTION) {
+      setRunBanner({ kind: "warning", msg: `Selection is limited to ${MAX_AUDIT_SELECTION} findings per action. Clear the selection to choose different findings.` });
+      return;
+    }
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (checked) next.add(id);
+      if (checked && next.size < MAX_AUDIT_SELECTION) next.add(id);
       else next.delete(id);
       return next;
     });
   }
 
   function selectAll(ids: number[]) {
-    setSelectedIds((prev) => new Set([...Array.from(prev), ...ids]));
+    if (ids.length + selectedIds.size > MAX_AUDIT_SELECTION) {
+      setRunBanner({ kind: "warning", msg: `Only the first ${MAX_AUDIT_SELECTION} findings were selected. Clear the selection before choosing another batch.` });
+    }
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) { if (next.size >= MAX_AUDIT_SELECTION) break; next.add(id); }
+      return next;
+    });
   }
 
   function clearAll() {
@@ -228,7 +254,7 @@ export function AuditReprocessingPage({
   }
 
   function addToSelection(id: number) {
-    setSelectedIds((prev) => new Set([...Array.from(prev), id]));
+    toggleSelect(id, true);
   }
 
   const latestRun = runs.length > 0 ? runs[0] : null;
@@ -244,10 +270,10 @@ export function AuditReprocessingPage({
         <div className="auditHeroText">
           <h1>
             <ShieldCheck size={28} style={{ verticalAlign: "middle", marginRight: 10, color: "var(--text-muted)" }} />
-            Audit &amp; Reprocessing
+            Audit Action Center
           </h1>
           <p>
-            Intelligence quality control cockpit.{" "}
+            Review-first quality and safe-fix command center. Audits run only when you ask.{" "}
             {openCountCritical > 0 && (
               <span style={{ color: "var(--danger)", fontWeight: 700 }}>
                 {openCountCritical} critical finding{openCountCritical !== 1 ? "s" : ""}.{" "}
@@ -290,6 +316,8 @@ export function AuditReprocessingPage({
           onSelect={(k) => {
             setQueue(k);
             setSeverityFilter("");
+            setEntityFilter("");
+            setContentFilter("");
           }}
         />
 
@@ -318,6 +346,8 @@ export function AuditReprocessingPage({
               qualityIssues={qualityIssues}
               selectedIds={selectedIds}
               severityFilter={severityFilter}
+              entityFilter={entityFilter}
+              contentFilter={contentFilter}
               loading={loadingItems}
               onSelectItem={toggleSelect}
               onSelectAll={selectAll}
@@ -325,7 +355,19 @@ export function AuditReprocessingPage({
               onOpenFinding={(item) => setDrawerFinding(item)}
               onResolve={handleResolve}
               onIgnore={handleIgnore}
+              onSkip={handleSkip}
               onSeverityFilter={setSeverityFilter}
+              onEntityFilter={setEntityFilter}
+              onContentFilter={setContentFilter}
+              onOpenQuality={(quality) => {
+                if ((quality.entityType === "lead" || quality.entityType === "communication_event") && onOpenConversation) {
+                  const leadId = quality.entityType === "communication_event" ? Number(quality.metadata?.leadId || 0) : quality.entityId;
+                  if (leadId) return onOpenConversation(leadId, "viewConversation");
+                }
+                if (quality.entityType === "company" && onOpenCompany) return onOpenCompany(quality.entityId);
+                if (quality.entityType === "meeting" && onNavigate) return onNavigate("meetings");
+                if (quality.entityType === "artifact" && onNavigate) return onNavigate("proposals");
+              }}
             />
           )}
         </div>
@@ -354,6 +396,7 @@ export function AuditReprocessingPage({
             onClose={() => setDrawerFinding(null)}
             onResolve={handleResolve}
             onIgnore={handleIgnore}
+            onSkip={handleSkip}
             onReopen={handleReopen}
             onAddToSelection={(id) => {
               addToSelection(id);
@@ -388,8 +431,4 @@ export function AuditReprocessingPage({
       </SideDrawer>
     </div>
   );
-}
-
-function messageOf(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
 }

@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+const clientTimeShape = {
+  clientOccurredAt: z.string().datetime({ offset: true }).optional(),
+  clientTimeZone: z.string().trim().min(1).max(100).regex(/^[A-Za-z0-9_+\-/]+$/).optional(),
+  clientUtcOffsetMinutes: z.coerce.number().int().min(-840).max(840).optional()
+};
+
 export const communicationEventTypes = [
   "outreach_draft", "outreach_sent", "message_copied", "lead_reply", "response_draft",
   "follow_up_draft", "follow_up_sent", "meeting_opportunity", "meeting_scheduled",
@@ -31,7 +37,9 @@ const communicationEventBaseSchema = z.object({
   isCurrentDraft: z.boolean().optional(),
   requiresResponse: z.boolean().optional(),
   nextAction: z.string().trim().max(500).optional(),
-  qualityOverride: z.boolean().optional()
+  qualityOverride: z.boolean().optional(),
+  qualityOverrideAcknowledgement: z.string().trim().max(200).optional(),
+  ...clientTimeShape
 });
 
 export const communicationEventSchema = communicationEventBaseSchema.refine(
@@ -45,37 +53,72 @@ export const replaceCommunicationSchema = z.object({
   confirm: z.literal(true),
   body: z.string().trim().min(1).max(20000),
   subject: z.string().trim().max(300).optional(),
-  summary: z.string().trim().max(500).optional()
+  summary: z.string().trim().max(500).optional(),
+  ...clientTimeShape
 });
 
 export const markCommunicationSentSchema = z.object({
   confirm: z.literal(true),
-  sentAt: z.string().trim().optional()
+  sentAt: z.string().trim().optional(),
+  deliveryMethod: z.enum(["manual", "gmail"]).optional(),
+  ...clientTimeShape
+});
+
+export const editCommunicationEventSchema = z.object({
+  body: z.string().trim().max(20000).optional(),
+  subject: z.string().trim().max(300).optional(),
+  summary: z.string().trim().max(500).optional(),
+  channel: z.enum(["linkedin", "email", "whatsapp", "phone", "calendar", "manual", "internal", ""]).optional(),
+  editReason: z.string().trim().max(500).optional(),
+  ...clientTimeShape
+}).refine(value => value.body !== undefined || value.subject !== undefined || value.summary !== undefined || value.channel !== undefined,
+  { message: "Provide content or channel metadata to correct." });
+
+export const removeCommunicationEventSchema = z.object({
+  confirm: z.literal(true),
+  reason: z.string().trim().max(500).optional(),
+  ...clientTimeShape
+});
+
+export const restoreCommunicationEventSchema = z.object({
+  confirm: z.literal(true),
+  ...clientTimeShape
+});
+
+export const undoCommunicationSentSchema = z.object({
+  confirm: z.literal(true),
+  reason: z.string().trim().max(500).optional(),
+  ...clientTimeShape
 });
 
 export const replyCaptureSchema = z.object({
   body: z.string().trim().min(1).max(20000),
   channel: z.enum(["linkedin", "email", "whatsapp", "phone", "manual"]).default("manual"),
-  receivedAt: z.string().trim().optional()
+  receivedAt: z.string().trim().optional(),
+  ...clientTimeShape
 });
 
 export const generateResponseSchema = z.object({
   confirm: z.literal(true),
   channel: z.enum(["linkedin", "email", "whatsapp"]).optional(),
-  instruction: z.string().trim().max(1000).optional()
+  instruction: z.string().trim().max(1000).optional(),
+  ...clientTimeShape
 });
 
 export const generateFollowUpSchema = z.object({
   confirm: z.literal(true),
-  channel: z.enum(["linkedin", "email", "whatsapp"]).optional()
+  channel: z.enum(["linkedin", "email", "whatsapp"]).optional(),
+  ...clientTimeShape
 });
 
 export const generateOutreachSchema = z.object({
   confirm: z.literal(true),
-  channel: z.enum(["linkedin", "email", "whatsapp"]).optional()
+  channel: z.enum(["linkedin", "email", "whatsapp"]).optional(),
+  ...clientTimeShape
 });
 
 export const handoffSchema = z.object({
   kind: z.enum(["meeting_opportunity", "proposal_opportunity", "presentation_needed"]),
-  note: z.string().trim().max(1000).optional()
+  note: z.string().trim().max(1000).optional(),
+  ...clientTimeShape
 });

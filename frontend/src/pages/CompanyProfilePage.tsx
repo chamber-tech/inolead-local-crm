@@ -18,6 +18,7 @@ import { EmptyState, GlassModal, SideDrawer } from "../components/ui";
 import type { B3Draft, CompanyProfileBundle } from "../types/company";
 import { IntelligenceCompletionStack, type CompletionItem } from "../components/intelligence";
 import type { AuditItem, AuditRun } from "../types/lead";
+import { messageOf as safeMessageOf } from "../utils/errors";
 
 type Drawer = "discovery" | "evidence" | "audit" | null;
 type Detail = "b3" | "inofit" | null;
@@ -139,21 +140,19 @@ export function CompanyProfilePage({ id, onOpenLead, onNavigate, initialDiscover
       <CompanyEntryBrief brief={briefComplete ? brief : null} />
       <AccountIntelligenceCard company={company} brief={brief} />
     </div>
-    <div className="companyOperationalZone">
-      <IntelligenceCompletionStack items={completion} title="Account intelligence completion" />
-      <CompanyAuditStatus items={allIssues} auditAvailable={auditAvailable} auditDate={auditDate} onOpen={() => setDrawer("audit")} />
+    <div className="companyCockpitGrid">
+      <main className="companyCockpitMain">
+        <div className="companyArtifactGrid"><CompanyB3Carousel company={company} onGenerate={openB3Workflow} onOpen={() => setDetail("b3")} /><CompanyInoFitMap company={company} onGenerate={generateInofit} onOpen={() => setDetail("inofit")} /></div>
+      </main>
+      <aside className="companyCockpitRail">
+        <ContactDiscoveryPlan company={company} onAddLead={() => onNavigate("automation")} />
+        <CompanyTimeline events={timeline} />
+        <button className="evidenceLauncher" onClick={() => setDrawer("evidence")}><Search size={17} /><span><b>Company source evidence</b><small>{evidence.length} cached source{evidence.length === 1 ? "" : "s"} · hidden by default</small></span></button>
+      </aside>
     </div>
-    <div className="companyRelationshipZone">
+    <div className="companyLowerContextGrid">
       <RelationshipMap leads={company.leads} bestId={bestId} onOpen={onOpenLead} />
-      <ContactDiscoveryPlan company={company} onAddLead={() => onNavigate("automation")} />
-    </div>
-    <div className="companyArtifactZone">
-      <CompanyB3Carousel company={company} onGenerate={openB3Workflow} onOpen={() => setDetail("b3")} />
-      <CompanyInoFitMap company={company} onGenerate={generateInofit} onOpen={() => setDetail("inofit")} />
-    </div>
-    <div className="companyActivityZone">
-      <CompanyTimeline events={timeline} />
-      <button className="evidenceLauncher" onClick={() => setDrawer("evidence")}><Search size={17} /><span><b>Company source evidence</b><small>{evidence.length} cached source{evidence.length === 1 ? "" : "s"} · hidden by default</small></span></button>
+      <div className="companyQualityStack"><IntelligenceCompletionStack items={completion} title="Account intelligence completion" /><CompanyAuditStatus items={allIssues} auditAvailable={auditAvailable} auditDate={auditDate} onOpen={() => setDrawer("audit")} /></div>
     </div>
 
     <B3ReviewWorkflow flow={b3Flow} hasExisting={Boolean(company.b3)} companyName={company.name} onClose={() => setB3Flow(closedB3Flow)} onConfirmReplace={(value) => setB3Flow((current) => ({ ...current, confirmReplace: value, error: "" }))} onGenerate={() => void generateB3Draft()} onDraft={updateDraft} onApply={() => void applyB3Draft()} />
@@ -204,7 +203,7 @@ function B3ReviewWorkflow({ flow, hasExisting, companyName, onClose, onConfirmRe
 }
 
 function messageOf(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = safeMessageOf(error);
   if (message.includes("named parameters")) return "B3 generation could not start because the AI request format was rejected. Please retry after this update.";
   if (message.includes("Request failed")) return "The B3 workflow could not complete. Review the company context and try again.";
   return message;

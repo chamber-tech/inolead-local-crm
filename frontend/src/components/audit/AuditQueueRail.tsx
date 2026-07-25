@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   Wrench,
   Zap,
+  PlayCircle,
 } from "lucide-react";
 import type { AuditItem, AuditQueueKey, AuditRun, ReprocessingJob } from "../../types/audit";
 import type { ContentQualityResult } from "../../types/contentQuality";
@@ -26,25 +27,27 @@ type QueueDef = {
 };
 
 const QUEUES: QueueDef[] = [
-  { key: "latest", label: "Latest Audit", sub: "Run summary & history", icon: FileSearch },
-  { dividerBefore: true, key: "critical", label: "Critical Findings", sub: "Immediate attention", icon: AlertCircle },
+  { key: "start_here", label: "Start Here", sub: "Triage open findings", icon: PlayCircle },
+  { key: "critical", label: "Critical Findings", sub: "Immediate attention", icon: AlertCircle },
   { key: "high", label: "High Findings", sub: "Act soon", icon: AlertTriangle },
-  { key: "review_required", label: "Review Required", sub: "Needs human review", icon: ShieldAlert },
-  { dividerBefore: true, key: "safe_auto_fix", label: "Safe Auto-Fix", sub: "Deterministic only", icon: Wrench },
-  { key: "ai_refresh", label: "AI Refresh Needed", sub: "AI required after confirm", icon: Bot },
-  { key: "full_refresh", label: "Full Refresh", sub: "Selected entities only", icon: RefreshCw },
-  { dividerBefore: true, key: "stale_briefs", label: "Stale Briefs", sub: "Brief needs update", icon: Briefcase },
-  { key: "weak_messages", label: "Weak / Missing Messages", sub: "Outreach gap", icon: MessageSquare },
-  { key: "missing_profiles", label: "Missing P3 / B3 / InoFit", sub: "Intelligence gap", icon: Search },
+  { key: "safe_auto_fix", label: "Safe Fixes", sub: "Existing deterministic handlers", icon: Wrench },
+  { key: "review_required", label: "Review Required", sub: "Human decision needed", icon: ShieldAlert },
+  { key: "ai_refresh", label: "AI-Assisted", sub: "Interactive workflow only", icon: Bot },
+  { dividerBefore: true, key: "missing_profiles", label: "Missing Intelligence", sub: "P3 / B3 / InoFit", icon: Search },
+  { key: "weak_messages", label: "Outreach Quality", sub: "Weak / missing messages", icon: MessageSquare },
   { key: "company_match", label: "Company Match Issues", sub: "Match or link needed", icon: Building2 },
   { key: "content_quality", label: "Content Quality Issues", sub: "Blocked or warning content", icon: AlertTriangle },
-  { dividerBefore: true, key: "jobs", label: "Reprocessing Jobs", sub: "Job history & status", icon: Zap },
-  { key: "resolved", label: "Resolved / Ignored", sub: "Closed findings", icon: Archive },
+  { key: "stale_briefs", label: "Stale Briefs", sub: "Meeting / decision prep", icon: Briefcase },
+  { key: "full_refresh", label: "Guarded Full Review", sub: "Selected findings only", icon: RefreshCw },
+  { dividerBefore: true, key: "resolved", label: "Resolved / Ignored / Skipped", sub: "Closed or deferred", icon: Archive },
+  { key: "jobs", label: "Action Jobs", sub: "Pending and completed", icon: Zap },
+  { key: "latest", label: "Run History", sub: "Previous explicit audits", icon: FileSearch },
 ];
 
 function countFor(key: AuditQueueKey, items: AuditItem[], jobs: ReprocessingJob[], qualityIssues: ContentQualityResult[]): number {
   const open = items.filter((i) => i.status === "open");
   switch (key) {
+    case "start_here": return open.length;
     case "critical": return open.filter((i) => i.severity === "critical").length;
     case "high": return open.filter((i) => i.severity === "high").length;
     case "review_required": return open.filter((i) => i.issue_type === "Needs Human Review").length;

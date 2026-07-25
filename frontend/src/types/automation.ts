@@ -1,4 +1,5 @@
 import type { Lead } from "./lead";
+import type { ContentQualityResult } from "./contentQuality";
 
 export type AutomationStageStatus =
   | "generated"
@@ -96,6 +97,10 @@ export type OutreachResult = {
   email?: unknown;
   whatsapp?: unknown;
   outreachInternalNote?: string;
+  relationshipType?: "CUSTOMER" | "SALES_PARTNER" | "INVESTOR" | "STRATEGIC_ADVISOR" | "";
+  relationshipConfidence?: string;
+  relationshipReviewRequired?: boolean;
+  relationshipReviewMessage?: string;
 };
 
 export type DuplicateCheck = {
@@ -119,6 +124,8 @@ export type AutomationDraftSnapshot = {
   b3?: B3Result | null;
   fit?: FitResult | null;
   outreach?: OutreachResult | null;
+  outreachQuality?: ContentQualityResult | null;
+  outreachQualityOverride?: { overrideByUser: true; overrideAt: string; overrideReason: string; overriddenQualityStatus: "warning"; qualityIssuesAtOverride: string[] } | null;
   manualLead?: Partial<Lead>;
   savedLead?: Lead | null;
   overwriteConfirmed?: boolean;
@@ -138,4 +145,31 @@ export type AutomationRunRecord = {
   errorMessage?: string;
   startedAt?: string;
   completedAt?: string;
+};
+
+export type PdfBatchItemStatus = "pending" | "processing" | "needs_review" | "failed" | "skipped" | "applied";
+export type PdfBatchItem = {
+  id: string;
+  fileName: string;
+  size: number;
+  status: PdfBatchItemStatus;
+  warning?: string;
+  error?: string;
+  parsed?: Partial<Lead>;
+  research?: ResearchResult;
+  duplicates?: Array<{ leadId: number; name: string; company: string; reasons: string[] }>;
+  duplicateRemoved?: boolean;
+  batchDuplicateOf?: string;
+  appliedLeadId?: number;
+};
+export type PdfBatch = {
+  id: number;
+  status: "draft" | "running" | "needs_review" | "completed";
+  canResume?: boolean;
+  createdAt: string;
+  startedAt?: string;
+  total: number;
+  counts: Partial<Record<PdfBatchItemStatus, number>>;
+  removedDuplicateFiles?: string[];
+  items: PdfBatchItem[];
 };

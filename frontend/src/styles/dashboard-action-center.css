@@ -1,0 +1,12 @@
+@media (min-width: 781px) {
+  .premiumShell:has(.decisionDashboard .dashboardOperations) { height: auto; min-height: 100vh; overflow: visible; }
+  .premiumWorkspace:has(.decisionDashboard .dashboardOperations) { height: auto; min-height: calc(100vh - var(--space-6)); grid-template-rows: auto auto; overflow: visible; }
+  .premiumWorkspace:has(.decisionDashboard .dashboardOperations) > main { height: auto; overflow: visible; }
+  .decisionDashboard:has(> .dashboardOperations) { height: auto; display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto; overflow: visible; }
+  .decisionDashboard:has(> .dashboardOperations) > * { grid-column: 1; grid-row: auto; }
+  .decisionDashboard:has(> .dashboardOperations) .dashboardCommandGrid { display: grid; grid-template-columns: minmax(0,1fr) clamp(270px,22vw,318px); gap: 12px; }
+  .decisionDashboard:has(> .dashboardOperations) .dashboardCommandGrid > .heroActionCard,
+  .decisionDashboard:has(> .dashboardOperations) .watchRail { grid-column: auto; grid-row: auto; height: 100%; min-height: 240px; }
+  .decisionDashboard:has(> .dashboardOperations) .dashboardBriefSection { grid-column: 1; grid-row: auto; height: 285px; }
+  .decisionDashboard:has(> .dashboardOperations) .urgentQueue { grid-column: 1; grid-row: auto; height: auto; }
+}

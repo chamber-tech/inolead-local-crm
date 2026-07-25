@@ -31,7 +31,9 @@ export function getContentQuality(id: number) {
 }
 
 export function latestCommunicationQuality(eventId: number, content?: string) {
-  return contentQualityChecksRepo.latestForEntity("communication_event", eventId, content === undefined ? undefined : hashContent(content));
+  const quality = contentQualityChecksRepo.latestForEntity("communication_event", eventId, content === undefined ? undefined : hashContent(content)) as any;
+  if (quality?.contentType === "outreach_message" && !String(quality.metadata?.ruleVersion || "").startsWith("quality-gate-v3")) return null;
+  return quality;
 }
 
 export function checkCommunicationEventQuality(eventId: number) {
@@ -52,7 +54,8 @@ function resolveInput(request: ContentQualityRequest): ContentQualityInput {
   const evidenceCount = Number((db.prepare("SELECT COUNT(*) AS count FROM source_evidence WHERE lead_id=? OR company_id=?")
     .get(lead.id, lead.primaryCompanyId || -1) as any)?.count || 0);
   const priorRelationship = Boolean(db.prepare(`SELECT id FROM communication_events
-    WHERE lead_id=? AND id!=? AND type IN ('outreach_sent','lead_reply','follow_up_sent','meeting_scheduled') LIMIT 1`).get(lead.id, event.id));
+    WHERE lead_id=? AND id!=? AND type IN ('outreach_sent','lead_reply','follow_up_sent','meeting_scheduled')
+      AND COALESCE(json_extract(metadata_json, '$.isRemovedFromActiveThread'), 0) != 1 LIMIT 1`).get(lead.id, event.id));
   const meetingConfirmed = Boolean(db.prepare("SELECT id FROM meetings WHERE lead_id=? LIMIT 1").get(lead.id));
   const channel = String(event.channel || request.channel || "").toLowerCase();
   return {
@@ -61,7 +64,8 @@ function resolveInput(request: ContentQualityRequest): ContentQualityInput {
     sourceFacts: { leadName: lead.name || "", companyName: lead.accountName || lead.company || "", role: lead.jobTitle || "",
       knownEmails: [lead.email].filter(Boolean), knownPhones: [lead.phone].filter(Boolean), pricingSupplied: false,
       priorRelationship, meetingConfirmed, sourceText: event.type === "lead_reply" ? event.body : "",
-      hasSourceEvidence: evidenceCount > 0, confidence: lead.confidence || "" },
+      hasSourceEvidence: evidenceCount > 0, confidence: lead.confidence || "",
+      relationshipType: event.metadata?.relationshipType || lead.relationshipType || "" },
     controls: { autoSend: false, sendConfirmed: false,
       deliveryMode: channel === "email" ? "confirmation_only" : ["linkedin", "whatsapp"].includes(channel) ? "copy_only" : "internal" }
   };

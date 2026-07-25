@@ -19,6 +19,27 @@ export type CommunicationEventInput = {
   requiresResponse?: boolean;
   nextAction?: string;
   qualityOverride?: boolean;
+  qualityOverrideAcknowledgement?: string;
+  clientOccurredAt?: string;
+  clientTimeZone?: string;
+  clientUtcOffsetMinutes?: number;
+};
+
+export type CommunicationCorrectionMetadata = {
+  isRemovedFromActiveThread?: boolean;
+  removedAt?: string;
+  removedReason?: string;
+  removedByUser?: boolean;
+  restoredAt?: string;
+  restoredByUser?: boolean;
+  editedAt?: string;
+  editReason?: string;
+  correctionType?: string;
+  originalContentSnapshot?: Record<string, unknown>;
+  correctionHistory?: Array<Record<string, unknown>>;
+  statusBeforeRemoval?: string;
+  wasCurrentDraftBeforeRemoval?: boolean;
+  requiresResponseBeforeRemoval?: boolean;
 };
 
 const select = `SELECT id, lead_id AS leadId, company_id AS companyId, type, channel, direction,
@@ -31,6 +52,12 @@ const select = `SELECT id, lead_id AS leadId, company_id AS companyId, type, cha
 export const communicationEventsRepo = {
   listForLead(leadId: number) {
     return db.prepare(`${select} WHERE lead_id=? ORDER BY created_at DESC, id DESC`).all(leadId).map(hydrate);
+  },
+  listActiveForLead(leadId: number) {
+    return this.listForLead(leadId).filter((event: any) => !event.isRemovedFromActiveThread);
+  },
+  listRemovedForLead(leadId: number) {
+    return this.listForLead(leadId).filter((event: any) => event.isRemovedFromActiveThread);
   },
   get(id: number) {
     const row = db.prepare(`${select} WHERE id=?`).get(id);
@@ -76,5 +103,8 @@ export const communicationEventsRepo = {
 function hydrate(row: any) {
   let metadata: Record<string, unknown> = {};
   try { metadata = JSON.parse(row.metadataJson || "{}"); } catch { metadata = {}; }
-  return { ...row, isCurrentDraft: Boolean(row.isCurrentDraft), requiresResponse: Boolean(row.requiresResponse), metadata };
+  return { ...row, isCurrentDraft: Boolean(row.isCurrentDraft), requiresResponse: Boolean(row.requiresResponse), metadata,
+    isRemovedFromActiveThread: metadata.isRemovedFromActiveThread === true,
+    editedAt: typeof metadata.editedAt === "string" ? metadata.editedAt : undefined,
+    correctionType: typeof metadata.correctionType === "string" ? metadata.correctionType : undefined };
 }

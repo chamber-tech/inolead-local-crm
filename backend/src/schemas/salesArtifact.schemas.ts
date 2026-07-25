@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 export const artifactTypes = [
+  "customer_system_fit_plan", "client_solution_fit_note", "partner_opportunity_map",
+  "investment_growth_brief", "portfolio_systems_opportunity_map", "meeting_proposal",
+  "scope_outline", "follow_up_summary",
   "executive_proposal", "short_business_proposal", "technical_scope_draft",
   "meeting_follow_up_proposal", "executive_presentation_deck", "meeting_follow_up_deck",
   "one_page_company_opportunity_brief", "inofamily_capability_brief",

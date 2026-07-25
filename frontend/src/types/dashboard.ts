@@ -85,6 +85,37 @@ export type ImportantEvent = {
 
 export type QuietState = { show: boolean; title: string; next_focus: string };
 
+export type DashboardQueueItem = {
+  key: string;
+  title: string;
+  entity: string;
+  reason: string;
+  severity: "critical" | "high" | "medium" | "low" | "info";
+  status: string;
+  queueKey?: string;
+  queueLabel?: string;
+  action: { label: string; page: string; entityType?: string; entityId?: number };
+};
+
+export type DashboardActionQueue = {
+  key: string;
+  label: string;
+  meaning: string;
+  whyItMatters: string;
+  count: number;
+  action: { label: string; page: string };
+  items: DashboardQueueItem[];
+};
+
+export type DashboardOperations = {
+  generatedAt: string;
+  mode: "deterministic_live";
+  widgets: Array<{ key: string; label: string; count: number; meaning: string; whyItMatters: string; action: { label: string; page: string } }>;
+  queues: DashboardActionQueue[];
+  nextBestActions: DashboardQueueItem[];
+  auditSummary: { open: number; highRisk: number; action: { label: string; page: string } };
+};
+
 export type DashboardCommandCenter = {
   critical_actions: CriticalAction[];
   decision_briefs: DashboardBrief[];
@@ -96,4 +127,5 @@ export type DashboardCommandCenter = {
   quiet_state: QuietState;
   daily_brief: DashboardBrief | null;
   generation_mode?: string;
+  operations?: DashboardOperations;
 };

@@ -3,6 +3,11 @@ import type { OutreachResult } from "../../types/automation";
 import { excerpt, hasValue, reportText } from "./AutomationResultPreview";
 
 export function OutreachDraftPanel({ outreach, onDetails }: { outreach: OutreachResult; onDetails: () => void }) {
+  if (outreach.relationshipReviewRequired) return <article className="automationOutreachPanel automationOutreachReviewNeeded">
+    <header><div><span className="uiEyebrow">Draft outreach</span><h2>Relationship review needed</h2></div></header>
+    <blockquote>{outreach.relationshipReviewMessage || "Relationship type needs review before outreach generation."}</blockquote>
+    <p>Select or confirm whether this outreach is for a customer, sales partner, investor, or strategic advisor before generating a message.</p>
+  </article>;
   const primary = outreach.linkedin || outreach.email || outreach.whatsapp;
   const channels = [
     { key: "LinkedIn", icon: MessageSquareText, value: outreach.linkedin },

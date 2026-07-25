@@ -21,6 +21,12 @@ This file is the navigation index for historical phase reports.
 - AWS Bedrock remains reserved/pending until AWS account verification and Bedrock access are fixed.
 - Do not run AWS live smoke tests until account/model access is confirmed.
 
+## Current Reports
+
+| Phase | File | Title |
+| --- | --- | --- |
+| 50D | `50d_audit_action_center_ux_triage_selection_safety_report.md` | Audit Action Center UX, Triage Logic, and Selection Safety |
+
 ## Archived Reports
 
 | Order | File | Title |

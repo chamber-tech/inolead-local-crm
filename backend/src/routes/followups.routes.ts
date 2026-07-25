@@ -25,5 +25,6 @@ followupsRouter.post("/ai/generate-followup", asyncRoute(async (req, res) => {
 }));
 followupsRouter.post("/ai/improve-message", asyncRoute(async (req, res) => {
   const lead = req.body.leadId ? getLead(Number(req.body.leadId)) : req.body.lead;
-  res.json(await improveMessage(lead, String(req.body.message || "")));
+  res.json(await improveMessage({ ...((lead as any) || {}), requestedChannel: String(req.body.channel || (lead as any)?.platform || "linkedin") },
+    String(req.body.message || ""), String(req.body.instruction || "").slice(0, 1000)));
 }));

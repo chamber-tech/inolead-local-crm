@@ -7,5 +7,5 @@ export const askRouter = Router();
 
 askRouter.post("/ask/query", (req, res) => {
   const input = parseBody(askQuerySchema, req.body);
-  res.json(answerAskInoLead({ query: input.query, mode: input.mode, includeSources: input.includeSources }));
+  res.json(answerAskInoLead({ query: input.query, mode: input.mode, includeSources: input.includeSources, entityContext: input.entityContext }));
 });

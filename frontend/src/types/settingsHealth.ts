@@ -14,6 +14,7 @@ export type HealthLog = {
   action: string;
   status: string;
   message: string;
+  likelyAction?: string;
   retryAvailable: boolean;
   createdAt: string;
 };

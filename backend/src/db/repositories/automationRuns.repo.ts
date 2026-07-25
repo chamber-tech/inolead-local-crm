@@ -23,6 +23,24 @@ export const automationRunsRepo = {
       LIMIT ?`).all(Math.max(1, Math.min(100, limit))) as any[];
     return rows.map((row) => runRecord(row));
   },
+  createPdfBatch(snapshot: unknown) {
+    const result = db.prepare(`INSERT INTO automation_runs
+      (run_type, status, stage_summary_json) VALUES ('pdf_batch', 'draft', ?)`)
+      .run(JSON.stringify([batchSnapshot(snapshot)]));
+    return Number(result.lastInsertRowid);
+  },
+  getPdfBatch(id: number) {
+    const run = this.get(id);
+    if (!run || run.runType !== "pdf_batch") return null;
+    return { ...run, batchSnapshot: latestBatchSnapshot(run.stageSummary) };
+  },
+  updatePdfBatch(id: number, status: string, snapshot: unknown, errorMessage = "") {
+    const result = db.prepare(`UPDATE automation_runs SET status=?, stage_summary_json=?, error_message=?,
+      completed_at=CASE WHEN ? IN ('completed','cancelled') THEN CURRENT_TIMESTAMP ELSE NULL END
+      WHERE id=? AND run_type='pdf_batch'`)
+      .run(status, JSON.stringify([batchSnapshot(snapshot)]), errorMessage, status, id);
+    return result.changes > 0;
+  },
   createDraft(input: { leadId?: number | null; companyId?: number | null; opportunityId?: number | null; snapshot: unknown }) {
     const stages = [draftSnapshot(input.snapshot)];
     const result = db.prepare(`INSERT INTO automation_runs
@@ -94,8 +112,18 @@ function draftSnapshot(snapshot: unknown) {
   return { stage: "draft_snapshot", status: "draft", saved_at: new Date().toISOString(), snapshot: safeObject(snapshot) };
 }
 
+function batchSnapshot(snapshot: unknown) {
+  return { stage: "pdf_batch_snapshot", status: "saved", saved_at: new Date().toISOString(), snapshot: safeObject(snapshot) };
+}
+
 function latestDraftSnapshot(stages: unknown[]) {
   const snapshots = stages.filter((item: any) => item?.stage === "draft_snapshot");
+  const latest = snapshots[snapshots.length - 1] as any;
+  return safeObject(latest?.snapshot);
+}
+
+function latestBatchSnapshot(stages: unknown[]) {
+  const snapshots = stages.filter((item: any) => item?.stage === "pdf_batch_snapshot");
   const latest = snapshots[snapshots.length - 1] as any;
   return safeObject(latest?.snapshot);
 }

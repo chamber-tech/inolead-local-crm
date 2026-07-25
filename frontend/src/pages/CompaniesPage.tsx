@@ -3,10 +3,11 @@ import { Building2, LayoutGrid, List, UserRoundSearch } from "lucide-react";
 import { companiesApi } from "../api/companies.api";
 import { EmptyState, PriorityChip } from "../components/ui";
 import type { Company } from "../types/company";
+import { messageOf } from "../utils/errors";
 
 export function CompaniesPage({ onOpen, onFindContacts }: { onOpen:(id:number)=>void; onFindContacts:(id:number)=>void }) {
   const [companies,setCompanies]=useState<Company[]>([]); const [view,setView]=useState<"deck"|"list">("deck"); const [filter,setFilter]=useState("all"); const [loading,setLoading]=useState(true); const [error,setError]=useState("");
-  useEffect(()=>{companiesApi.list().then(setCompanies).catch((e)=>setError(e instanceof Error?e.message:String(e))).finally(()=>setLoading(false));},[]);
+  useEffect(()=>{companiesApi.list().then(setCompanies).catch((error)=>setError(messageOf(error))).finally(()=>setLoading(false));},[]);
   const visible=useMemo(()=>companies.filter((company)=>{if(filter==="with-leads")return Number(company.knownLeads)>0;if(filter==="no-leads")return !Number(company.knownLeads);if(filter==="needs-b3")return !company.hasB3;if(filter==="needs-inofit")return !company.hasInofit;if(filter==="high")return Number(company.priorityScore)>=80;return true;}),[companies,filter]);
   if(loading)return <div className="profileLoading"><span/><b>Loading company accounts…</b></div>;
   if(error)return <EmptyState title="Companies unavailable" description={error}/>;

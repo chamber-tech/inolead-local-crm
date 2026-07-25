@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { AutomationDraftSnapshot, AutomationRunRecord, B3Result, DuplicateCheck, FitResult, OutreachResult, ResearchResult } from "../types/automation";
+import type { AutomationDraftSnapshot, AutomationRunRecord, B3Result, DuplicateCheck, FitResult, OutreachResult, PdfBatch, ResearchResult } from "../types/automation";
 import type { Lead } from "../types/lead";
 
 export const automationApi = {
@@ -18,11 +18,25 @@ export const automationApi = {
   buildOutreach: (input: unknown) => api<OutreachResult>("/automation/outreach", { method: "POST", body: input }),
   duplicates: (lead: Lead) => api<{ duplicates: unknown[] }>("/leads/duplicates", { method: "POST", body: lead }),
   createLead: (lead: Lead) => api<{ lead: Lead }>("/leads", { method: "POST", body: lead }),
-  updateLead: (id: number, lead: Lead) => api<{ lead: Lead }>(`/leads/${id}`, { method: "PUT", body: lead })
+  updateLead: (id: number, lead: Lead) => api<{ lead: Lead }>(`/leads/${id}`, { method: "PUT", body: lead }),
+  createPdfBatch: (files: File[]) => uploadMany<PdfBatch>("/automation/pdf-batch", files),
+  getPdfBatch: (id: number) => api<PdfBatch>(`/automation/pdf-batch/${id}`),
+  removePdfBatchItem: (id: number, itemId: string) => api<PdfBatch>(`/automation/pdf-batch/${id}/items/${encodeURIComponent(itemId)}`, { method: "DELETE" }),
+  startPdfBatch: (id: number) => api<PdfBatch>(`/automation/pdf-batch/${id}/start`, { method: "POST", body: {} }),
+  retryPdfBatchItem: (id: number, itemId: string) => api<PdfBatch>(`/automation/pdf-batch/${id}/items/${encodeURIComponent(itemId)}/retry`, { method: "POST", body: {} }),
+  skipPdfBatchItem: (id: number, itemId: string) => api<PdfBatch>(`/automation/pdf-batch/${id}/items/${encodeURIComponent(itemId)}/skip`, { method: "POST", body: {} }),
+  applyPdfBatchItem: (id: number, itemId: string, input: { confirm: true; resolution: "create_new" | "update_existing"; leadId?: number; lead: Partial<Lead> }) =>
+    api<{ batch: PdfBatch; lead: Lead }>(`/automation/pdf-batch/${id}/items/${encodeURIComponent(itemId)}/apply`, { method: "POST", body: input })
 };
 
 function upload<T>(path: string, file: File) {
   const form = new FormData();
   form.append("pdf", file);
+  return api<T>(path, { method: "POST", body: form, raw: true });
+}
+
+function uploadMany<T>(path: string, files: File[]) {
+  const form = new FormData();
+  files.forEach((file) => form.append("pdfs", file));
   return api<T>(path, { method: "POST", body: form, raw: true });
 }

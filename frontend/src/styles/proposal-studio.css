@@ -224,3 +224,61 @@
   .proposalStudioGrid, .contextRailStack, .artifactSummaryGrid, .outlineGrid { grid-template-columns: 1fr; }
   .artifactQueueRail, .contextRailStack { position: static; }
 }
+
+/* Phase 42 decision-first artifact studio */
+.proposalStudioGrid { grid-template-columns: 268px minmax(480px, 1fr) 300px; }
+.artifactContextRail { grid-column: auto; }
+.artifactQueueRail { max-height: calc(100vh - 112px); overflow: hidden; align-content: start; }
+.artifactQueueRail nav { display: grid; gap: 5px; max-height: 340px; overflow: auto; }
+.proposalSearch { min-height: 38px; display: flex; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: rgba(255,255,255,.82); }
+.proposalSearch input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font: inherit; color: var(--text-main); }
+.proposalFilters { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.proposalFilters select { width: 100%; min-height: 34px; padding: 6px 9px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: rgba(255,255,255,.82); color: var(--text-main); }
+.artifactQueueRail nav button { min-height: 50px; padding: 7px 9px; }
+.artifactQueueRail nav button small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.artifactQueueRail .artifactListStrip { max-height: none; min-height: 116px; padding: 0; border: 0; border-top: 1px solid var(--border-soft); border-radius: 0; box-shadow: none; background: transparent; }
+.artifactQueueRail .artifactListStrip button { min-height: 78px; padding: 9px; display: flex; }
+.artifactQueueRail .artifactListStrip button span { display: grid; gap: 3px; width: 100%; }
+.artifactQueueRail .artifactListStrip button em { color: var(--text-muted); font-size: 10px; white-space: normal; line-height: 1.3; }
+.artifactWorkspaceHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.artifactWorkspaceHeader h2 { margin: 2px 0 4px; font-size: clamp(20px, 2vw, 27px); }
+.artifactWorkspaceHeader p { margin: 0; color: var(--text-muted); }
+.artifactWorkspaceHeader > div:last-child { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 310px; }
+.relationshipChip { padding: 6px 9px; border: 1px solid var(--border-soft); border-radius: 999px; background: rgba(0,0,0,.035); font-size: 11px; font-weight: 800; }
+.artifactSourceStrip { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+.artifactSourceStrip > div { min-height: 68px; padding: 9px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: rgba(255,255,255,.74); }
+.artifactSourceStrip small,.artifactSourceStrip b { display: block; }
+.artifactSourceStrip small { margin-bottom: 5px; color: var(--text-muted); text-transform: uppercase; font-size: 10px; font-weight: 800; }
+.artifactSourceStrip b { line-height: 1.35; font-size: 12px; }
+.structuredArtifactEditor { display: grid; gap: 9px; }
+.structuredArtifactEditor > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: rgba(0,0,0,.025); }
+.structuredArtifactEditor h3 { margin: 2px 0 0; font-size: 17px; }
+.structuredArtifactEditor article { padding: 11px; border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: rgba(255,255,255,.76); }
+.structuredArtifactEditor article > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.structuredArtifactEditor label { font-weight: 850; }
+.structuredArtifactEditor textarea,.sectionImprove input { width: 100%; padding: 10px 11px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: rgba(255,255,255,.9); color: var(--text-main); font: inherit; line-height: 1.5; resize: vertical; }
+.sectionImprove { display: grid; grid-template-columns: 1fr auto; gap: 7px; margin-top: 7px; }
+.contextLinkRow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.contextLinkRow button { display: inline-flex; align-items: center; gap: 5px; }
+.relationshipGuard { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid rgba(196,135,26,.24); border-radius: var(--radius-md); background: rgba(196,135,26,.08); color: #765317; line-height: 1.45; }
+.relationshipGuard svg { flex: 0 0 auto; margin-top: 2px; }
+.artifactBodyPreview > b { display: block; margin-top: 12px; color: var(--text-muted); }
+.exportOptions small { color: var(--text-muted); line-height: 1.5; }
+
+@media (max-width: 1320px) {
+  .proposalStudioGrid { grid-template-columns: 230px minmax(430px,1fr) 260px; gap: 10px; }
+  .artifactSourceStrip { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .contextRailStack { grid-template-columns: 1fr; position: sticky; }
+}
+@media (max-width: 1100px) {
+  .proposalStudioGrid { grid-template-columns: 220px minmax(0,1fr); }
+  .artifactContextRail { grid-column: 1 / -1; }
+  .contextRailStack { position: static; grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .proposalStudioGrid,.contextRailStack,.artifactSourceStrip { grid-template-columns: 1fr; }
+  .artifactQueueRail { position: static; max-height: none; }
+  .artifactQueueRail nav { grid-template-columns: repeat(2,minmax(0,1fr)); max-height: none; }
+  .artifactWorkspaceHeader,.structuredArtifactEditor > header { flex-direction: column; align-items: stretch; }
+  .sectionImprove { grid-template-columns: 1fr; }
+}

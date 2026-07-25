@@ -67,6 +67,13 @@ export type SalesArtifactItem = {
   sourceLabel?: string;
   lifecycleState?: EngagementLifecycleState | "";
   engagementLifecycle?: EngagementLifecycle | null;
+  relationshipType?: "CUSTOMER" | "SALES_PARTNER" | "INVESTOR" | "STRATEGIC_ADVISOR" | "";
+  relationshipConfidence?: string;
+  relationshipEvidence?: string;
+  qualityStatus?: "not_checked" | "passed" | "warning" | "blocked";
+  qualityScore?: number | null;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type SalesArtifactContext = {

@@ -2,11 +2,14 @@ import { db } from "../db";
 import { todayIso } from "../utils";
 import { globalSearch } from "./globalSearch.service";
 import { listNotifications } from "./notificationCenter.service";
+import { getLead } from "./leads.service";
+import { communicationEventsRepo } from "../db/repositories/communicationEvents.repo";
 
 export type AskMode = "deterministic" | "ai_synthesis";
 
-export function answerAskInoLead(input: { query: string; mode: AskMode; includeSources?: boolean }) {
+export function answerAskInoLead(input: { query: string; mode: AskMode; includeSources?: boolean; entityContext?: { type?: string; id?: number } }) {
   const query = normalize(input.query);
+  if (input.entityContext?.type === "lead" && input.entityContext.id) return leadContextAnswer(input.entityContext.id, query);
   if (input.mode === "ai_synthesis") {
     return {
       answer: "AI synthesis is available only after a bounded, explicit generation workflow is wired. For now, I returned the safest local answer instead.",
@@ -47,6 +50,102 @@ export function answerAskInoLead(input: { query: string; mode: AskMode; includeS
     source_summary: "Global local search across CRM entities.",
     actions: entities.length ? [{ type: "open_page", label: "Open All Leads", page: "leads" }] : [{ type: "open_page", label: "Open Dashboard", page: "dashboard" }]
   });
+}
+
+function leadContextAnswer(leadId: number, query: string) {
+  const lead = getLead(leadId) as any;
+  if (!lead) throw new Error("Selected lead context was not found.");
+  const events = communicationEventsRepo.listForLead(leadId) as any[];
+  const replies = events.filter((event) => event.type === "lead_reply");
+  const currentDraft = events.find((event) => event.isCurrentDraft);
+  const latestReply = replies[0];
+  const latestEvent = events[0];
+  const sentEvent = events.find((event) => event.status === "sent" || String(event.type || "").endsWith("_sent"));
+  const followupDue = Boolean(sentEvent && !latestReply && lead.dateToFollowup && String(lead.dateToFollowup).slice(0, 10) <= todayIso());
+  const company = clean(lead.accountName || lead.company || "Company not set");
+  const context = [lead.p3Snapshot || lead.p3Card ? "P3" : "", lead.b3Snapshot || lead.b3Card ? "B3" : "", lead.inofitOffer ? "InoFit" : "", events.length ? "conversation history" : ""].filter(Boolean);
+  const missing = [!(lead.p3Snapshot || lead.p3Card) && "P3", !(lead.b3Snapshot || lead.b3Card) && "B3", !lead.inofitOffer && "InoFit"].filter(Boolean) as string[];
+  const asksSummary = /summary|history|summar|خلاصه|تاریخچه/.test(query);
+  const asksIdentity = /who\s+is|who's|tell me about|این\s*لید\s*(کیه|کیست)|این\s*(فرد|شخص)\s*(کیه|کیست)|درباره.*لید/.test(query);
+  const asksLatestStatus = /latest.*status|current.*status|status.*lead|آخرین.*وضعیت|وضعیت.*(لید|فعلی|الان|کنونی)|الان.*(مرحله|کجاست)/.test(query);
+  const persian = /[\u0600-\u06ff]/.test(query);
+  const recommended = latestReply && !currentDraft
+    ? "Prepare a reviewed response to the latest lead reply."
+    : currentDraft
+      ? `Review the current ${clean(currentDraft.channel || "message")} draft, run quality check, then use the channel-specific confirmed delivery path.`
+      : followupDue
+        ? "Generate and review a follow-up draft; nothing should be sent automatically."
+        : sentEvent
+          ? "Keep the conversation in awaiting-reply state and capture the lead reply when it arrives."
+          : "Create the first reviewed outreach draft from the selected lead and account context.";
+  const stage = latestReply && !currentDraft ? "needs response" : currentDraft ? "draft ready" : followupDue ? "follow-up due" : sentEvent ? "awaiting reply" : "needs outreach";
+  const role = clean(lead.jobTitle || "Role not set");
+  const relationshipContext = leadRelationshipContext(lead);
+  const latestEventText = latestEvent ? describeLeadEvent(latestEvent) : "no timeline event recorded";
+  const answer = persian
+    ? asksIdentity
+      ? `${clean(lead.name)}، ${role} در ${company} است. زمینه ثبت‌شده در CRM: ${relationshipContext}. مرحله فعلی گفت‌وگو: ${stageFa(stage)}. آخرین رویداد: ${eventFa(latestEventText)}. گام پیشنهادی بعدی: ${recommendationFa(recommended)} هیچ رکوردی تغییر نکرد و هیچ پیامی ارسال نشد.`
+      : asksLatestStatus
+        ? `وضعیت فعلی ${clean(lead.name)}: ${stageFa(stage)}. آخرین رویداد: ${eventFa(latestEventText)}. ${currentDraft ? "یک پیش‌نویس فعال برای بازبینی وجود دارد" : "پیش‌نویس فعالی وجود ندارد"} و ${replies.length} پاسخ لید ثبت شده است. گام بعدی: ${recommendationFa(recommended)} هیچ رکوردی تغییر نکرد و هیچ پیامی ارسال نشد.`
+        : asksSummary
+          ? `${clean(lead.name)} در ${company}، ${events.length} رویداد گفت‌وگو، ${replies.length} پاسخ لید و ${currentDraft ? "یک پیش‌نویس فعال" : "بدون پیش‌نویس فعال"} دارد. زمینه CRM: ${relationshipContext}. گام بعدی: ${recommendationFa(recommended)} هیچ رکوردی تغییر نکرد و هیچ پیامی ارسال نشد.`
+          : `${clean(lead.name)}، ${role} در ${company} است. زمینه CRM: ${relationshipContext}. وضعیت گفت‌وگو ${stageFa(stage)} است؛ آخرین رویداد ${eventFa(latestEventText)} و گام بعدی ${recommendationFa(recommended)} است. هیچ رکوردی تغییر نکرد و هیچ پیامی ارسال نشد.`
+    : asksIdentity
+      ? `${clean(lead.name)} is ${role} at ${company}. CRM context: ${relationshipContext}. Current conversation stage: ${stage}. Latest event: ${latestEventText}. Recommended next step: ${recommended} No record was changed and no message was sent.`
+      : asksLatestStatus
+        ? `${clean(lead.name)} is currently ${stage}. Latest event: ${latestEventText}. There ${currentDraft ? "is one active draft awaiting review" : "is no active draft"}, and ${replies.length} lead reply/replies are recorded. Next action: ${recommended} No record was changed and no message was sent.`
+        : asksSummary
+          ? `${clean(lead.name)} at ${company} has ${events.length} recorded conversation event(s), ${replies.length} lead reply/replies, and ${currentDraft ? "one active draft" : "no active draft"}. CRM context: ${relationshipContext}. Next action: ${recommended} No record was changed and no message was sent.`
+          : `${clean(lead.name)} is ${role} at ${company}. CRM context: ${relationshipContext}. The conversation is ${stage}; the latest event is ${latestEventText}. Next action: ${recommended} No record was changed and no message was sent.`;
+  return baseAnswer({
+    answer,
+    entities: [entity("lead", lead.id, lead.name, `${clean(lead.jobTitle || "Role not set")} · ${company}`, "conversations"), ...(lead.primaryCompanyId ? [entity("company", lead.primaryCompanyId, company, "Selected lead account", "companyProfile")] : [])],
+    counts: { conversationEvents: events.length, leadReplies: replies.length, activeDrafts: currentDraft ? 1 : 0 },
+    recommendations: [recommended, lead.priorityAction && clean(lead.priorityAction) !== recommended ? clean(lead.priorityAction) : "Keep every generated message reviewable before copy or send."].filter(Boolean),
+    source_summary: `Selected lead, account, ${context.join(", ") || "stored CRM profile"}. No record was changed and no message was sent.`,
+    limitations: missing.length ? [`Missing context: ${missing.join(", ")}. The recommendation stays conservative until those fields are reviewed.`] : [] ,
+    actions: [{ type: "open_entity", label: "Keep this conversation open", page: "conversations", entityType: "lead", entityId: lead.id }]
+  });
+}
+
+function leadRelationshipContext(lead: any) {
+  const card = String(lead.p3Card || "");
+  const snapshot = String(lead.p3Snapshot || "");
+  const persona = labeledValue(card, "Persona") || labeledValue(card, "Best Angle") || labeledValue(snapshot, "Executive Summary");
+  return truncate(safeNarrative(persona || lead.contactCategory || lead.messageType || "Stored profile context is limited"), 220);
+}
+
+function labeledValue(value: string, label: string) {
+  const match = value.match(new RegExp(`(?:^|\\n)${label}:\\s*([^\\n]+)`, "i"));
+  return clean(match?.[1] || "");
+}
+
+function safeNarrative(value: string) {
+  return clean(value).replace(/[{}\[\]"]/g, "").replace(/\[object Object\]/gi, "Content unavailable");
+}
+
+function describeLeadEvent(event: any) {
+  const type = clean(String(event.type || "event").replace(/_/g, " "));
+  const channel = clean(event.channel || "internal");
+  const status = clean(event.status || "recorded");
+  return `${type} via ${channel} (${status})`;
+}
+
+function stageFa(stage: string) {
+  return ({ "needs response": "نیازمند پاسخ", "draft ready": "پیش‌نویس آماده بازبینی", "follow-up due": "پیگیری سررسیدشده", "awaiting reply": "در انتظار پاسخ", "needs outreach": "نیازمند شروع اوتریچ" } as Record<string, string>)[stage] || stage;
+}
+
+function eventFa(value: string) {
+  return value.replace("no timeline event recorded", "هنوز رویدادی ثبت نشده").replace(" via ", " از کانال ").replace("recorded", "ثبت‌شده").replace("message copied", "کپی پیام").replace("lead reply", "پاسخ لید").replace("outreach draft", "پیش‌نویس اوتریچ");
+}
+
+function recommendationFa(value: string) {
+  if (/Prepare a reviewed response/i.test(value)) return "یک پاسخ بازبینی‌پذیر برای آخرین پاسخ لید آماده شود.";
+  if (/Review the current/i.test(value)) return "پیش‌نویس فعلی بازبینی و کنترل کیفیت شود و سپس از مسیر تأییدشده همان کانال استفاده شود.";
+  if (/Generate and review a follow-up/i.test(value)) return "یک پیگیری قابل بازبینی تولید شود؛ هیچ ارسال خودکاری انجام نشود.";
+  if (/awaiting-reply/i.test(value)) return "گفت‌وگو در وضعیت انتظار پاسخ بماند و پاسخ لید هنگام دریافت ثبت شود.";
+  if (/Create the first reviewed outreach/i.test(value)) return "اولین پیش‌نویس اوتریچ با استفاده از زمینه لید و شرکت ساخته و بازبینی شود.";
+  return value;
 }
 
 function todayAnswer() {

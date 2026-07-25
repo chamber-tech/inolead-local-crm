@@ -13,6 +13,7 @@ type QualityRequest = {
 };
 
 export const contentQualityApi = {
+  issues: () => api<ContentQualityResult[]>("/content-quality/issues"),
   check: (input: QualityRequest) => api<ContentQualityResult>("/content-quality/check", { method: "POST", body: input }),
   aiReview: (input: QualityRequest) => api<ContentQualityResult>("/content-quality/ai-review", { method: "POST", body: { ...input, confirm: true } }),
   forEntity: (entityType: string, entityId: number) => api<ContentQualityResult[]>(`/content-quality/entity/${encodeURIComponent(entityType)}/${entityId}`),

@@ -1,18 +1,58 @@
 import { ArrowRight, Building2, CheckCircle2, Clock3, Users } from "lucide-react";
 import type { CompanyIntelligence, CompanyTimelineEvent } from "../../types/company";
 import type { AuditItem, Lead } from "../../types/lead";
+import { DecisionCopy, DecisionWidget } from "../intelligence";
 import { EmptyState, GlassPanel, PriorityChip, StatusChip } from "../ui";
-import { intelligenceSections, short } from "../leads/lead-display";
-import { Deck } from "../intelligence/Deck";
+import { intelligenceSections, short, widgetPreview, type IntelligenceSection } from "../leads/lead-display";
 import { useMemo, useState } from "react";
 
-export function AccountIntelligenceCard({ company, brief }: { company: CompanyIntelligence; brief: any }) { const p=brief?.payload||{}; const b3=intelligenceSections(company.b3?.snapshot || company.b3?.card, "companyB3", { maxSections: 1 }); return <GlassPanel><div className="moduleTitle"><div><span className="uiEyebrow">Account intelligence card</span><h2>Executive summary</h2></div></div><dl className="accountFacts"><div><dt>Why it matters</dt><dd>{short(p.main_opportunity||b3[0]?.body,180)}</dd></div><div><dt>Best entry</dt><dd>{p.best_entry_person?.name||"Contact discovery"}</dd></div><div><dt>Relationship</dt><dd>{company.leads.length ? `${company.leads.length} known contact${company.leads.length===1?"":"s"}`:"No known contacts"}</dd></div><div><dt>Next action</dt><dd>{short(p.next_company_action,150)}</dd></div></dl></GlassPanel>; }
+export function AccountIntelligenceCard({ company, brief }: { company: CompanyIntelligence; brief: any }) {
+  const p = brief?.payload || {};
+  const b3 = intelligenceSections(company.b3?.snapshot || company.b3?.card, "companyB3");
+  const opportunity = widgetPreview(p.main_opportunity || companyBody(b3, ["opportunityHypothesis", "businessContext"]), { maxSentence: 155, maxBullets: 1 });
+  const nextAction = widgetPreview(p.next_company_action || companyBody(b3, ["nextBestAction"]), { maxSentence: 145, maxBullets: 1 });
+  return <GlassPanel className="accountIntelligenceCard"><div className="moduleTitle"><div><span className="uiEyebrow">Account at a glance</span><h2>Entry readiness</h2></div></div><dl className="accountFacts"><div><dt>Why it matters</dt><dd><DecisionCopy preview={opportunity}/></dd></div><div><dt>Best entry</dt><dd>{p.best_entry_person?.name || "Contact discovery"}</dd></div><div><dt>Relationship</dt><dd>{company.leads.length ? `${company.leads.length} known contact${company.leads.length===1?"":"s"}`:"No known contacts"}</dd></div><div className="accountNextAction"><dt>Next action</dt><dd><DecisionCopy preview={nextAction}/></dd></div></dl></GlassPanel>;
+}
 
-export function RelationshipMap({ leads, bestId, onOpen }: { leads: Lead[]; bestId?: number; onOpen:(id:number)=>void }) { return <GlassPanel className="companyRelationship"><div className="moduleTitle"><div><span className="uiEyebrow">Relationship map</span><h2>Known contacts</h2></div><span className="uiChip tone-neutral">{leads.length}</span></div>{leads.length?<div className="relationshipContactList">{leads.slice(0,6).map((lead)=><button key={lead.id} onClick={()=>onOpen(Number(lead.id))} className={lead.id===bestId?"bestEntry":""}><span className="contactNode">{lead.name?.[0]}</span><span><b>{lead.name}</b><small>{lead.jobTitle||"Role unavailable"}</small></span><PriorityChip level={lead.priorityLevel}/><StatusChip status={lead.answer?"Replied":lead.dateMsgSent?"Contacted":lead.msg?"Message ready":"New"}/><ArrowRight size={15}/></button>)}</div>:<EmptyState title="No known leads" description="Start with contact discovery before outreach." icon={<Users size={20}/>} />}</GlassPanel>; }
+export function RelationshipMap({ leads, bestId, onOpen }: { leads: Lead[]; bestId?: number; onOpen:(id:number)=>void }) { return <GlassPanel className="companyRelationship"><div className="moduleTitle"><div><span className="uiEyebrow">Relationship map</span><h2>Known contacts</h2></div><span className="uiChip tone-neutral">{leads.length}</span></div>{leads.length?<><div className="relationshipContactList">{leads.slice(0,4).map((lead)=><button key={lead.id} onClick={()=>onOpen(Number(lead.id))} className={lead.id===bestId?"bestEntry":""}><span className="contactNode">{lead.name?.[0]}</span><span><b>{lead.name}</b><small>{lead.jobTitle||"Role unavailable"}</small></span><PriorityChip level={lead.priorityLevel}/><StatusChip status={lead.answer?"Replied":lead.dateMsgSent?"Contacted":lead.msg?"Message ready":"New"}/><ArrowRight size={15}/></button>)}</div>{leads.length>4&&<p className="relationshipOverflowNote">+{leads.length-4} more known contacts · open Companies to review all</p>}</>:<EmptyState title="No known leads" description="Start with contact discovery before outreach." icon={<Users size={20}/>} />}</GlassPanel>; }
 
-export function CompanyB3Carousel({ company, onGenerate, onOpen }: { company:CompanyIntelligence;onGenerate:()=>void;onOpen:()=>void }) { if(!company.b3)return <GlassPanel><EmptyState title="Company B3 is not generated yet" description="Generate company-level business intelligence explicitly." action={<button className="primary" onClick={onGenerate}>Generate B3</button>}/></GlassPanel>; const cards=intelligenceSections(company.b3.snapshot||company.b3.card, "companyB3", { maxSections: 7 }).map((item)=>({id:item.key,title:item.title,body:item.body})); return <div className="companyDeckModule"><div className="moduleTitle"><div><span className="uiEyebrow">Company-level intelligence</span><h2>B3 Snapshot</h2></div><button onClick={onOpen}>View full B3</button></div><Deck items={cards} label="Company B3" renderItem={(item)=><article className="profileInsightCard"><Building2 size={18}/><h3>{item.title}</h3><p>{short(item.body,230)}</p></article>}/></div>; }
+export function CompanyB3Carousel({ company, onGenerate, onOpen }: { company:CompanyIntelligence;onGenerate:()=>void;onOpen:()=>void }) {
+  if (!company.b3) return <GlassPanel><EmptyState title="Company B3 is not generated yet" description="Generate company-level business intelligence explicitly." action={<button className="primary" onClick={onGenerate}>Generate B3</button>}/></GlassPanel>;
+  const sections = intelligenceSections(company.b3.snapshot || company.b3.card, "companyB3");
+  const cards = [
+    companyWidget("Business context", sections, ["businessContext", "executiveSummary"], "primaryInsight"),
+    companyWidget("Complexity signals", sections, ["complexitySignals"]),
+    companyWidget("Likely bottlenecks", sections, ["likelyBottlenecks"]),
+    companyWidget("Opportunity hypothesis", sections, ["opportunityHypothesis"]),
+    companyWidget("Capability match", sections, ["recommendedOfferPath"], "actionInsight"),
+    companyWidget("Next company action", sections, ["nextBestAction"])
+  ];
+  const needsReview = cards.some((card) => card.preview.state === "needs_review");
+  return <GlassPanel className="companyDeckModule"><div className="moduleTitle"><div><span className="uiEyebrow">Company-level intelligence</span><h2>B3 decision board</h2></div><div className="moduleActions">{needsReview && <span className="uiChip tone-warning">Review needed</span>}<button onClick={onOpen}>View full</button><button onClick={onGenerate}>Review B3</button></div></div><div className="companyDecisionWidgets">{cards.map((card) => <DecisionWidget key={card.title} {...card} icon={<Building2 size={15}/>}/>)}</div></GlassPanel>;
+}
 
-export function CompanyInoFitMap({ company, onGenerate, onOpen }: { company:CompanyIntelligence;onGenerate:()=>void;onOpen:()=>void }) { if(!company.inofit)return <GlassPanel><EmptyState title="Company InoFit is not generated yet" description={company.b3?"Generate an account-level fit explicitly.":"Company B3 is required before InoFit."} action={<button onClick={onGenerate} disabled={!company.b3}>Generate Company InoFit</button>}/></GlassPanel>; const cards=intelligenceSections(company.inofit.offer, "companyInofit", { maxSections: 6 }); return <GlassPanel className="companyFit"><div className="moduleTitle"><div><span className="uiEyebrow">Company InoFit map</span><h2>Offer path</h2></div><button onClick={onOpen}>View full</button></div><div className="fitMiniGrid">{cards.map((item)=><article key={item.key}><b>{item.title}</b><p>{short(item.body,160)}</p></article>)}</div></GlassPanel>; }
+export function CompanyInoFitMap({ company, onGenerate, onOpen }: { company:CompanyIntelligence;onGenerate:()=>void;onOpen:()=>void }) {
+  if (!company.inofit) return <GlassPanel><EmptyState title="Company InoFit is not generated yet" description={company.b3?"Generate an account-level fit explicitly.":"Company B3 is required before InoFit."} action={<button onClick={onGenerate} disabled={!company.b3}>Generate Company InoFit</button>}/></GlassPanel>;
+  const sections = intelligenceSections(company.inofit.offer, "companyInofit");
+  const cards = [
+    companyWidget("Best offer path", sections, ["bestOfferPath", "fitSummary"], "primaryInsight"),
+    companyWidget("Lead & company fit", sections, ["businessValue"]),
+    companyWidget("Implementation path", sections, ["implementationPath"]),
+    companyWidget("Decision risks", sections, ["decisionRisks"]),
+    companyWidget("Next best action", sections, ["nextBestAction"], "actionInsight"),
+    companyWidget("Proof needed", sections, ["proofNeeded"])
+  ];
+  const needsReview = cards.some((card) => card.preview.state === "needs_review");
+  return <GlassPanel className="companyFit"><div className="moduleTitle"><div><span className="uiEyebrow">Company InoFit map</span><h2>Offer decision board</h2></div><div className="moduleActions">{needsReview && <span className="uiChip tone-warning">Review needed</span>}<button onClick={onOpen}>{needsReview ? "Review InoFit" : "View full"}</button></div></div><div className="companyDecisionWidgets">{cards.map((card) => <DecisionWidget key={card.title} {...card} icon={<Building2 size={15}/>}/>)}</div></GlassPanel>;
+}
+
+function companyWidget(title: string, sections: IntelligenceSection[], keys: string[], className = "") {
+  return { title, className, preview: widgetPreview(companyBody(sections, keys), { maxSentence: 175, maxBullets: keys.length > 1 ? 3 : 2 }) };
+}
+
+function companyBody(sections: IntelligenceSection[], keys: string[]) {
+  return keys.map((key) => sections.find((item) => item.key === key)?.body).filter(Boolean).join("; ");
+}
 
 type DiscoveryRole = { role: string; reason: string; keywords: string[]; priority: number };
 const roleTemplates: Record<string, DiscoveryRole[]> = {

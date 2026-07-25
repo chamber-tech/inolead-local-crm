@@ -22,8 +22,35 @@ import { researchPdfCompanyAware, runAccountAutomationFromPdf } from "../service
 import { automationRunsRepo } from "../db/repositories/automationRuns.repo";
 import { companiesRepo } from "../db/repositories/companies.repo";
 import { refreshCompanyBriefSet, refreshLeadBriefSet } from "../services/briefs/briefRefresh.service";
+import { pdfBatchIntakeService } from "../services/pdfBatchIntake.service";
 
 export const automationRouter = Router();
+
+automationRouter.post("/automation/pdf-batch", pdfUpload.array("pdfs", 20), (req, res) => {
+  const files = Array.isArray(req.files) ? req.files : [];
+  if (!files.length) return res.status(400).json({ error: "Choose at least one PDF file." });
+  res.json(pdfBatchIntakeService.create(files));
+});
+automationRouter.get("/automation/pdf-batch/:id", (req, res) => {
+  const batch = pdfBatchIntakeService.get(Number(req.params.id));
+  if (!batch) return res.status(404).json({ error: "PDF batch not found." });
+  res.json(batch);
+});
+automationRouter.delete("/automation/pdf-batch/:id/items/:itemId", (req, res) => {
+  res.json(pdfBatchIntakeService.remove(Number(req.params.id), req.params.itemId));
+});
+automationRouter.post("/automation/pdf-batch/:id/start", (req, res) => {
+  res.json(pdfBatchIntakeService.start(Number(req.params.id)));
+});
+automationRouter.post("/automation/pdf-batch/:id/items/:itemId/retry", (req, res) => {
+  res.json(pdfBatchIntakeService.retry(Number(req.params.id), req.params.itemId));
+});
+automationRouter.post("/automation/pdf-batch/:id/items/:itemId/skip", (req, res) => {
+  res.json(pdfBatchIntakeService.skip(Number(req.params.id), req.params.itemId));
+});
+automationRouter.post("/automation/pdf-batch/:id/items/:itemId/apply", (req, res) => {
+  res.json(pdfBatchIntakeService.apply(Number(req.params.id), req.params.itemId, req.body));
+});
 
 automationRouter.post("/ai/analyze-lead", asyncRoute(async (req, res) => res.json(await analyzeLead(String(req.body.text || "")))));
 automationRouter.get("/automation/drafts", (req, res) => {
@@ -178,7 +205,9 @@ automationRouter.post("/automation/opportunities", asyncRoute(async (req, res) =
 automationRouter.post("/automation/outreach", asyncRoute(async (req, res) => {
   const output = await generateSelectedOutreachAutomation(req.body);
   const runId = Number(req.body?.research?.automationRunId || 0);
-  if (runId) automationRunsRepo.progress(runId, { stage: "outreach", status: "generated", reason: "Generated outreach message.", warnings: [], created_entity_ids: [], reused_entity_ids: [] });
+  if (runId) automationRunsRepo.progress(runId, { stage: "outreach", status: output.relationshipReviewRequired ? "needs_review" : "generated",
+    reason: output.relationshipReviewRequired ? output.relationshipReviewMessage : "Generated outreach message.",
+    warnings: output.relationshipReviewRequired ? [output.relationshipReviewMessage] : [], created_entity_ids: [], reused_entity_ids: [] });
   res.json(output);
 }));
 

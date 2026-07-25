@@ -27,6 +27,18 @@ export function generateMeetingPrepBrief(meetingId: number, options: { force?: b
     lead_name: lead?.name || "Unlinked meeting",
     company_name: lead?.company_name || lead?.company || "",
     meeting_objective: objective,
+    attendees_and_context: compact(`${lead?.name || "Unlinked attendee"} · ${lead?.job_title || "Role not set"}${lead?.company_name || lead?.company ? ` · ${lead?.company_name || lead?.company}` : ""}`, 260),
+    why_this_meeting_matters: context,
+    lead_account_summary: compact(`${leadBrief?.summary || "Lead decision context is limited."} ${b3?.snapshot || companyBrief?.summary || ""}`, 420),
+    conversation_history_summary: compact(`${latestOutreach?.body || latestOutreach?.summary || "No prior outreach is recorded."} ${latestReply?.body || latestReply?.summary || "No captured reply is attached."}`, 420),
+    likely_interest_need: bestAngle,
+    recommended_agenda: ["Confirm the meeting objective and desired outcome", "Validate the highest-priority workflow or opportunity", "Agree the owner, evidence, and next validation step"],
+    key_talking_points: [objective, bestAngle, compact(companyBrief?.payload.why_this_matters || "Keep the discussion evidence-bound and operational.", 220)].filter(Boolean),
+    questions_to_ask: ["What outcome would make this conversation useful?", "Which current workflow or constraint matters most?", "Who else should validate the next step?"],
+    risks_avoid: compact(leadBrief?.payload.avoid_this || "Avoid a broad product presentation before validating the meeting goal.", 240),
+    assets_to_prepare: "A concise relevant proof point or one-page capability summary.",
+    suggested_next_step: "Agree on one validated need, owner, and dated follow-up action.",
+    internal_notes: "Use P3 silently for tone and depth. Do not repeat profile analysis or unsupported company facts.",
     attendee_context: compact(`${lead?.job_title || "Role not set"}${lead?.contact_category ? ` · ${lead.contact_category}` : ""}`, 180),
     account_context: compact(b3?.snapshot || companyBrief?.summary || lead?.company || "Company context is limited.", 360),
     previous_outreach_summary: compact(latestOutreach?.body || latestOutreach?.summary || outreach[0]?.message || "No prior outreach is recorded.", 260),
@@ -49,8 +61,7 @@ export function generateMeetingPrepBrief(meetingId: number, options: { force?: b
     next_action: "Review the brief and prepare the three key questions.",
     asset_needed: "A concise relevant proof point or one-page capability summary.",
     risk: lead ? "Do not contradict prior outreach or contact another account stakeholder without context." : "Meeting is not linked to a lead.",
-    confidence: leadBrief?.payload.confidence || p3?.confidence || b3?.confidence || "Medium",
-    freshness: new Date().toISOString()
+    confidence: leadBrief?.payload.confidence || p3?.confidence || b3?.confidence || "Medium"
   };
   return decisionBriefsRepo.upsert({
     brief_type: "meeting_prep", entity_type: "meeting", entity_id: meetingId, meeting_id: meetingId,

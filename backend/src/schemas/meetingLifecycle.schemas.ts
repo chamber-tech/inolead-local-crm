@@ -55,6 +55,20 @@ export const meetingBriefReviewSchema = z.object({
   userNotes: z.string().trim().max(5000).optional()
 });
 
+export const meetingBriefUpdateSchema = z.object({
+  confirm: z.literal(true),
+  briefId: z.coerce.number().int().positive(),
+  payload: z.record(z.unknown()),
+  changeNote: z.string().trim().max(1000).optional()
+});
+
+export const meetingBriefSectionSchema = z.object({
+  confirm: z.literal(true),
+  briefId: z.coerce.number().int().positive(),
+  sectionKey: z.string().trim().min(1).max(120),
+  instruction: z.string().trim().min(1).max(1000)
+});
+
 export const meetingHeldSchema = z.object({
   confirm: z.literal(true),
   heldAt: z.string().trim().optional(),

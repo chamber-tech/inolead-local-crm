@@ -142,11 +142,15 @@ export async function runAccountAutomationFromPdf(pdfText: string) {
     }
 
     const outreach = await generateSelectedOutreachAutomation({ research, b3, fit, selectedOpportunity: selected || {} });
-    stages.push(stage("outreach", "generated", "Generated lead outreach using company context where available."));
+    const outreachNeedsReview = Boolean((outreach as any).relationshipReviewRequired);
+    if (outreachNeedsReview) warnings.push((outreach as any).relationshipReviewMessage || "Relationship type needs review before outreach generation.");
+    stages.push(stage("outreach", outreachNeedsReview ? "pending_confirmation" : "generated", outreachNeedsReview
+      ? ((outreach as any).relationshipReviewMessage || "Relationship type needs review before outreach generation.")
+      : "Generated lead outreach using company context where available."));
     lead = updateLead(leadId, {
       ...lead,
-      msg: outreach.linkedin || outreach.email || outreach.whatsapp || lead.msg || "",
-      platform: outreach.primaryChannel || lead.platform || "LinkedIn",
+      msg: outreachNeedsReview ? lead.msg || "" : outreach.linkedin || outreach.email || outreach.whatsapp || lead.msg || "",
+      platform: outreachNeedsReview ? lead.platform || "LinkedIn" : outreach.primaryChannel || lead.platform || "LinkedIn",
       inofitOffer: fit.inofitOffer || "",
       b3Snapshot: b3.b3Snapshot || "",
       b3Card: b3.b3Card || "",

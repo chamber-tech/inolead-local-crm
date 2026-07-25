@@ -21,7 +21,7 @@ export type MeetingWorkspace = {
   google:{connected:boolean;calendarAvailable:boolean;meetAvailable:boolean};
 };
 
-export type MeetingBrief = {id:string;title:string;summary:string;payload:Record<string,any>;generated_at:string;status:string};
+export type MeetingBrief = {id:string;title:string;summary:string;payload:Record<string,unknown>;generated_at:string;status:string};
 export type MeetingSummary = {id:number;result:string;summary:string;needs:string[];painPoints:string[];objections:string[];
   questionsAsked:string[];answersGiven:string[];promisedActions:string[];documentsRequested:string[];buyingSignals:string[];
   proposalRequested:boolean;presentationRequested:boolean;nextFollowUpDate:string;opportunityStage:string;notes:string;
@@ -31,7 +31,7 @@ export type MeetingTranscript = {id:number;source:string;status:string;importedA
 
 export type MeetingDetail = {
   item:MeetingWorkspaceItem;meeting?:MeetingWorkspaceItem&Record<string,any>;brief?:MeetingBrief|null;
-  briefState?:"missing"|"stale"|"ready"|"blocked";summaries?:MeetingSummary[];transcripts?:MeetingTranscript[];
+  briefState?:"missing"|"stale"|"ready"|"reviewed"|"blocked";summaries?:MeetingSummary[];transcripts?:MeetingTranscript[];
   reviews?:Array<Record<string,any>>;quality?:ContentQualityResult[];context:{lead:any;company?:any;companyInofit?:any;
     leadInofit?:any;leadBrief?:any;companyBrief?:any;latestOutreach?:CommunicationEvent|null;latestReply?:CommunicationEvent|null};
   sourceEvent?:CommunicationEvent|null;timeline:CommunicationEvent[];previousMeetings?:MeetingWorkspaceItem[];

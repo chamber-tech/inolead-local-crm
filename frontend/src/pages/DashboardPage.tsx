@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, RefreshCw, Sparkles } from "lucide-react";
 import { getDashboardCommandCenter } from "../api/dashboard.api";
-import { BriefDetailModal, DashboardDrilldownModal, DashboardHero, UrgentQueue, WatchRail, type DashboardDrilldown, type WatchItem } from "../components/dashboard";
+import { BriefDetailModal, DashboardDrilldownModal, DashboardHero, OperationalActionCenter, UrgentQueue, WatchRail, type DashboardDrilldown, type WatchItem } from "../components/dashboard";
 import { DecisionBriefDeck, type BriefViewModel } from "../components/intelligence";
 import { EmptyState, GlassPanel, StatusChip } from "../components/ui";
 import type { CriticalAction, DashboardBrief, DashboardCommandCenter, ImportantEvent } from "../types/dashboard";
 import type { Lang } from "../types/lead";
 import type { Copy } from "./legacy-pages";
+import { messageOf } from "../utils/errors";
 
 type Selection = DashboardBrief | CriticalAction | ImportantEvent | WatchItem;
 
-export function DashboardPage({ lang, onOpen, onNavigate }: {
+export function DashboardPage({ lang, onOpen, onNavigate, onOpenConversation, onOpenCompany }: {
   t: Copy;
   lang: Lang;
   onOpen: (id: number) => void;
   onNavigate: (page: string) => void;
+  onOpenConversation?: (leadId: number, intent: "reply" | "followUp" | "viewConversation") => void;
+  onOpenCompany?: (id: number) => void;
 }) {
   const [data, setData] = useState<DashboardCommandCenter | null>(null);
   const [error, setError] = useState("");
@@ -27,7 +30,7 @@ export function DashboardPage({ lang, onOpen, onNavigate }: {
     try {
       setData(await getDashboardCommandCenter());
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
+      setError(messageOf(reason));
     }
   }, []);
 
@@ -52,6 +55,13 @@ export function DashboardPage({ lang, onOpen, onNavigate }: {
       <div><span className="uiEyebrow">{isFa ? "مرکز تصمیم و اقدام" : "Decision & action command center"}</span><h1>{isFa ? "امروز چه چیزی مهم است؟" : "What matters now?"}</h1></div>
       <div className="dashboardFreshness"><Sparkles size={15} /><span>{isFa ? "Briefهای قطعی و کش‌شده" : "Deterministic cached briefs"}{refreshedAt && <small>{isFa ? "به‌روزرسانی" : "Refreshed"}: {formatFreshness(refreshedAt, isFa)}</small>}</span><StatusChip status={data.generation_mode === "deterministic_cached" ? "Ready" : "Partial"} /></div>
     </header>
+
+    {data.operations && <OperationalActionCenter data={data.operations} language={lang} onAction={(action) => {
+      if (action.page === "conversations" && action.entityId && onOpenConversation) return onOpenConversation(action.entityId, "viewConversation");
+      if (action.page === "profile" && action.entityId) return onOpen(action.entityId);
+      if (action.page === "companyProfile" && action.entityId && onOpenCompany) return onOpenCompany(action.entityId);
+      onNavigate(action.page);
+    }} />}
 
     <section className="dashboardCommandGrid">
       <DashboardHero data={data} language={lang} onOpenLead={onOpen} onOpenAction={setSelected} onSchedule={() => onNavigate("meetings")} />

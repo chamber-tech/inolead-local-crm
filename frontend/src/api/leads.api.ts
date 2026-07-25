@@ -11,8 +11,8 @@ export const leadsApi = {
     return { available: true, run: runs[0], items };
   },
   get: (id: number) => api<Lead>(`/leads/${id}`),
-  create: (lead: Lead) => api<{ lead: Lead; duplicates: Lead[] }>("/leads", { method: "POST", body: JSON.stringify(lead) }),
-  update: (id: number, lead: Lead) => api<{ lead: Lead; duplicates: Lead[] }>(`/leads/${id}`, { method: "PUT", body: JSON.stringify(lead) }),
+  create: (lead: Lead) => api<{ lead: Lead; duplicates: Lead[] }>("/leads", { method: "POST", body: lead }),
+  update: (id: number, lead: Lead) => api<{ lead: Lead; duplicates: Lead[] }>(`/leads/${id}`, { method: "PUT", body: lead }),
   decisionBrief: (id: number) => api<DecisionBrief>(`/leads/${id}/decision-brief`),
   related: (companyId: number) => api<Lead[]>(`/companies/${companyId}/leads`),
   auditItems: async (id: number) => {

@@ -61,7 +61,8 @@ export function getMeetingWorkspaceDetail(kind: string, id: number) {
   const reviews = db.prepare("SELECT * FROM meeting_brief_reviews WHERE meeting_id=? ORDER BY reviewed_at DESC, id DESC").all(id);
   const quality = contentQualityChecksRepo.listForEntity("meeting", id);
   const previousMeetings = db.prepare(`${meetingSelect} WHERE m.lead_id=? AND m.id!=? ORDER BY m.starts_at DESC LIMIT 5`).all(row.lead_id, id).map(hydrateMeetingListItem);
-  return { item, meeting: hydrateMeeting(row), brief, briefState: briefState(row, brief), summaries, transcripts, reviews,
+  const rawBriefState = briefState(row, brief);
+  return { item, meeting: hydrateMeeting(row), brief, briefState: item.briefReviewed && rawBriefState === "ready" ? "reviewed" : rawBriefState, summaries, transcripts, reviews,
     quality, context: getContext(row.lead_id, row.company_id), sourceEvent: row.source_communication_event_id ? communicationEventsRepo.get(row.source_communication_event_id) : null,
     timeline: communicationEventsRepo.listForLead(row.lead_id), previousMeetings };
 }
@@ -138,6 +139,36 @@ export function reviewMeetingBrief(meetingId: number, briefId?: number | null, u
   return getMeetingWorkspaceDetail("meeting", meetingId);
 }
 
+export function saveMeetingBriefEdit(meetingId: number, briefId: number, payload: Record<string, unknown>, changeNote = "") {
+  const meeting = requireMeeting(meetingId);
+  const current = decisionBriefsRepo.get(String(briefId));
+  if (!current || current.entity_type !== "meeting" || Number(current.entity_id) !== meetingId) throw new Error("Meeting brief not found.");
+  const cleanPayload = Object.fromEntries(Object.entries(payload).filter(([key]) => key.trim()).map(([key, value]) => [key, cleanBriefValue(value)]));
+  const brief = decisionBriefsRepo.upsert({ brief_type: "meeting_prep", entity_type: "meeting", entity_id: meetingId, meeting_id: meetingId,
+    title: current.title, summary: cleanText(cleanPayload.meeting_objective || cleanPayload.why_this_meeting_matters || current.summary),
+    payload: cleanPayload, priority: current.priority, severity: current.severity, expires_at: meeting.starts_at,
+    source_hash: `meeting-human-edit-${meetingId}-${Date.now()}`, model: "deterministic", prompt_version: "meeting-prep-human-v1" }, { force: true });
+  recordMeetingEvent(meetingId, "meeting_brief_updated", "Meeting brief edited as a new reviewable version", "Run quality check and mark the brief reviewed", { briefId: Number(brief.id), previousBriefId: briefId, changeNote });
+  checkContentQuality({ contentType: "meeting_brief", entityType: "meeting", entityId: meetingId, relatedContentId: Number(brief.id), content: readableBrief(brief.payload) });
+  return getMeetingWorkspaceDetail("meeting", meetingId);
+}
+
+export function improveMeetingBriefSection(meetingId: number, briefId: number, sectionKey: string, instruction: string) {
+  const current = decisionBriefsRepo.get(String(briefId));
+  if (!current || current.entity_type !== "meeting" || Number(current.entity_id) !== meetingId) throw new Error("Meeting brief not found.");
+  if (!(sectionKey in current.payload)) throw new Error("Meeting brief section not found.");
+  const existing = cleanText(current.payload[sectionKey]);
+  const payload = { ...current.payload, [sectionKey]: `${existing}${existing ? "\n\n" : ""}Review refinement: ${instruction}` };
+  return saveMeetingBriefEdit(meetingId, briefId, payload, `Section improved: ${sectionKey}`);
+}
+
+export function runMeetingBriefQuality(meetingId: number, briefId?: number | null) {
+  const brief = briefId ? decisionBriefsRepo.get(String(briefId)) : decisionBriefsRepo.latest("meeting_prep", "meeting", meetingId, false);
+  if (!brief) throw new Error("Generate a meeting brief before running quality checks.");
+  checkContentQuality({ contentType: "meeting_brief", entityType: "meeting", entityId: meetingId, relatedContentId: Number(brief.id), content: readableBrief(brief.payload) });
+  return getMeetingWorkspaceDetail("meeting", meetingId);
+}
+
 export function markMeetingHeld(meetingId: number, heldAt?: string, note = "") {
   requireMeeting(meetingId);
   db.prepare("UPDATE meetings SET status='held', held_at=?, updated_at=CURRENT_TIMESTAMP WHERE id=?")
@@ -200,7 +231,9 @@ export async function generatePostMeetingFollowUp(meetingId: number, channel: st
     source: "explicit_ai_generation", metadata: { meetingId, summaryId: summary.id, kind, rationale: generated.reason || "" },
     isCurrentDraft: true, nextAction: "Review and send the post-meeting follow-up" }) as any;
   const quality = checkContentQuality({ contentType: "follow_up_message", entityType: "communication_event",
-    entityId: event.id, relatedContentId: event.id, content: event.body, channel });
+    entityId: event.id, relatedContentId: event.id, content: event.body, channel,
+    sourceFacts: { priorRelationship: true, meetingConfirmed: true, leadName: detail.context.lead?.name || "", companyName: detail.context.company?.name || "", hasSourceEvidence: true },
+    controls: { deliveryMode: channel === "email" ? "confirmation_only" : "copy_only" } });
   return { event: { ...event, quality }, detail: getMeetingWorkspaceDetail("meeting", meetingId) };
 }
 
@@ -298,7 +331,9 @@ const meetingSelect = `SELECT m.*, l.name AS lead_name, l.job_title, l.contact_c
   (SELECT COUNT(*) FROM meeting_summaries s WHERE s.meeting_id=m.id AND s.status='saved') AS saved_summary_count,
   (SELECT COUNT(*) FROM communication_events ce WHERE ce.lead_id=m.lead_id AND json_extract(ce.metadata_json,'$.meetingId')=m.id AND ce.type='post_meeting_follow_up_drafted') AS followup_draft_count,
   (SELECT COUNT(*) FROM communication_events ce WHERE ce.lead_id=m.lead_id AND json_extract(ce.metadata_json,'$.meetingId')=m.id AND ce.type='post_meeting_follow_up_sent') AS followup_sent_count,
-  (SELECT COUNT(*) FROM communication_events ce WHERE ce.lead_id=m.lead_id AND json_extract(ce.metadata_json,'$.meetingId')=m.id AND ce.type IN ('proposal_opportunity','presentation_needed','scope_required','executive_deck_needed','follow_up_proposal_requested')) AS handoff_count
+  (SELECT COUNT(*) FROM communication_events ce WHERE ce.lead_id=m.lead_id AND json_extract(ce.metadata_json,'$.meetingId')=m.id AND ce.type IN ('proposal_opportunity','presentation_needed','scope_required','executive_deck_needed','follow_up_proposal_requested')) AS handoff_count,
+  (SELECT MAX(ce.updated_at) FROM communication_events ce WHERE ce.lead_id=m.lead_id
+    AND ce.type IN ('lead_reply','outreach_sent','follow_up_sent','response_draft','outreach_draft','message_copied')) AS latest_communication_at
   FROM meetings m LEFT JOIN leads l ON l.id=m.lead_id LEFT JOIN companies c ON c.id=m.company_id`;
 
 const opportunitySelect = `SELECT ce.*, l.name AS lead_name, l.job_title, l.contact_category, l.priority_level,
@@ -345,6 +380,7 @@ function hydrateMeeting(row: any) {
 function operationalState(row: any) {
   if (["archived", "completed", "cancelled"].includes(row.status) || Number(row.followup_sent_count || 0) > 0) return "completed";
   if (Number(row.handoff_count || 0) > 0) return "handoff";
+  if (Number(row.saved_summary_count || 0) > 0 && Number(row.followup_draft_count || 0) > 0 && Number(row.followup_sent_count || 0) === 0) return "post_meeting_follow_up";
   if (Number(row.saved_summary_count || 0) > 0 && Number(row.followup_draft_count || 0) === 0) return "post_meeting_follow_up";
   if (Number(row.transcript_count || 0) > 0 && Number(row.summary_count || 0) === 0) return "transcript_available";
   const starts = new Date(row.starts_at).getTime();
@@ -358,7 +394,9 @@ function operationalState(row: any) {
 function briefState(meeting: any, brief: any) {
   if (!brief) return missingBriefContext(meeting).length ? "blocked" : "missing";
   const generated = new Date(brief.generated_at || brief.generatedAt || 0).getTime();
-  const changed = new Date(meeting.updated_at || meeting.updatedAt || meeting.created_at || 0).getTime();
+  const scheduleChanged = ["scheduled", "proposed"].includes(String(meeting.status || ""))
+    ? new Date(meeting.updated_at || meeting.updatedAt || meeting.created_at || 0).getTime() : 0;
+  const changed = Math.max(scheduleChanged, new Date(meeting.latest_communication_at || 0).getTime());
   return changed > generated + 1000 ? "stale" : "ready";
 }
 
@@ -388,6 +426,8 @@ function hydrateTranscript(row: any) {
 }
 function parseJson<T>(value: string, fallback: T): T { try { return JSON.parse(value || "") as T; } catch { return fallback; } }
 function readableBrief(payload: any) { return Object.entries(payload || {}).map(([key, value]) => `${key.replace(/_/g, " ")}: ${Array.isArray(value) ? value.join("; ") : String(value || "")}`).join("\n"); }
+function cleanBriefValue(value: unknown): unknown { if (Array.isArray(value)) return value.map(cleanText).filter(Boolean); return cleanText(value); }
+function cleanText(value: unknown): string { if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value).replace(/\[object Object\]/gi, "").trim(); if (Array.isArray(value)) return value.map(cleanText).filter(Boolean).join("; "); return ""; }
 function isToday(value: string) { const date = new Date(value); const now = new Date(); return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate(); }
 function queueReason(key: string) { return ({ replied_needs_meeting: "Replies ready for a meeting decision", meeting_opportunity: "Qualified conversation handoffs", meeting_proposed: "Times proposed, confirmation pending", meeting_scheduled: "Scheduled records", prep_needed: "Brief missing or stale", brief_ready: "Current prep available", meeting_today: "Meetings happening today", summary_needed: "Held or elapsed meetings", transcript_available: "Notes ready for review", post_meeting_follow_up: "Saved summary, follow-up needed", handoff: "Proposal or presentation next step", completed: "Closed meeting actions" } as Record<string, string>)[key] || "Review required"; }
 function stateReason(key: string) { return queueReason(key); }

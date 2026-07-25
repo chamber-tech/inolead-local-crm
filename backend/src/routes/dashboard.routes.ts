@@ -3,6 +3,7 @@ import { dashboard } from "../services/leads.service";
 import { decisionBriefsRepo } from "../db/repositories/decisionBriefs.repo";
 import { refreshCommandCenterBriefs } from "../services/briefs/briefRefresh.service";
 import { db } from "../db";
+import { getDashboardOperations } from "../services/dashboardOperations.service";
 
 export const dashboardRouter = Router();
 dashboardRouter.get("/dashboard", (_req, res) => res.json(dashboard()));
@@ -30,6 +31,7 @@ dashboardRouter.get("/dashboard/command-center", (_req, res) => {
     },
     daily_brief: daily,
     generation_mode: "deterministic_cached"
+    ,operations: getDashboardOperations()
     ,intelligence_audit_signal: auditSignal.count ? {
       type: "intelligence_audit_needed", label: "Intelligence Audit Needed", count: auditSignal.count, severity: "high"
     } : null

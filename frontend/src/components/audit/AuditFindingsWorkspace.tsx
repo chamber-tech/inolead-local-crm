@@ -1,6 +1,7 @@
 import { CheckSquare, Square } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { AuditItem, AuditQueueKey } from "../../types/audit";
-import { AUDIT_ISSUE_TYPE_LABELS } from "../../types/audit";
+import { AUDIT_ISSUE_TYPE_LABELS, MAX_AUDIT_SELECTION } from "../../types/audit";
 import type { ContentQualityResult } from "../../types/contentQuality";
 import { AuditSeverityChip, AuditStatusChip } from "./AuditSeverityChip";
 
@@ -21,6 +22,8 @@ function itemsForQueue(
   const resolved = items.filter((i) => i.status !== "open");
 
   switch (queue) {
+    case "start_here":
+      return { findingItems: open, qualityItems: [] };
     case "critical":
       return { findingItems: open.filter((i) => i.severity === "critical"), qualityItems: [] };
     case "high":
@@ -66,6 +69,7 @@ function itemsForQueue(
 }
 
 const QUEUE_TITLES: Record<AuditQueueKey, string> = {
+  start_here: "Start Here — Open Findings",
   latest: "Audit Summary",
   critical: "Critical Findings",
   high: "High Findings",
@@ -88,6 +92,8 @@ export function AuditFindingsWorkspace({
   qualityIssues,
   selectedIds,
   severityFilter,
+  entityFilter,
+  contentFilter,
   loading,
   onSelectItem,
   onSelectAll,
@@ -95,13 +101,19 @@ export function AuditFindingsWorkspace({
   onOpenFinding,
   onResolve,
   onIgnore,
+  onSkip,
   onSeverityFilter,
+  onEntityFilter,
+  onContentFilter,
+  onOpenQuality,
 }: {
   queue: AuditQueueKey;
   items: AuditItem[];
   qualityIssues: ContentQualityResult[];
   selectedIds: Set<number>;
   severityFilter: string;
+  entityFilter: string;
+  contentFilter: string;
   loading: boolean;
   onSelectItem: (id: number, checked: boolean) => void;
   onSelectAll: (ids: number[]) => void;
@@ -109,17 +121,29 @@ export function AuditFindingsWorkspace({
   onOpenFinding: (item: AuditItem) => void;
   onResolve: (id: number) => void;
   onIgnore: (id: number) => void;
+  onSkip: (id: number) => void;
   onSeverityFilter: (s: string) => void;
+  onEntityFilter: (s: string) => void;
+  onContentFilter: (s: string) => void;
+  onOpenQuality: (item: ContentQualityResult) => void;
 }) {
   const { findingItems, qualityItems } = itemsForQueue(queue, items, qualityIssues);
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
 
-  const filtered =
+  const severityFiltered =
     severityFilter && queue !== "content_quality"
       ? findingItems.filter((i) => i.severity === severityFilter)
       : findingItems;
+  const filtered = severityFiltered.filter((item) => (!entityFilter || item.entity_type === entityFilter) && (!contentFilter || item.issue_type === contentFilter));
+  const qualityFiltered = qualityItems.filter((item) => (!entityFilter || item.entityType === entityFilter) && (!contentFilter || item.contentType === contentFilter));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visibleItems = filtered.slice((page - 1) * pageSize, page * pageSize);
+  useEffect(() => setPage(1), [queue, severityFilter, entityFilter, contentFilter]);
+  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
 
   const title = QUEUE_TITLES[queue] ?? "Findings";
-  const totalCount = queue === "content_quality" ? qualityItems.length : filtered.length;
+  const totalCount = queue === "content_quality" ? qualityFiltered.length : filtered.length;
 
   if (loading) {
     return (
@@ -138,16 +162,22 @@ export function AuditFindingsWorkspace({
         <div>
           <h2 className="auditWorkspaceTitle">{title}</h2>
           <span className="auditWorkspaceCount">{totalCount} item{totalCount !== 1 ? "s" : ""}</span>
+          {queue === "start_here" && <p className="auditWorkspaceIntro">Triage the highest-impact open findings first. Nothing changes until you choose and confirm an action.</p>}
         </div>
         {filtered.length > 0 && queue !== "content_quality" && queue !== "latest" && queue !== "jobs" && (
           <div style={{ display: "flex", gap: 8 }}>
             <button
               className="auditFindingAction"
               style={{ height: 28 }}
-              onClick={() => onSelectAll(filtered.map((i) => i.id))}
+              onClick={() => onSelectAll(visibleItems.map((i) => i.id))}
             >
-              Select page
+              Select page ({visibleItems.length})
             </button>
+            {filtered.length > visibleItems.length && (
+              <button className="auditFindingAction" style={{ height: 28 }} onClick={() => onSelectAll(filtered.slice(0, MAX_AUDIT_SELECTION).map((i) => i.id))}>
+                Select first {Math.min(MAX_AUDIT_SELECTION, filtered.length)} matching
+              </button>
+            )}
             {selectedIds.size > 0 && (
               <button
                 className="auditFindingAction"
@@ -161,9 +191,9 @@ export function AuditFindingsWorkspace({
         )}
       </div>
 
-      {queue !== "content_quality" && queue !== "latest" && queue !== "jobs" && (
+      {queue !== "latest" && queue !== "jobs" && (
         <div className="auditFiltersRow">
-          {FILTER_OPTS.map((f) => (
+          {queue !== "content_quality" && FILTER_OPTS.map((f) => (
             <button
               key={f.key}
               className={`auditFilterChip${severityFilter === f.key ? " active" : ""}`}
@@ -172,11 +202,19 @@ export function AuditFindingsWorkspace({
               {f.label}
             </button>
           ))}
+          <select className="auditModeSelect" value={entityFilter} onChange={(event) => onEntityFilter(event.target.value)} aria-label="Filter by record type">
+            <option value="">All records</option>
+            {[...new Set((queue === "content_quality" ? qualityItems.map((item) => item.entityType) : findingItems.map((item) => item.entity_type)))].sort().map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+          <select className="auditModeSelect" value={contentFilter} onChange={(event) => onContentFilter(event.target.value)} aria-label="Filter by content or finding type">
+            <option value="">All content / findings</option>
+            {[...new Set((queue === "content_quality" ? qualityItems.map((item) => item.contentType) : findingItems.map((item) => item.issue_type)))].sort().map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
         </div>
       )}
 
       {queue === "content_quality" ? (
-        <QualityIssuesList items={qualityItems} />
+        <QualityIssuesList items={qualityFiltered} onOpen={onOpenQuality} />
       ) : filtered.length === 0 ? (
         <div className="auditEmptyState">
           <h3>No Findings</h3>
@@ -187,10 +225,17 @@ export function AuditFindingsWorkspace({
           </p>
         </div>
       ) : (
+        <>
+        {selectedIds.size > 0 && (
+          <div className="auditSelectionNotice">
+            <strong>{selectedIds.size} selected.</strong> Maximum {MAX_AUDIT_SELECTION} per action. “Select page” selects only the {pageSize}-row visible page; clear the selection before choosing another batch.
+            {new Set(items.filter((item) => selectedIds.has(item.id)).map((item) => item.actionability?.fixability)).size > 1 && <span> Mixed action types detected — the preview will separate eligible and ineligible findings.</span>}
+          </div>
+        )}
         <div className="auditFindingsList">
-          {filtered.map((item) => {
+          {visibleItems.map((item) => {
             const isSelected = selectedIds.has(item.id);
-            const issueLbl = AUDIT_ISSUE_TYPE_LABELS[item.issue_type] ?? "Uncategorized Finding";
+            const issueLbl = item.actionability?.issueTitle || AUDIT_ISSUE_TYPE_LABELS[item.issue_type] || "Uncategorized Finding";
             return (
               <div
                 key={item.id}
@@ -212,11 +257,11 @@ export function AuditFindingsWorkspace({
                 </div>
                 <AuditSeverityChip severity={item.severity} />
                 <div className="auditFindingMain">
-                  <div className="auditFindingTitle">{item.entity_name || "—"}</div>
+                  <div className="auditFindingTitle">{issueLbl}</div>
                   <div className="auditFindingMeta">
-                    {issueLbl} · {item.entity_type}
-                    {item.reason ? ` · ${item.reason.slice(0, 60)}${item.reason.length > 60 ? "…" : ""}` : ""}
+                    <strong>{item.entity_name || "—"}</strong> · {item.entity_type} · {item.actionability?.explanation || item.reason}
                   </div>
+                  <div className="auditFindingRecommendation">Next: {item.actionability?.recommendedAction || item.recommended_action} · {fixabilityLabel(item.actionability?.fixability)} · Detected {formatRelativeDate(item.last_detected_at)}</div>
                 </div>
                 <AuditStatusChip status={item.status} />
                 <div className="auditFindingActions" onClick={(e) => e.stopPropagation()}>
@@ -228,11 +273,12 @@ export function AuditFindingsWorkspace({
                       >
                         Resolve
                       </button>
+                      <button className="auditFindingAction" onClick={() => onSkip(item.id)} title="Skip this cycle; it may return after a later audit.">Skip</button>
                       <button
                         className="auditFindingAction"
                         onClick={() => onIgnore(item.id)}
                       >
-                        Ignore
+                        Ignore permanently
                       </button>
                     </>
                   )}
@@ -241,12 +287,32 @@ export function AuditFindingsWorkspace({
             );
           })}
         </div>
+        {pageCount > 1 && (
+          <div className="auditPagination">
+            <button className="auditFindingAction" disabled={page === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</button>
+            <span>Page {page} of {pageCount} · showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} of {filtered.length}</span>
+            <button className="auditFindingAction" disabled={page === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next</button>
+          </div>
+        )}
+        </>
       )}
     </div>
   );
 }
 
-function QualityIssuesList({ items }: { items: ContentQualityResult[] }) {
+function fixabilityLabel(value?: string) {
+  if (value === "deterministic_safe_fix") return "safe fix available";
+  if (value === "interactive_ai_workflow") return "interactive AI workflow";
+  return "human review";
+}
+
+function formatRelativeDate(value: string) {
+  if (!value) return "recently";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "recently" : date.toLocaleDateString();
+}
+
+function QualityIssuesList({ items, onOpen }: { items: ContentQualityResult[]; onOpen: (item: ContentQualityResult) => void }) {
   if (items.length === 0) {
     return (
       <div className="auditEmptyState">
@@ -262,8 +328,8 @@ function QualityIssuesList({ items }: { items: ContentQualityResult[] }) {
   return (
     <div className="auditFindingsList">
       {items.map((q) => (
-        <div key={q.id} className="auditFindingRow">
-          <div />
+        <div key={q.id} className="auditFindingRow" onClick={() => onOpen(q)}>
+          <button className="auditFindingAction" onClick={(event) => { event.stopPropagation(); onOpen(q); }}>Open editor</button>
           <span
             className={`auditSeverityChip ${q.status === "blocked" ? "critical" : "medium"}`}
           >

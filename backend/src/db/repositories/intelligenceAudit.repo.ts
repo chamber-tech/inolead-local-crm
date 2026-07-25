@@ -14,7 +14,7 @@ export const intelligenceAuditRepo = {
         safe_auto_fix_available=?, requires_ai=?, requires_user_confirmation=?, source=?, metadata_json=?,
         updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(runId, item.severity, item.reason, item.recommendedAction,
         item.safeAutoFixAvailable ? 1 : 0, item.requiresAi ? 1 : 0, item.requiresUserConfirmation ? 1 : 0,
-        item.source || "deterministic_audit", JSON.stringify(item.metadata || {}), existing.id);
+        item.source || "deterministic_audit", JSON.stringify({ ...(existing.metadata || {}), ...(item.metadata || {}), lastDetectedAt: new Date().toISOString(), lastDetectedRunId: runId }), existing.id);
       return existing.id;
     }
     if (existing) {
@@ -23,7 +23,7 @@ export const intelligenceAuditRepo = {
         updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(runId, item.entityName, item.severity, item.reason, item.recommendedAction,
         item.safeAutoFixAvailable ? 1 : 0, item.requiresAi ? 1 : 0, item.requiresUserConfirmation ? 1 : 0,
         item.source || "deterministic_audit", item.issueType === "OK" ? "resolved" : "open",
-        JSON.stringify({ ...(existing.metadata || {}), ...(item.metadata || {}), reopenedByRunId: runId }), existing.id);
+        JSON.stringify(clearTriage({ ...(existing.metadata || {}), ...(item.metadata || {}), reopenedByRunId: runId, lastDetectedAt: new Date().toISOString(), lastDetectedRunId: runId })), existing.id);
       return existing.id;
     }
     const result = db.prepare(`INSERT INTO intelligence_audit_items
@@ -32,7 +32,7 @@ export const intelligenceAuditRepo = {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(runId, item.entityType, item.entityId,
       item.entityName, item.issueType, item.severity, item.reason, item.recommendedAction,
       item.safeAutoFixAvailable ? 1 : 0, item.requiresAi ? 1 : 0, item.requiresUserConfirmation ? 1 : 0,
-      item.source || "deterministic_audit", item.issueType === "OK" ? "resolved" : "open", JSON.stringify(item.metadata || {}));
+      item.source || "deterministic_audit", item.issueType === "OK" ? "resolved" : "open", JSON.stringify({ ...(item.metadata || {}), lastDetectedAt: new Date().toISOString(), lastDetectedRunId: runId }));
     return Number(result.lastInsertRowid);
   },
   resolveStaleOpenFindings(auditedEntities: Array<{ entityType: string; entityId: number | null }>, activeKeys: string[], runId: number) {
@@ -67,15 +67,95 @@ export const intelligenceAuditRepo = {
       ORDER BY CASE severity WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 ELSE 5 END, id`).all(...params) as any[]).map(mapItem);
   },
   getItem(id: number) { const row = db.prepare("SELECT * FROM intelligence_audit_items WHERE id=?").get(id) as any; return row ? mapItem(row) : null; },
-  setItemStatus(id: number, status: "open" | "resolved" | "ignored") {
-    db.prepare("UPDATE intelligence_audit_items SET status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(status, id);
+  setItemStatus(id: number, status: "open" | "resolved" | "ignored", reason = "") {
+    const current = this.getItem(id) as any;
+    if (!current) return null;
+    const now = new Date().toISOString();
+    const disposition = status === "open" ? {} : {
+      triageDisposition: status,
+      triageReason: reason || (status === "ignored" ? "Ignored until explicitly reopened." : "Marked resolved by user."),
+      triageUpdatedAt: now,
+    };
+    const metadata = status === "open"
+      ? clearTriage({ ...(current.metadata || {}), reopenedAt: now })
+      : { ...(current.metadata || {}), ...disposition };
+    db.prepare("UPDATE intelligence_audit_items SET status=?, metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(status, JSON.stringify(metadata), id);
+    return this.getItem(id);
+  },
+  skipItem(id: number, reason = "") {
+    const current = this.getItem(id) as any;
+    if (!current) return null;
+    const now = new Date().toISOString();
+    const metadata = { ...(current.metadata || {}), triageDisposition: "skipped", triageReason: reason || "Skipped for this audit cycle.", triageUpdatedAt: now, skippedRunId: current.run_id };
+    db.prepare("UPDATE intelligence_audit_items SET status='resolved', metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(JSON.stringify(metadata), id);
     return this.getItem(id);
   }
 };
 
 function json(value: string, fallback: unknown) { try { return JSON.parse(value || ""); } catch { return fallback; } }
 function mapRun(row: any) { return { ...row, summary: json(row.summary_json, {}), warnings: json(row.warnings_json, []), errors: json(row.errors_json, []) }; }
-function mapItem(row: any) { return { ...row, safe_auto_fix_available: Boolean(row.safe_auto_fix_available), requires_ai: Boolean(row.requires_ai), requires_user_confirmation: Boolean(row.requires_user_confirmation), metadata: json(row.metadata_json, {}) }; }
+function mapItem(row: any) {
+  const metadata = json(row.metadata_json, {}) as Record<string, unknown>;
+  return {
+    ...row,
+    safe_auto_fix_available: Boolean(row.safe_auto_fix_available),
+    requires_ai: Boolean(row.requires_ai),
+    requires_user_confirmation: Boolean(row.requires_user_confirmation),
+    metadata,
+    triage_disposition: metadata.triageDisposition || (row.status === "ignored" ? "ignored" : row.status === "resolved" ? "resolved" : "open"),
+    triage_reason: metadata.triageReason || "",
+    last_detected_at: metadata.lastDetectedAt || row.updated_at,
+    actionability: guidance(row, metadata),
+  };
+}
+function clearTriage(metadata: Record<string, unknown>) {
+  const next = { ...metadata };
+  for (const key of ["triageDisposition", "triageReason", "triageUpdatedAt", "skippedRunId"]) delete next[key];
+  return next;
+}
+function guidance(row: any, metadata: Record<string, unknown>) {
+  const subtype = String(metadata.subtype || "");
+  const route = routeFor(row, subtype);
+  const fixability = row.safe_auto_fix_available ? "deterministic_safe_fix" : row.requires_ai ? "interactive_ai_workflow" : "human_review";
+  return {
+    issueTitle: issueTitle(row.issue_type, subtype),
+    explanation: row.reason || "A deterministic audit rule detected an issue that needs review.",
+    impact: impactFor(row.issue_type),
+    recommendedAction: row.recommended_action || "Open the affected record and review it.",
+    fixability,
+    suggestedMode: row.safe_auto_fix_available ? "safe_auto_fix" : row.requires_ai ? "ai_refresh_selected" : "review_required",
+    route,
+    riskLevel: row.requires_ai ? "high" : row.safe_auto_fix_available ? "moderate" : "safe",
+  };
+}
+function issueTitle(issueType: string, subtype: string) {
+  if (subtype === "missing_p3") return "Lead P3 profile is missing";
+  if (subtype === "missing_source_evidence") return "Source evidence is missing";
+  const titles: Record<string, string> = {
+    "Needs Company Match": "Company match needs review", "Needs B3": "Company B3 is missing",
+    "Needs Company InoFit": "Company InoFit is missing", "Needs Lead Entry InoFit": "Lead InoFit is missing",
+    "Weak Message": "Outreach message needs quality review", "Missing Message": "Outreach message is missing",
+    "Stale Brief": "Decision brief is stale", "Needs Refresh": "Decision brief needs refresh",
+    "Needs Human Review": "Human decision is required", "Conflicting Legacy B3": "Legacy B3 records conflict",
+  };
+  return titles[issueType] || issueType || "Audit finding";
+}
+function impactFor(issueType: string) {
+  if (/Message/.test(issueType)) return "Outreach may be blocked, unclear, or less effective until reviewed.";
+  if (/B3|InoFit|Missing Data/.test(issueType)) return "Missing intelligence can weaken prioritization and downstream recommendations.";
+  if (/Brief|Refresh/.test(issueType)) return "The next-action guidance may no longer reflect current CRM data.";
+  if (/Company Match/.test(issueType)) return "Lead and company context may be incomplete or attributed to the wrong account.";
+  return "This finding can reduce confidence in the affected CRM workflow.";
+}
+function routeFor(row: any, subtype: string) {
+  if (/Message/.test(row.issue_type)) return { page: "conversations", label: "Open conversation", available: true };
+  if (row.entity_type === "meeting") return { page: "meetings", label: "Open meeting", available: true };
+  if (/proposal|artifact|deck/i.test(`${row.issue_type} ${row.reason} ${row.recommended_action}`)) return { page: "proposals", label: "Open proposal", available: true };
+  if (/B3/.test(row.issue_type) || row.issue_type === "Needs Company InoFit" || row.entity_type === "company") return { page: "companyProfile", label: "Open company", available: true };
+  if (subtype === "missing_p3" || /Lead Entry InoFit/.test(row.issue_type)) return { page: "automation", label: "Open lead automation", available: true };
+  if (row.entity_type === "lead") return { page: "profile", label: "Open lead", available: true };
+  return { page: "", label: "Manual review", available: false };
+}
 function entityKey(entityType: string, entityId: number | null) { return `${entityType}:${entityId ?? "none"}`; }
 function findingKey(item: any) { return `${entityKey(item.entity_type || item.entityType, item.entity_id ?? item.entityId ?? null)}:${item.issue_type || item.issueType}:${String(item.metadata?.subtype || "")}`; }
 function findLifecycleMatch(item: AuditFinding) {
