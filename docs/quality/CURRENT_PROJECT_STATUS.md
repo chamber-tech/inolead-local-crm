@@ -2,20 +2,23 @@
 
 This file is the current operational documentation entry point for InoLead.
 
-## BattleFields v2 — Phase 51A
+## BattleFields v2 — Phase 51B
 
-Phase 51A establishes the coordinated BattleFields v2 documentation foundation only.
+Phase 51B establishes the BattleFields architecture and data contract only. Phase 51A remains the completed documentation foundation.
 
-- BattleFields is the approved target architecture: `Lead + Company + existing Opportunity`.
-- No runtime BattleField migration, database schema, backend API, frontend component, route redirect, navigation change, or other runtime behavior was implemented in Phase 51A.
-- Existing pages and page-state routes remain active.
-- Meetings, Proposals, Conversations, Emails, Audit, and Dashboard remain in their current implementation state until later phases adapt or redirect them safely.
-- The existing `communication_events` model remains the current Timeline source of truth and intended additive extension point.
-- Existing `opportunities`, `opportunity_leads`, meetings, `sales_artifacts`, `artifact_versions`, Content Quality, and provider-routing code remain compatibility inputs, not proof that BattleFields is implemented.
+- The locked identity is the required full triple `Lead + Company + existing Opportunity`; the Lead/Opportunity link and Opportunity/Company match must be valid.
+- Future `battlefields.lifecycle_stage` is the engagement-state authority after controlled activation. Current `deriveEngagementLifecycle()` produces suggestions only, and `opportunities.stage` remains a readable legacy/commercial field without automatic synchronization.
+- `communication_events` remains the Timeline authority and intended additive extension point.
+- Existing `sales_artifacts`, `artifact_versions`, and `artifact_exports` remain Artifact/version/export authorities. No parallel Artifact model is approved.
+- `content_quality_checks` remains the non-Boolean Content Quality authority.
+- Ambiguous identities and historical relationships use a dedicated durable Needs Mapping workflow; they are never assigned through first/latest-row selection or guessing.
+- AI/workflow-proposed mutations use confirmed, idempotent, replay-protected Action Requests.
+- No database schema or SQLite data changed. No migration ran. No repository, route, API, adapter, backfill, UI, redirect, or runtime behavior was added or changed.
+- Existing pages and page-state routes remain active. Meetings, Proposals, Conversations, Emails, Audit, and Dashboard remain in their current implementation state.
 - AWS Bedrock remains reserved/pending and must not be the only provider for a workflow until access and runtime compatibility are verified.
 - All existing data, AI-execution, confirmation, channel, Content Quality, provider secrecy, `WebAdress`, and source-archive safety rules continue.
 
-The next recommended phase is BattleFields architecture and migration design/implementation. It must begin by inspecting current Opportunities and Opportunity links, communication events, meetings, sales artifacts and versions, Content Quality schemas/repositories/services, provider routing, route compatibility, and the current SQLite migration runner. Before implementation, it must define how target BattleField lifecycle becomes engagement-state authority while existing `opportunities.stage` remains readable without creating dual unsynchronized truth.
+The next recommended phase is Phase 51C — Additive Migration Implementation. It must begin by re-inspecting the current migration runner and affected models, implement only guarded additive structures and compatibility adapters, dry-run deterministic mapping, test against a safe development database or explicit copy, leave ambiguous records unmapped and reviewable, keep legacy routes/pages active, and satisfy the Phase 51B acceptance contract. UI convergence and redirects are not part of Phase 51C.
 
 ## Status
 

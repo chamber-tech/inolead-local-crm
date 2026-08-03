@@ -10,13 +10,16 @@ BattleFields is the approved target architecture for InoLead v2. A BattleField i
 
 The target human-facing intelligence surface is a typed Decision Presentation Model built from the evidence-rich Intelligence Source Layer. It must not be assembled through frontend parsing, string slicing, regex extraction, arbitrary truncation, or clipped reports. Inference-driven stage transitions and implicit AI execution are forbidden. AI may run only after an explicit user request, a user-confirmed workflow action, or a separately enabled, narrowly scoped, explicitly approved bounded automation.
 
-Migration to BattleFields remains additive, guarded, idempotent, and non-destructive. Existing data, Opportunities, communication events, routes, pages, integrations, and compatibility surfaces remain in place until later implementation phases safely adapt or redirect them. Current implementation status is always defined by source code and current quality reports, not by the v2 target documents alone.
+Phase 51B locks the architecture contract before migration: all three identity references are required; the Lead must be explicitly linked to the existing Opportunity and the Opportunity must belong to the Company. Future `battlefields.lifecycle_stage` is the sole engagement-state authority after controlled activation. Current `deriveEngagementLifecycle()` remains a read-only source of suggestions, while `opportunities.stage` remains a legacy/commercial compatibility field with no automatic synchronization. `communication_events` remains Timeline authority; `sales_artifacts`, `artifact_versions`, and `artifact_exports` remain Artifact authorities; and `content_quality_checks` remains non-Boolean quality authority. Ambiguous relationships must enter a dedicated durable Needs Mapping workflow and must never be resolved through first-row selection or guessing. AI/workflow-proposed mutations use replay-protected Action Requests.
+
+Migration to BattleFields remains additive, guarded, idempotent, and non-destructive. Phase 51B implemented no migration, schema, repository, route, backfill, adapter, or UI. The approved future sequence is additive structures, mapping dry-run, validation on a safe development database or explicit copy, a compatibility read adapter, and only then controlled write activation. Existing data, Opportunities, communication events, routes, pages, integrations, and compatibility surfaces remain in place until later implementation phases safely adapt or redirect them. Current implementation status is always defined by source code and current quality reports, not by the v2 target documents alone.
 
 All existing v1 content below is preserved for repository history and compatibility context. Where it describes an older product direction or roadmap, the v2 documents supersede that direction without erasing the historical record:
 
 - `docs/INOLEAD_PRODUCT_VISION_V2.md`
 - `docs/INOLEAD_ENGAGEMENT_WORKFLOW_SPEC.md`
 - `docs/INOLEAD_UI_UX_SYSTEM_V2.md`
+- `docs/INOLEAD_BATTLEFIELDS_ARCHITECTURE_AND_DATA_CONTRACT.md`
 
 ## 1. Project Identity
 
@@ -651,9 +654,9 @@ Phase 14 behavior:
 
 ## 16. Roadmap Context and v2 Direction
 
-Phase 51A establishes the BattleFields documentation foundation only. It does not implement a migration, lifecycle adapter, BattleField API, unified page, navigation change, or route redirect. The next recommended phase is a BattleFields architecture and migration design/implementation phase that begins by re-inspecting the current Opportunities, `opportunity_leads`, `communication_events`, meetings, sales artifacts, artifact versions, Content Quality, provider routing, and page-state route compatibility.
+Phase 51A established the BattleFields foundation documents. Phase 51B completed the repository-grounded architecture and data contract without changing runtime behavior. It locks the required full identity, future lifecycle authority, Timeline and Artifact reuse, Content Quality authority, Action Request direction, deterministic mapping rules, dedicated Needs Mapping persistence direction, migration order, rollout safety, and Phase 51C acceptance tests.
 
-That next phase must first resolve the authority relationship between existing `opportunities.stage` and target BattleField lifecycle. The intended direction is BattleField lifecycle as engagement-state authority, with `opportunities.stage` readable for compatibility and an explicit adapter or synchronization strategy preventing dual unsynchronized truth.
+Phase 51C is the next recommended phase. It may implement only the guarded additive schema and compatibility foundation after re-inspecting current source. It must preserve `communication_events`, `sales_artifacts`, `artifact_versions`, `artifact_exports`, `content_quality_checks`, Opportunities, legacy routes, and existing pages; it must test on a safe development database or explicit copy; and it must not redirect the UI. BattleField lifecycle becomes engagement-state authority only after validated controlled activation. `opportunities.stage` remains readable commercial compatibility data and must not be synchronized automatically.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

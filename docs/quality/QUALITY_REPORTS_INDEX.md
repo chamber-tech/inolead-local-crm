@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51B | `51b_battlefields_architecture_data_contract_report.md` | BattleFields Architecture and Data Contract |
 | 51A | `51a_battlefields_documentation_foundation_report.md` | BattleFields v2 Documentation Foundation |
 | 50D | `50d_audit_action_center_ux_triage_selection_safety_report.md` | Audit Action Center UX, Triage Logic, and Selection Safety |
 

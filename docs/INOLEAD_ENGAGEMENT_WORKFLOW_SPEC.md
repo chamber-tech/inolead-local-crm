@@ -1,6 +1,6 @@
 # InoLead Engagement Workflow Specification — BattleFields v2
 
-Status: approved target workflow and logical data architecture. Current runtime truth remains defined by source code and quality reports.
+Status: approved target workflow and logical data architecture, refined by the Phase 51B contract in `docs/INOLEAD_BATTLEFIELDS_ARCHITECTURE_AND_DATA_CONTRACT.md`. Current runtime truth remains defined by source code and quality reports.
 
 ## 1. BattleField Identity Using the Existing Opportunity
 
@@ -12,7 +12,7 @@ The intended logical uniqueness contract is:
 
 `UNIQUE(lead_id, company_id, opportunity_id)`
 
-`opportunity_id` references the existing `opportunities` table. The current repository also contains `opportunity_leads`; implementation must acknowledge and preserve both tables. BattleField identity must not duplicate `opportunity_name`, and it must not create a parallel Opportunity record.
+`lead_id`, `company_id`, and `opportunity_id` are all required. `opportunity_id` references the existing `opportunities` table, the Opportunity must belong to the Company, and `opportunity_leads` must explicitly relate the Lead to that Opportunity. BattleField identity must not duplicate `opportunity_name`, `opportunity_type`, or create a parallel Opportunity record. A Lead without a valid Company or Opportunity is routed to explicit Opportunity creation or Needs Mapping; no incomplete BattleField with a nullable Company or Opportunity is created.
 
 A new conversation for the same triple appends events to the existing BattleField. A materially different Opportunity creates a new BattleField even when Lead and Company remain unchanged.
 
@@ -47,12 +47,14 @@ The sequence describes the typical direction, not a requirement to visit every s
 
 A stage may change only:
 
-- after confirmation of a Suggested Stage Action Card; or
+- after confirmation of a Suggested Stage Action Request; or
 - as the deterministic consequence of the same explicit user-confirmed action.
 
 Confirming a Gmail send may set the lifecycle stage to `Sent` without a second confirmation because the transition is a declared deterministic consequence of the confirmed send. Positive sentiment may only suggest `Reply Received`, `Meeting Proposed`, `Follow-up`, `Nurture`, or another relevant stage. A calendar time passing never changes a meeting to `Meeting Held`. A confidence score never changes stage. AI sentiment never marks an Opportunity as `Lost` automatically.
 
 Every stage change creates a readable Timeline event containing previous stage, new stage, actor, timestamp, source action, and reason.
+
+The current `deriveEngagementLifecycle()` output is a deterministic, read-only signal. It may generate a Stage Suggestion but never mutates the authoritative BattleField lifecycle. Confirmation and any edited/different stage selection proceed through the Action Request state machine defined by the Phase 51B architecture contract.
 
 ## 4. Meeting Readiness Sub-State
 
@@ -106,13 +108,13 @@ Each event has a readable type, actor or source, timestamp, status, relevant ent
 
 The current `communication_events` table is the source of truth for the communication Timeline. It already records drafts, sends, replies, follow-ups, handoffs, and meeting-related events, with `metadata_json TEXT` for additive metadata.
 
-BattleFields must extend this model additively, potentially with nullable `battlefield_id`, `opportunity_id`, `meeting_id`, `artifact_id`, or `action_request_id` references after implementation design validates exact needs. This specification does not define a second authoritative Timeline table.
+BattleFields extend this model additively. Phase 51B approves nullable first-class `battlefield_id`, `artifact_id`, and `action_request_id` references for future implementation. It does not approve duplicate `opportunity_id`, `meeting_id`, or `content_quality_check_id` authority on communication events: Opportunity is obtained from BattleField identity, meetings retain the existing `meeting_source_events` relation, and Content Quality retains its entity/content relationship. Compatibility hints may remain in `metadata_json`. This specification does not define a second authoritative Timeline table.
 
 Existing communication events must remain readable. Ambiguous backfill mappings must be surfaced through a reviewable Needs Mapping workflow instead of guessed or discarded.
 
 ## 8. Logical Artifact and Artifact Version Model
 
-The current repository already has `sales_artifacts` and `artifact_versions`. The migration phase must decide whether to adapt/extend these compatibility tables or introduce a carefully named successor without duplicating authority. This foundation uses Artifact and Artifact Version as logical concepts, not a claim that a new schema is required.
+The current repository already has `sales_artifacts`, `artifact_versions`, and `artifact_exports`. They remain the Artifact, version, and export authorities and must be extended additively. A competing Artifact, Proposal, Artifact Version, or export-history table must not be introduced solely for BattleFields.
 
 An Artifact conceptually includes BattleField and entity references, artifact type, title, channel, language, tone, content format, current version reference, workflow status, latest Content Quality reference or cached status, and timestamps.
 
@@ -151,6 +153,8 @@ A target lifecycle is:
 Read operations, analysis, questions, explicit draft requests, content comparison, and context inspection do not require confirmation.
 
 Reversible local CRM changes use an Action Request Card with Confirm, Ignore, and Edit/Different controls. Delete, merge, broad reassignment, Lead/Company relationship changes, Opportunity move/merge, bulk mutations, Google Sheets push, Gmail send, Calendar/Meet mutation, and Docs/Slides/Drive mutation require strong confirmation.
+
+Confirmation is replay-protected and idempotent. A confirmed request validates its current status and target, executes the approved payload once, records completion or safe failure, and creates a Timeline event. Repeated confirmation must return the recorded outcome or a conflict rather than execute twice.
 
 ## 10. Decision Presentation Typed Contract
 
@@ -276,9 +280,11 @@ The implementation phase must re-inspect the live source schema, migration order
 
 The existing `opportunities.stage` remains readable and must be preserved. BattleField lifecycle is the intended target engagement-state authority. The system must not introduce two independent unsynchronized stage authorities.
 
-The final authority and compatibility mechanism are deferred to the migration implementation phase. Before implementation, that phase must define one explicit adapter or synchronization strategy, including read compatibility, write authority, backfill mapping, conflict handling, and rollback-safe deployment behavior.
+Phase 51B locks the authority model: after controlled activation, `battlefields.lifecycle_stage` is the engagement-state authority; derived `engagementLifecycle` produces suggestions only; and `opportunities.stage` remains a readable legacy/commercial field. No automatic one-way or two-way synchronization is permitted. Phase 51C must implement a read compatibility adapter and conflict presentation without turning the two fields into unsynchronized co-authorities.
 
 Until that strategy is implemented and validated, documents and UI must distinguish current Opportunity stage from target BattleField lifecycle and must not claim that either has been migrated.
+
+Ambiguous identity, historical event, meeting, or Artifact relationships are never guessed. They use the durable Needs Mapping contract defined in `docs/INOLEAD_BATTLEFIELDS_ARCHITECTURE_AND_DATA_CONTRACT.md`; first/latest-row selection and implicit Opportunity choice are prohibited.
 
 ## 19. Content Quality Integration
 
