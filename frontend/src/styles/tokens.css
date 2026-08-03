@@ -49,6 +49,41 @@
   --motion-base: 220ms;
   --focus-ring: 0 0 0 3px rgba(0, 166, 255, 0.24);
 
+  /* InoLead product-system semantics. New workspace components consume these
+     names instead of inventing page-local colors, radii, or density scales. */
+  --il-canvas: #f4f6f8;
+  --il-surface: #ffffff;
+  --il-surface-soft: #f7f9fb;
+  --il-navy: #0a1e37;
+  --il-navy-raised: #132f4d;
+  --il-ink: #19283d;
+  --il-muted: #6d7b8c;
+  --il-soft-text: #8995a3;
+  --il-line: #dde5eb;
+  --il-line-strong: #cbd6df;
+  --il-coral: #ef6852;
+  --il-coral-soft: #fff2ef;
+  --il-blue: #2377b5;
+  --il-blue-soft: #edf6fc;
+  --il-green: #14835a;
+  --il-green-soft: #edf8f3;
+  --il-amber: #b77a1f;
+  --il-amber-soft: #fff7e8;
+  --il-critical: #b94738;
+  --il-critical-soft: #fff0ed;
+  --il-radius-control: 6px;
+  --il-radius-widget: 10px;
+  --il-shadow-widget: 0 5px 18px rgba(10, 30, 55, 0.045);
+  --il-space-1: 4px;
+  --il-space-2: 6px;
+  --il-space-3: 8px;
+  --il-space-4: 12px;
+  --il-space-5: 16px;
+  --il-font-meta: 8px;
+  --il-font-body: 10px;
+  --il-font-label: 11px;
+  --il-font-title: 14px;
+
   /* Compatibility aliases used by the current screens. */
   --bg: #ffffff;
   --surface: #ffffff;

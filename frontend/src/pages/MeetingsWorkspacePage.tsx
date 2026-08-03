@@ -8,6 +8,7 @@ import { SideDrawer } from "../components/ui";
 import type { MeetingDetail, MeetingWorkspace, MeetingWorkspaceItem, ScheduleMeetingInput } from "../types/meeting";
 import type { ProposalStudioTarget } from "./ProposalStudioPage";
 import { messageOf } from "../utils/errors";
+import { CommandWidget, EntityHeader, TrustCenter } from "../components/workspace";
 
 type Drawer="schedule"|"proposal"|"brief"|"transcript"|"summary"|"followup"|null;
 
@@ -27,10 +28,47 @@ export function MeetingsWorkspacePage({onOpenLead,onOpenCompany,onNavigate,onOpe
   if(!workspace)return <section className="meetingsWorkspace"><div className="meetingLoading"><RefreshCw className="spin"/>Loading meeting lifecycle...</div>{error&&<div className="inlineActionError">{error}</div>}</section>;
   if(!selected)return <section className="meetingsWorkspace"><PageHeader workspace={workspace} onRefresh={()=>void load()} onSettings={()=>onNavigate("settings")}/><div className="meetingEmpty"><Calendar size={28}/><b>No meetings or meeting opportunities yet</b><p>Capture a lead reply or create a Meeting Opportunity from the Conversation Workspace.</p><button onClick={()=>onNavigate("conversations")}>Open conversations</button></div></section>;
   const briefQuality=detail?.quality?.find(item=>item.contentType==="meeting_brief");
-  return <section className="meetingsWorkspace">
-    <PageHeader workspace={workspace} onRefresh={()=>void load(selected)} onSettings={()=>onNavigate("settings")}/>
+  const meetingDecision=selected.nextAction||selected.objective||"Prepare the next meeting step";
+  const meetingStage=selected.operationalState.replace(/_/g," ");
+  const meetingTimeline=detail?.timeline||[];
+  return <section className="meetingsWorkspace workspaceSystemPage">
+    <EntityHeader
+      eyebrow="Meeting workspace"
+      title={selected.title||`Meeting with ${selected.leadName}`}
+      subtitle={[selected.leadName,selected.role,selected.companyName].filter(Boolean).join(" · ")}
+      badges={[
+        {label:meetingStage,tone:selected.operationalState==="completed"?"success":"info"},
+        {label:selected.priorityLevel||"Unranked",tone:"accent"},
+        {label:workspace.google.calendarAvailable?"Calendar available":"Calendar unavailable",tone:workspace.google.calendarAvailable?"success":"warning"}
+      ]}
+      stage={meetingStage}
+      nextAction={meetingDecision}
+      actions={<><button className="primary" onClick={()=>selected.kind==="meeting"?setDrawer("brief"):setDrawer("proposal")}>{selected.kind==="meeting"?"Brief":"Propose"}</button><button onClick={()=>void load(selected)}><RefreshCw size={14}/>Refresh</button><button onClick={()=>onNavigate("settings")}><Settings size={14}/>Settings</button></>}
+    />
+    <CommandWidget
+      decision={meetingDecision}
+      why={selected.reason||selected.objective||"A qualified conversation needs an explicit meeting step."}
+      nextAction={selected.kind==="opportunity"?"Propose times or schedule explicitly":detail?.briefState==="missing"?"Prepare the meeting brief":selected.nextAction||"Review meeting readiness"}
+      flow={[
+        {label:"Now",value:selected.kind==="opportunity"?"Propose":"Prepare"},
+        {label:"Next",value:"Hold meeting"},
+        {label:"Later",value:"Summary & follow-up"}
+      ]}
+      primaryAction={<button className="primary" onClick={()=>selected.kind==="opportunity"?setDrawer("proposal"):setDrawer("brief")}>{selected.kind==="opportunity"?"Propose times":"Open brief"}</button>}
+      secondaryActions={<><button onClick={()=>{setScheduleMode("manual");setDrawer("schedule");}}>Schedule</button><button onClick={()=>onNavigate("conversations")}>Conversation</button></>}
+    />
     {error&&<div className="inlineActionError">{error}</div>}{notice&&<div className="inlineActionNotice">{notice}</div>}
     <div className="meetingsWorkspaceGrid"><MeetingQueueRail items={items} active={active} selectedKey={selected.key} onQueue={chooseQueue} onSelect={choose}/><MeetingReviewPanel item={selected} detail={detail} busy={busy} google={workspace.google} onSchedule={mode=>{setScheduleMode(mode);setDrawer("schedule");}} onPropose={()=>setDrawer("proposal")} onBrief={()=>setDrawer("brief")} onReviewBrief={()=>setDrawer("brief")} onHeld={()=>selected.kind==="meeting"&&window.confirm("Mark this meeting as held?")&&void run(()=>meetingsApi.markHeld(selected.id),"Meeting marked held.",false)} onSummary={()=>setDrawer("summary")} onTranscript={()=>setDrawer("transcript")} onFollowUp={()=>setDrawer("followup")} onOpenConversation={()=>onNavigate("conversations")} onOpenProposal={()=>onOpenProposals({leadId:selected.leadId,companyId:selected.companyId,meetingId:selected.kind==="meeting"?selected.id:null,sourceEventId:selected.sourceEventId})}/><MeetingContextRail item={selected} detail={detail} onOpenLead={()=>onOpenLead(selected.leadId)} onOpenCompany={()=>selected.companyId&&onOpenCompany(selected.companyId)} onHandoff={handoff}/></div>
+    <TrustCenter
+      activity={meetingTimeline.slice(-3).reverse().map(event=>({label:event.summary||event.subject||event.type.replace(/_/g," "),detail:event.sentAt||event.createdAt,tone:event.requiresResponse?"warning":"info"}))}
+      evidenceCount={(detail?.transcripts?.length||0)+(detail?.context?.latestReply?1:0)}
+      sources={[detail?.transcripts?.length?"Transcript / notes":"",detail?.context?.latestReply?"Lead reply":"",detail?.brief?"Meeting brief":""].filter(Boolean)}
+      confidence={briefQuality?`${briefQuality.score}/100`:detail?.briefState||"Needs review"}
+      auditStatus={briefQuality?.status||"Not checked"}
+      relationships={<span>{detail?.previousMeetings?.length||0} previous meeting{detail?.previousMeetings?.length===1?"":"s"}</span>}
+      onOpenEvidence={()=>setDrawer("transcript")}
+      onOpenAudit={()=>setDrawer("brief")}
+    />
     <SideDrawer open={drawer==="schedule"} onClose={()=>setDrawer(null)} title="Schedule meeting" summary="Calendar and Meet creation happen only after your final confirmation"><ScheduleMeetingForm item={selected} detail={detail} google={workspace.google} busy={busy} initialMode={scheduleMode} onSave={schedule}/></SideDrawer>
     <SideDrawer open={drawer==="proposal"} onClose={()=>setDrawer(null)} title="Propose meeting times" summary="This records a proposal event; it does not create a calendar event"><ProposalForm item={selected} busy={busy} onSave={(objective,times,note)=>void run(()=>meetingsApi.propose(selected.sourceEventId||selected.id,{objective,proposedTimes:times,note}),"Meeting proposal recorded.")}/></SideDrawer>
     <SideDrawer open={drawer==="brief"} onClose={()=>setDrawer(null)} title="Meeting brief" summary="Explicit preparation using current lead, account, and conversation context"><MeetingBriefView brief={detail?.brief} state={detail?.briefState} quality={briefQuality} busy={busy} onGenerate={(force,limitedContextConfirmed)=>selected.kind==="meeting"&&void run(()=>meetingsApi.generateBrief(selected.id,force,Boolean(limitedContextConfirmed)),force?"Meeting brief refreshed.":"Meeting brief generated.",false)} onReview={notes=>selected.kind==="meeting"&&void run(()=>meetingsApi.reviewBrief(selected.id,detail?.brief?Number(detail.brief.id):undefined,notes),"Meeting brief marked reviewed.")} onSave={payload=>selected.kind==="meeting"&&detail?.brief&&void run(()=>meetingsApi.saveBrief(selected.id,Number(detail.brief!.id),payload,"Human-edited meeting brief"),"Meeting brief edits saved as a new version.",false)} onImprove={(sectionKey,instruction)=>selected.kind==="meeting"&&detail?.brief&&void run(()=>meetingsApi.improveBriefSection(selected.id,Number(detail.brief!.id),sectionKey,instruction),"Meeting brief section improved as a new version.",false)} onQuality={()=>selected.kind==="meeting"&&void run(()=>meetingsApi.qualityBrief(selected.id,detail?.brief?Number(detail.brief.id):undefined),"Meeting brief quality check completed.",false)}/></SideDrawer>

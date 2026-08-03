@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
-import { Search } from "lucide-react";
 import { companiesApi } from "../api/companies.api";
 import {
-  AccountIntelligenceCard,
-  CompanyAuditStatus,
-  CompanyB3Carousel,
-  CompanyEntryBrief,
-  CompanyHero,
-  CompanyInoFitMap,
-  CompanyTimeline,
-  ContactDiscoveryPlan,
-  RelationshipMap
+  ContactDiscoveryPlan
 } from "../components/companies";
 import { SourceEvidenceList } from "../components/leads";
-import { intelligenceSections } from "../components/leads/lead-display";
+import { confidenceLabel, intelligenceSections, short, widgetPreview } from "../components/leads/lead-display";
 import { EmptyState, GlassModal, SideDrawer } from "../components/ui";
 import type { B3Draft, CompanyProfileBundle } from "../types/company";
-import { IntelligenceCompletionStack, type CompletionItem } from "../components/intelligence";
+import { type CompletionItem } from "../components/intelligence";
 import type { AuditItem, AuditRun } from "../types/lead";
 import { messageOf as safeMessageOf } from "../utils/errors";
+import {
+  ActionWidget,
+  CommandWidget,
+  ContextWidget,
+  EntityHeader,
+  IntelligenceWidget,
+  TrustCenter,
+  type IntelligenceTab
+} from "../components/workspace";
 
-type Drawer = "discovery" | "evidence" | "audit" | null;
-type Detail = "b3" | "inofit" | null;
+type Drawer = "discovery" | "evidence" | "audit" | "more" | null;
+type Detail = "intelligence" | null;
 type B3Phase = "setup" | "generating" | "review" | "applying";
 type B3Flow = { open: boolean; phase: B3Phase; draft: B3Draft | null; confirmReplace: boolean; error: string };
 
@@ -119,7 +119,6 @@ export function CompanyProfilePage({ id, onOpenLead, onNavigate, initialDiscover
   if (error || !bundle) return <EmptyState title="Company profile unavailable" description={error || "Company not found."} />;
 
   const { company, brief, audit, evidence, timeline } = bundle;
-  const bestId = brief?.payload?.best_entry_person?.id;
   const briefComplete = Boolean(brief?.payload?.main_opportunity && brief?.payload?.next_company_action);
   const completion: CompletionItem[] = [
     !company.b3 && { id: "b3", title: "Missing Company B3", why: "Business context and need hypotheses are unavailable.", action: "Generate and review B3 before applying it.", requiresAi: true, onAction: openB3Workflow, actionLabel: "Generate B3" },
@@ -131,36 +130,122 @@ export function CompanyProfilePage({ id, onOpenLead, onNavigate, initialDiscover
   const localIssues = completion.map((item, index): AuditItem => ({ id: -(index + 1), entity_type: "company", entity_id: id, issue_type: item.title, severity: "medium", reason: item.title, recommended_action: item.action, status: "open" }));
   const allIssues = [...audit, ...localIssues.filter((local) => !audit.some((item) => item.reason.toLowerCase().includes(local.issue_type.replace(/^Missing /, "").toLowerCase()) || item.issue_type === local.issue_type))];
   const auditAvailable = Boolean(auditRuns?.length);
-  const auditDate = auditRuns?.[0]?.completed_at || auditRuns?.[0]?.created_at;
+  const commandDecision = company.leads.length ? "Advance the best relationship path" : "Find the right entry contact";
+  const commandWhy = companyPreview(brief?.payload?.main_opportunity || company.b3?.snapshot || company.mainOpportunity, completion[0]?.why || "Account context needs review.");
+  const commandNext = companyPreview(brief?.payload?.next_company_action || company.nextAction, completion[0]?.action || "Review account entry");
+  const intelligenceTabs: IntelligenceTab[] = [
+    {
+      id: "overview",
+      label: "Overview",
+      status: { label: briefComplete ? "Reviewed" : "Needs review", tone: briefComplete ? "success" : "warning" },
+      items: [
+        { label: "Current angle", value: companyPreview(brief?.payload?.recommended_entry_strategy || company.b3?.snapshot, "Needs review") },
+        { label: "Opportunity", value: companyPreview(brief?.payload?.main_opportunity || company.mainOpportunity, "Needs review") },
+        { label: "Risk", value: companyPreview(brief?.payload?.what_not_to_offer, "Validate ownership and scope") },
+        { label: "Evidence", value: companyEvidenceLabel(evidence) },
+        { label: "Confidence", value: confidenceLabel(company.b3?.confidence) }
+      ]
+    }
+  ];
+  const activity = timeline.slice(-3).reverse().map((event) => ({
+    label: event.title || event.type.replace(/_/g, " "),
+    detail: event.occurredAt,
+    tone: "info" as const
+  }));
+  const sourceTypes = [...new Set(evidence.map((item) => item.source_type).filter(Boolean))];
 
-  return <section className="companyIntelligencePage">
-    <CompanyHero company={company} auditCount={allIssues.length} busy={busy} onFind={() => setDrawer("discovery")} onAddLead={() => onNavigate("automation")} onGenerateB3={openB3Workflow} onGenerateInofit={generateInofit} onExport={() => window.print()} />
+  return <section className="workspaceSystemPage companyWorkspacePage">
+    <EntityHeader
+      eyebrow="Company workspace"
+      title={company.name}
+      subtitle={[company.industry, company.city, company.country].filter(Boolean).join(" · ")}
+      badges={[
+        { label: company.status || "Active", tone: "info" },
+        { label: `${company.leads.length} contact${company.leads.length === 1 ? "" : "s"}`, tone: company.leads.length ? "success" : "warning" },
+        ...(company.priorityScore != null ? [{ label: `Priority ${company.priorityScore}`, tone: "accent" as const }] : [])
+      ]}
+      stage={company.leads.length ? "Relationship building" : "Contact discovery"}
+      actions={<>
+        <button className="primary" onClick={() => setDrawer("discovery")}>Find contacts</button>
+        <button onClick={() => setDrawer("more")}>More</button>
+      </>}
+    />
     {actionError && <div className="inlineActionError">{actionError}</div>}
-    <div className="companyDecisionZone">
-      <CompanyEntryBrief brief={briefComplete ? brief : null} />
-      <AccountIntelligenceCard company={company} brief={brief} />
+    <CommandWidget
+      decision={commandDecision}
+      why={commandWhy}
+      nextAction={commandNext}
+      primaryAction={<button className="primary" onClick={() => setDrawer("discovery")}>Open entry plan</button>}
+      secondaryActions={<><button onClick={openB3Workflow}>Review B3</button><button onClick={() => setDetail("intelligence")}>Brief</button></>}
+    />
+    <div className="workspacePrimaryGrid">
+      <ContextWidget
+        title="Account context"
+        question="What company are we entering?"
+        items={[
+          { label: "Company", value: company.name },
+          { label: "Industry", value: company.industry || "Needs review" },
+          { label: "Location", value: [company.city, company.country].filter(Boolean).join(", ") || "Needs review" },
+          { label: "Relationship", value: company.leads.length ? `${company.leads.length} known contacts` : "No known contact", tone: company.leads.length ? "success" : "warning" },
+          { label: "Opportunity", value: companyPreview(brief?.payload?.main_opportunity || company.mainOpportunity, "Needs review") },
+          { label: "Best entry", value: brief?.payload?.best_entry_person?.name || company.bestEntryPerson || "Contact discovery" }
+        ]}
+        onOpen={() => setDrawer("discovery")}
+      />
+      <IntelligenceWidget
+        tabs={intelligenceTabs}
+        onOpen={() => setDetail("intelligence")}
+      />
+      <ActionWidget
+        title="Entry action"
+        question="How do we enter this account?"
+        status={{ label: company.leads.length ? "Relationship available" : "Discovery needed", tone: company.leads.length ? "success" : "warning" }}
+        items={[
+          { label: "Best contact", value: brief?.payload?.best_entry_person?.name || company.bestEntryPerson || company.leads[0]?.name || "Not identified" },
+          { label: "Next move", value: commandNext },
+          { label: "Relationship", value: company.leads.length ? "Known path" : "Discovery needed" }
+        ]}
+        preview={companyPreview(brief?.payload?.recommended_entry_strategy || brief?.summary, "Open contact discovery to prepare an entry path.")}
+        onOpen={() => setDrawer("discovery")}
+        actions={<>
+          <button className="primary" onClick={() => setDrawer("discovery")}>Find contacts</button>
+          <button onClick={() => onNavigate("automation")}>Add lead</button>
+          <button onClick={() => setDetail("intelligence")}>View intelligence</button>
+        </>}
+      />
     </div>
-    <div className="companyCockpitGrid">
-      <main className="companyCockpitMain">
-        <div className="companyArtifactGrid"><CompanyB3Carousel company={company} onGenerate={openB3Workflow} onOpen={() => setDetail("b3")} /><CompanyInoFitMap company={company} onGenerate={generateInofit} onOpen={() => setDetail("inofit")} /></div>
-      </main>
-      <aside className="companyCockpitRail">
-        <ContactDiscoveryPlan company={company} onAddLead={() => onNavigate("automation")} />
-        <CompanyTimeline events={timeline} />
-        <button className="evidenceLauncher" onClick={() => setDrawer("evidence")}><Search size={17} /><span><b>Company source evidence</b><small>{evidence.length} cached source{evidence.length === 1 ? "" : "s"} · hidden by default</small></span></button>
-      </aside>
-    </div>
-    <div className="companyLowerContextGrid">
-      <RelationshipMap leads={company.leads} bestId={bestId} onOpen={onOpenLead} />
-      <div className="companyQualityStack"><IntelligenceCompletionStack items={completion} title="Account intelligence completion" /><CompanyAuditStatus items={allIssues} auditAvailable={auditAvailable} auditDate={auditDate} onOpen={() => setDrawer("audit")} /></div>
-    </div>
+    <TrustCenter
+      activity={activity.length ? activity : [{ label: "No account activity", detail: "Begin with contact discovery", tone: "neutral" }]}
+      evidenceCount={evidence.length}
+      sources={sourceTypes}
+      confidence={confidenceLabel(company.inofit?.confidence || company.b3?.confidence)}
+      auditStatus={!auditAvailable ? "Not run" : allIssues.length ? `${allIssues.length} open` : "Clear"}
+      relationships={<div className="workspaceRelationshipLinks">
+        {company.leads.slice(0, 3).map((lead) => <button key={lead.id} onClick={() => lead.id && onOpenLead(lead.id)}>{lead.name}</button>)}
+        {!company.leads.length && <span>No known contacts</span>}
+      </div>}
+      onOpenEvidence={() => setDrawer("evidence")}
+      onOpenTimeline={() => setDrawer("discovery")}
+      onOpenAudit={() => setDrawer("audit")}
+    />
 
     <B3ReviewWorkflow flow={b3Flow} hasExisting={Boolean(company.b3)} companyName={company.name} onClose={() => setB3Flow(closedB3Flow)} onConfirmReplace={(value) => setB3Flow((current) => ({ ...current, confirmReplace: value, error: "" }))} onGenerate={() => void generateB3Draft()} onDraft={updateDraft} onApply={() => void applyB3Draft()} />
-    <GlassModal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail === "b3" ? "Full Company B3" : "Full Company InoFit"} summary="Company-level cached intelligence"><div className="readableReport">{intelligenceSections(detail === "b3" ? company.b3?.snapshot || company.b3?.card : company.inofit?.offer, detail === "b3" ? "companyB3" : "companyInofit").map((item) => <section key={item.key}><h3>{item.title}</h3><p>{item.body}</p></section>)}</div></GlassModal>
+    <GlassModal open={detail === "intelligence"} onClose={() => setDetail(null)} title="Full company intelligence" summary="Company B3, Offer Fit, and Entry Strategy · cached content only"><div className="workspaceDetailStack"><section><h3>Company B3</h3><div className="readableReport">{intelligenceSections(company.b3?.snapshot || company.b3?.card, "companyB3").map((item) => <section key={item.key}><h3>{item.title}</h3><p>{item.body}</p></section>)}</div></section><section><h3>Company InoFit</h3><div className="readableReport">{intelligenceSections(company.inofit?.offer, "companyInofit").map((item) => <section key={item.key}><h3>{item.title}</h3><p>{item.body}</p></section>)}</div></section><section><h3>Entry strategy</h3><dl className="workspaceFacts"><div><dt>Best entry person</dt><dd>{brief?.payload?.best_entry_person?.name || company.bestEntryPerson || "Contact discovery"}</dd></div><div><dt>Recommended strategy</dt><dd>{companyPreview(brief?.payload?.recommended_entry_strategy, "Needs review")}</dd></div><div><dt>What to offer</dt><dd>{companyPreview(brief?.payload?.what_to_offer, "Needs review")}</dd></div><div><dt>Avoid</dt><dd>{companyPreview(brief?.payload?.what_not_to_offer, "Avoid unverified assumptions")}</dd></div></dl></section></div></GlassModal>
     <SideDrawer open={drawer === "discovery"} onClose={() => setDrawer(null)} title="Contact discovery" summary="No web crawling · copy a search or add a known lead"><ContactDiscoveryPlan company={company} onAddLead={() => onNavigate("automation")} /></SideDrawer>
     <SideDrawer open={drawer === "evidence"} onClose={() => setDrawer(null)} title="Company source evidence" summary="Full source text remains collapsed"><SourceEvidenceList evidence={evidence} /></SideDrawer>
     <SideDrawer open={drawer === "audit"} onClose={() => setDrawer(null)} title="Company audit items" summary={`${allIssues.length} unresolved issue${allIssues.length === 1 ? "" : "s"}`}><div className="auditDrawerList">{allIssues.map((item) => <article key={item.id}><span className="uiChip tone-warning">{item.issue_type}</span><h3>{item.reason}</h3><p>{item.recommended_action}</p></article>)}</div></SideDrawer>
+    <SideDrawer open={drawer === "more"} onClose={() => setDrawer(null)} title="More account actions" summary="Existing account workflows"><div className="moduleActions"><button onClick={() => onNavigate("automation")}>Add lead</button><button onClick={openB3Workflow}>Review Company B3</button>{!company.inofit && <button onClick={company.b3 ? () => void generateInofit() : openB3Workflow} disabled={busy === "inofit"}>{busy === "inofit" ? "Generating…" : company.b3 ? "Generate InoFit" : "Generate B3 first"}</button>}<button onClick={() => setDrawer("audit")}>Quality & audit</button><button onClick={() => window.print()}>Print / export</button></div></SideDrawer>
   </section>;
+}
+
+function companyPreview(value: unknown, fallback: string) {
+  const preview = widgetPreview(value, { maxSentence: 145, maxBullets: 0 });
+  return preview.state === "ready" ? preview.summary : short(fallback, 145, "Needs review");
+}
+
+function companyEvidenceLabel(evidence: CompanyProfileBundle["evidence"]) {
+  const labels = [...new Set(evidence.map((item) => item.source_type).filter(Boolean))].slice(0, 2);
+  return labels.length ? labels.join(" + ") : "Needs evidence";
 }
 
 function B3ReviewWorkflow({ flow, hasExisting, companyName, onClose, onConfirmReplace, onGenerate, onDraft, onApply }: {

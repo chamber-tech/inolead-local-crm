@@ -5,6 +5,7 @@ import type { ProposalWorkspace, SalesArtifactDetail, SalesArtifactItem } from "
 import { ContentQualityBadge } from "../components/quality";
 import { SideDrawer } from "../components/ui";
 import { messageOf } from "../utils/errors";
+import { CommandWidget, EntityHeader, TrustCenter } from "../components/workspace";
 
 export type ProposalStudioTarget = { leadId?: number; companyId?: number | null; meetingId?: number | null; sourceEventId?: number | null };
 type Relationship = "CUSTOMER" | "SALES_PARTNER" | "INVESTOR" | "STRATEGIC_ADVISOR";
@@ -86,8 +87,35 @@ export function ProposalStudioPage({ onOpenLead, onOpenCompany, initialTarget }:
     await run("Markdown exported locally.", async () => { const result = await proposalsApi.exportMarkdown(selected.id); const url = URL.createObjectURL(new Blob([result.markdown], { type: "text/markdown;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = result.filename; link.click(); URL.revokeObjectURL(url); setExportOpen(false); return result.detail; });
   };
 
-  return <section className="proposalStudioPage">
-    <header className="proposalHero"><div><span className="uiEyebrow">Review-first commercial artifacts</span><h1>Proposal / Sales Artifact Studio</h1><p>Turn qualified Conversation and Meeting handoffs into structured, editable, quality-gated artifacts.</p></div><div className="proposalHeroActions"><button className="primary" onClick={() => { setRequestSource(null); setRequestOpen(true); }}><FileText size={15}/>New artifact</button><button onClick={() => void load(selected || undefined)} disabled={Boolean(busy)}><RefreshCw size={15}/>Refresh</button></div></header>
+  const proposalDecision = selected?.nextAction || (selected ? "Review and advance this artifact" : "Create a reviewed sales artifact");
+  const proposalStage = selected ? readable(selected.status) : "No artifact selected";
+  const evidenceSources = detail?.context?.evidence || [];
+  return <section className="proposalStudioPage workspaceSystemPage">
+    <EntityHeader
+      eyebrow="Proposal workspace"
+      title={selected?.title || "Sales Artifact Studio"}
+      subtitle={selected ? [selected.leadName, selected.companyName, artifactLabel(selected.artifactType)].filter(Boolean).join(" · ") : "Review-first commercial artifacts"}
+      badges={[
+        {label:proposalStage,tone:selected?.status==="reviewed"||selected?.status==="export_ready"?"success":"info"},
+        ...(selected?.relationshipType?[{label:relationshipLabel(selected.relationshipType),tone:"neutral" as const}]:[]),
+        ...(quality?[{label:`Quality ${readable(quality.status)}`,tone:quality.status==="blocked"?"warning" as const:quality.status==="passed"?"success" as const:"info" as const}]:[])
+      ]}
+      stage={proposalStage}
+      nextAction={proposalDecision}
+      actions={<><button className="primary" onClick={() => { setRequestSource(null); setRequestOpen(true); }}><FileText size={15}/>New artifact</button><button onClick={() => void load(selected || undefined)} disabled={Boolean(busy)}><RefreshCw size={15}/>Refresh</button></>}
+    />
+    <CommandWidget
+      decision={proposalDecision}
+      why={selected?.objective || selected?.recommendedAngle || "A qualified handoff needs a reviewable commercial artifact."}
+      nextAction={selected?.kind==="candidate"?"Create an artifact request":!selected?.markdownContent?"Generate a draft explicitly":quality?.status==="blocked"?"Improve blocked content":!quality?"Run quality check":"Review and approve"}
+      flow={[
+        {label:"Now",value:selected?.kind==="candidate"?"Create request":!selected?.markdownContent?"Generate":"Review"},
+        {label:"Next",value:"Quality gate"},
+        {label:"Later",value:"Copy or export"}
+      ]}
+      primaryAction={<button className="primary" disabled={!selected||Boolean(busy)} onClick={()=>{if(!selected)return;if(selected.kind==="candidate"){setRequestSource(selected);setRequestOpen(true);}else if(!selected.markdownContent)generate();else void run("Quality check completed.",()=>proposalsApi.qualityCheck(selected.id));}}>{selected?.kind==="candidate"?"Create request":!selected?.markdownContent?"Generate draft":"Run quality"}</button>}
+      secondaryActions={<><button disabled={!selected?.markdownContent} onClick={()=>void copy()}>Copy</button><button disabled={!canExport} onClick={()=>setExportOpen(true)}>Export</button></>}
+    />
     {(error || notice) && <div className={`studioNotice ${error ? "error" : ""}`}>{error || notice}</div>}
     <div className="proposalStudioGrid">
       <aside className="artifactQueueRail">
@@ -104,6 +132,16 @@ export function ProposalStudioPage({ onOpenLead, onOpenCompany, initialTarget }:
       </> : <div className="premiumEmptyState"><Sparkles size={28}/><strong>No artifact selected</strong><p>Create a request or choose a handoff.</p></div>}</main>
       <aside className="artifactContextRail"><ContextRail detail={detail} googleReason={workspace?.google.reason || ""} onOpenLead={onOpenLead} onOpenCompany={onOpenCompany}/></aside>
     </div>
+    <TrustCenter
+      activity={(detail?.versions||[]).slice(0,3).map((version:any)=>({label:version.changeNote||`Version ${version.versionNumber||version.id}`,detail:version.createdAt||version.created_at,tone:"info"}))}
+      evidenceCount={evidenceSources.length}
+      sources={[...new Set(evidenceSources.map((item:any)=>String(item.source_type||item.sourceType||"Source")))].slice(0,4)}
+      confidence={quality?`${quality.score}/100`:"Needs quality check"}
+      auditStatus={quality?.status?readable(quality.status):"Not checked"}
+      relationships={<span>{relationshipLabel(selected?.relationshipType)||"Needs review"}</span>}
+      onOpenEvidence={selected?.leadId?()=>onOpenLead(Number(selected.leadId)):undefined}
+      onOpenAudit={selected?.kind==="artifact"&&selected.markdownContent?()=>void run("Quality check completed.",()=>proposalsApi.qualityCheck(selected.id)):undefined}
+    />
     <RequestDrawer open={requestOpen} selected={requestSource} onClose={() => { setRequestOpen(false); setRequestSource(null); }} onCreate={create}/>
     <SideDrawer open={exportOpen} onClose={() => setExportOpen(false)} title="Export reviewed artifact" summary="Local export only. No Google file or email is created."><div className="exportOptions"><p>Quality: <b>{quality?.status || "not checked"}</b>. The artifact must be reviewed and not blocked.</p><button className="primary" disabled={!canExport} onClick={() => void download()}><Download size={15}/>Export Markdown</button><button disabled title="Google creation is not configured"><Link2 size={15}/>Google Docs / Slides unavailable</button><small>{workspace?.google.reason}</small></div></SideDrawer>
   </section>;

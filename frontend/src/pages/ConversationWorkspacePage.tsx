@@ -15,6 +15,7 @@ import type { ContentQualityResult } from "../types/contentQuality";
 import { messageOf } from "../utils/errors";
 import type { AskAnswer } from "../types/command";
 import type { ProposalStudioTarget } from "./ProposalStudioPage";
+import { CommandWidget, EntityHeader, TrustCenter } from "../components/workspace";
 
 type Drawer = "review" | "reply" | "response" | "followup" | "quality" | "calendar" | null;
 
@@ -82,8 +83,34 @@ export function ConversationWorkspacePage({ onOpenLead, onOpenCompany, onNavigat
   const closeCorrection=()=>{if(!busy){setCorrectionEvent(null);setCorrectionKind(null);setCorrectionReason("");}};
   const confirmCorrection=()=>{if(!correctionEvent||!correctionKind)return;const action=correctionKind==="remove"?conversationsApi.removeEvent(correctionEvent.id,correctionReason):correctionKind==="undo_sent"?conversationsApi.undoSent(correctionEvent.id,correctionReason):conversationsApi.restoreEvent(correctionEvent.id);const message=correctionKind==="remove"?"Event removed from the active conversation. The original remains in local correction history.":correctionKind==="undo_sent"?"Local sent mark undone. No external channel was changed.":"Event restored to the active conversation and lifecycle calculations.";setCorrectionEvent(null);setCorrectionKind(null);setCorrectionReason("");void run(()=>action,message,false);};
 
-  return <section className="conversationWorkspace">
-    <header className="conversationPageHeader"><div><span className="uiEyebrow">Outreach & replies</span><h1>Conversation Workspace</h1><p>Review messages, capture replies, and move qualified conversations forward.</p></div><div><ConversationBulkActions items={filtered}/><button onClick={()=>void load(selectedId)}><RefreshCw size={15}/>Refresh</button></div></header>
+  const conversationDecision = conversationLabel(selected.engagementLifecycle?.nextAction || selected.nextAction) || (latestReply ? "Prepare a reviewed response" : currentDraft ? "Review the current draft" : "Create the next message");
+  const conversationStage = selected.engagementLifecycle?.label || selected.conversationState.replace(/_/g," ");
+  return <section className="conversationWorkspace workspaceSystemPage">
+    <EntityHeader
+      eyebrow="Conversation workspace"
+      title={selected.name}
+      subtitle={[selected.jobTitle || selected.roleTitle, selected.company || selected.accountName].filter(Boolean).join(" · ")}
+      badges={[
+        {label: conversationStage, tone: latestReply ? "success" : "info"},
+        {label: normalizeChannel(currentDraft?.channel || selected.platform), tone: "neutral"},
+        ...(selected.qualityIssues.length ? [{label: `${selected.qualityIssues.length} quality issue${selected.qualityIssues.length===1?"":"s"}`, tone:"warning" as const}] : [])
+      ]}
+      stage={conversationStage}
+      nextAction={conversationDecision}
+      actions={<><ConversationBulkActions items={filtered}/><button onClick={()=>void load(selectedId)}><RefreshCw size={15}/>Refresh</button><button onClick={()=>onOpenLead(Number(selected.id))}>Lead</button></>}
+    />
+    <CommandWidget
+      decision={conversationDecision}
+      why={latestReply ? "A captured reply requires a reviewed response." : currentDraft ? "A local draft is ready for review." : "No current reviewed draft is available."}
+      nextAction={latestReply ? "Generate or write a response draft" : currentDraft ? "Run quality check and review" : "Create outreach"}
+      flow={[
+        {label:"Now",value:latestReply?"Respond":currentDraft?"Review":"Draft"},
+        {label:"Next",value:"Confirm channel"},
+        {label:"Later",value:"Meeting or follow-up"}
+      ]}
+      primaryAction={<button className="primary" onClick={()=>{if(latestReply){setActionEvent(latestReply);setDrawer("response");}else if(currentDraft)openEventDrawer(currentDraft,"review");else void generateOutreach(normalizeChannel(selected.platform));}}>{latestReply?"Prepare response":currentDraft?"Review draft":"Create draft"}</button>}
+      secondaryActions={<><button onClick={()=>{setActionEvent(null);setDrawer("reply");}}>Capture reply</button><button onClick={()=>onNavigate("meetings")}>Meeting</button></>}
+    />
     <ConversationFilters channel={channel} onChannel={setChannel}/>
     {error&&<div className="inlineActionError">{error}</div>}{notice&&<div className="inlineActionNotice">{notice}</div>}
     <div className={`conversationWorkspaceGrid ${focusChat?"chatFocus":""}`}>
@@ -91,6 +118,15 @@ export function ConversationWorkspacePage({ onOpenLead, onOpenCompany, onNavigat
       <ConversationReviewPanel item={selected} events={events} removedEvents={removedEvents} draft={currentDraft} busy={busy} focusMode={focusChat} onToggleFocus={()=>setFocusChat(value=>!value)} onEdit={event=>openEventDrawer(event,"review")} onImprove={improveDraft} onQuality={event=>openEventDrawer(event,"quality")} onCopy={event=>void copyMessage(event)} onSent={markSent} onRemove={event=>requestCorrection(event,"remove")} onRestore={event=>requestCorrection(event,"restore")} onUndoSent={event=>requestCorrection(event,"undo_sent")} onReply={()=>{setActionEvent(null);setDrawer("reply");}} onResponse={event=>{setActionEvent(event);setDrawer("response");}} onFollowUp={()=>{setActionEvent(null);setDrawer("followup");}} onGenerateFollowUp={generateFollowUp} onGmail={requestGmail} onSaveDraft={saveComposerDraft} onGenerateOutreach={generateOutreach} onAsk={askSelectedLead} onOpenMeetings={()=>onNavigate("meetings")} onOpenProposals={()=>onOpenProposals(proposalTarget(selected,events))}/>
       <ConversationContextRail item={selected} events={events} relatedLeads={relatedLeads} busy={busy} onHandoff={handoff} onOpenLead={()=>onOpenLead(Number(selected.id))} onOpenCompany={()=>selected.primaryCompanyId&&onOpenCompany(selected.primaryCompanyId)} onSelectRelated={item=>void select(item)} onCreateOutreach={()=>void generateOutreach(normalizeChannel(selected.platform))} onReviewDraft={()=>currentDraft&&openEventDrawer(currentDraft,"review")} onCaptureReply={()=>{setActionEvent(null);setDrawer("reply");}} onGenerateResponse={()=>{if(latestReply){setActionEvent(latestReply);setDrawer("response");}}} onGenerateFollowUp={()=>{setActionEvent(null);setDrawer("followup");}} onOpenMeetings={()=>onNavigate("meetings")} onOpenProposals={()=>onOpenProposals(proposalTarget(selected,events))}/>
     </div>
+    <TrustCenter
+      activity={events.slice(-3).reverse().map(event=>({label:event.summary||event.subject||event.type.replace(/_/g," "),detail:event.sentAt||event.createdAt,tone:event.requiresResponse?"warning":event.direction==="inbound"?"info":"success"}))}
+      evidenceCount={events.filter(event=>event.source&&event.source!=="manual").length}
+      sources={[...new Set(events.map(event=>event.source).filter((value):value is string=>Boolean(value)))].slice(0,4)}
+      confidence={activeQuality ? `${activeQuality.score}/100` : "Needs quality check"}
+      auditStatus={selected.qualityIssues.length ? `${selected.qualityIssues.length} issue${selected.qualityIssues.length===1?"":"s"}` : "No active warning"}
+      relationships={<span>{relatedLeads.length} related lead{relatedLeads.length===1?"":"s"}</span>}
+      onOpenAudit={()=>{if(qualityEvent)openEventDrawer(qualityEvent,"quality");}}
+    />
     <SideDrawer open={drawer==="review"} onClose={()=>{setDrawer(null);setActionEvent(null);}} title={reviewTarget?"Edit local conversation record":"Create message"} summary={reviewTarget&&(reviewTarget.status==="sent"||reviewTarget.sentAt)?"Local correction only · external delivery is unchanged":"Previous content stays in correction history"}><MessageReviewDrawer event={reviewTarget} fallback={selected.msg||""} busy={busy} onSave={saveDraft} onReplace={replaceDraft} onGenerate={()=>void run(()=>conversationsApi.generateOutreach(Number(selected.id),normalizeChannel(selected.platform)),"Outreach draft generated for review.")}/></SideDrawer>
     <SideDrawer open={drawer==="reply"} onClose={()=>setDrawer(null)} title="Capture lead reply" summary="This updates the lead state and communication timeline"><ReplyCaptureDrawer busy={busy} onSave={(body,value)=>void saveReply(Number(selected.id),body,value)}/></SideDrawer>
     <SideDrawer open={drawer==="response"} onClose={()=>{setDrawer(null);setActionEvent(null);}} title="Suggested response" summary="Explicit AI draft based on the selected captured reply and company context">{(actionEvent?.type==="lead_reply"?actionEvent:latestReply)?<SuggestedResponsePanel busy={busy} defaultChannel={(actionEvent?.type==="lead_reply"?actionEvent:latestReply)!.channel} onGenerate={(value,instruction)=>{const reply=(actionEvent?.type==="lead_reply"?actionEvent:latestReply)!;void run(()=>conversationsApi.generateResponse(reply.id,value,instruction),"Response draft generated for review.");}}/>:<p className="compactEmpty">Capture a lead reply first.</p>}</SideDrawer>
@@ -109,4 +145,5 @@ function channelName(value?:string){const channel=normalizeChannel(value);return
 function sameCompany(a:ConversationItem,b:ConversationItem){if(a.primaryCompanyId&&b.primaryCompanyId)return a.primaryCompanyId===b.primaryCompanyId;const left=String(a.accountName||a.company||"").trim().toLowerCase();const right=String(b.accountName||b.company||"").trim().toLowerCase();return Boolean(left&&right&&left===right);}
 function qualityContentType(type:string){return type==="response_draft"?"suggested_reply" as const:type==="follow_up_draft"?"follow_up_message" as const:"outreach_message" as const;}
 function reviewableContent(event:CommunicationEvent){return [event.subject,event.body||event.summary].filter(Boolean).join("\n\n");}
+function conversationLabel(value?:string){if(!value)return "";return value.replace(/_/g," ").replace(/\b\w/g,letter=>letter.toUpperCase());}
 function proposalTarget(item:ConversationItem,events:CommunicationEvent[]):ProposalStudioTarget{const handoff=[...events].reverse().find(event=>/proposal|presentation|scope|deck/.test(event.type));return{leadId:Number(item.id),companyId:item.primaryCompanyId||null,sourceEventId:handoff?.id||null};}

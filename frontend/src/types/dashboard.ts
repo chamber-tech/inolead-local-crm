@@ -113,7 +113,82 @@ export type DashboardOperations = {
   widgets: Array<{ key: string; label: string; count: number; meaning: string; whyItMatters: string; action: { label: string; page: string } }>;
   queues: DashboardActionQueue[];
   nextBestActions: DashboardQueueItem[];
+  recentActivity: DashboardRecentActivity[];
+  businessPulse: {
+    revenueOpportunity: number;
+    currency: string;
+    activeOpportunities: number;
+    automationImpact: number;
+    criticalRisks: number;
+    healthScore: number;
+    basis: string;
+  };
+  decisionContext: {
+    situation: string;
+    entity: string;
+    company: string;
+    decision: string;
+    reasons: string[];
+    risk: string;
+    confidence: number;
+    evidence: Array<{ type: string; label: string }>;
+    nextAction: string;
+    action: DashboardQueueItem["action"];
+  } | null;
+  opportunityMap: Array<{
+    id: number;
+    companyId: number | null;
+    leadId: number | null;
+    company: string;
+    lead: string;
+    title: string;
+    stage: string;
+    estimatedValue: number | null;
+    currency: string;
+    potential: number;
+    riskScore: number;
+    riskLabel: string;
+    confidence: number;
+    evidenceCount: number;
+    recommendation: string;
+    positionOffset: number;
+  }>;
+  momentum: Array<{
+    key: string;
+    label: string;
+    count: number;
+    page: string;
+    state: "moving" | "bottleneck" | "waiting";
+    intervention: string;
+  }>;
+  workforce: Array<{
+    key: string;
+    label: string;
+    working: number;
+    completed: number;
+    waiting: number;
+    page: string;
+    status: "review" | "working" | "ready";
+  }>;
+  trust: {
+    confidence: number;
+    evidence: string[];
+    reasoningQuality: string;
+    riskCount: number;
+    reviewedContent: number;
+    blockedContent: number;
+  };
   auditSummary: { open: number; highRisk: number; action: { label: string; page: string } };
+};
+
+export type DashboardRecentActivity = {
+  key: string;
+  type: string;
+  title: string;
+  entity: string;
+  detail: string;
+  occurredAt: string;
+  action: { label: string; page: string; entityType?: string; entityId?: number };
 };
 
 export type DashboardCommandCenter = {

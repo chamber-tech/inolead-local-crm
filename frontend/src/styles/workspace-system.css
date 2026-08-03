@@ -1,0 +1,727 @@
+.workspaceSystemPage {
+  --workspace-navy: #0b1f3a;
+  --workspace-blue: #08758d;
+  --workspace-coral: #ef654f;
+  --workspace-border: #e2e8f0;
+  --workspace-soft: #f4f8fa;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--workspace-navy);
+}
+
+.workspaceSystemPage *,
+.workspaceSystemPage *::before,
+.workspaceSystemPage *::after {
+  box-sizing: border-box;
+}
+
+.workspaceEntityHeader {
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--workspace-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(11 31 58 / 4%);
+}
+
+.workspaceEntityAvatar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #e8f7fa;
+  color: var(--workspace-blue);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.workspaceEntityIdentity {
+  min-width: 0;
+  flex: 1;
+}
+
+.workspaceEyebrow {
+  display: block;
+  color: var(--workspace-blue);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.workspaceEntityTitleRow {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workspaceEntityTitleRow h1 {
+  min-width: 0;
+  margin: 1px 0 0;
+  overflow: hidden;
+  color: var(--workspace-navy);
+  font-size: clamp(18px, 1.5vw, 20px);
+  font-weight: 900;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceEntitySubtitle {
+  overflow: hidden;
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceBadgeRow,
+.workspaceEntityActions,
+.workspaceWidgetHeaderActions,
+.workspaceInlineActions,
+.workspaceActionButtons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.workspaceBadge {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.workspaceBadge.tone-info { border-color: #bfe8ee; background: #eefbfc; color: #08758d; }
+.workspaceBadge.tone-success { border-color: #bbf7d0; background: #f0fdf4; color: #15803d; }
+.workspaceBadge.tone-warning { border-color: #fed7aa; background: #fff7ed; color: #b45309; }
+.workspaceBadge.tone-accent { border-color: #ffc5ba; background: #fff1ee; color: #b8422f; }
+
+.workspaceEntityState {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  border-inline-start: 1px solid var(--workspace-border);
+}
+
+.workspaceEntityState > div {
+  min-width: 130px;
+  padding-inline: 12px;
+}
+
+.workspaceEntityState > div + div { border-inline-start: 1px solid var(--workspace-border); }
+.workspaceEntityState small,
+.workspaceCommandBody small,
+.workspaceActionPreview > small,
+.workspaceTrustConfidence small {
+  display: block;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.workspaceEntityState strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--workspace-navy);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.workspaceEntityActions {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.workspaceEntityActions button,
+.workspaceCommandActions button,
+.workspaceInlineActions button,
+.workspaceActionButtons button {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #dbe3eb;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #fff;
+  color: var(--workspace-navy);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.workspaceEntityActions button.primary,
+.workspaceCommandActions button.primary,
+.workspaceActionButtons button.primary {
+  border-color: var(--workspace-coral);
+  background: var(--workspace-coral);
+  color: #fff;
+}
+
+.workspaceCommandWidget {
+  min-width: 0;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--workspace-border);
+  border-top: 3px solid var(--workspace-coral);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(11 31 58 / 4%);
+}
+
+.workspaceWidgetHeading {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+.workspaceWidgetHeading:disabled { cursor: default; }
+.workspaceWidgetHeading span { min-width: 0; }
+.workspaceWidgetHeading b {
+  display: block;
+  color: var(--workspace-navy);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.workspaceWidgetHeading small {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceCommandHeading {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.workspaceCommandBody {
+  min-width: 0;
+  min-height: 78px;
+  display: grid;
+  grid-template-columns: minmax(160px, .95fr) minmax(180px, 1.1fr) minmax(180px, 1.1fr) minmax(260px, 1.35fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.workspaceCommandBody.isCompact {
+  grid-template-columns: minmax(180px, 1.05fr) minmax(180px, 1fr) minmax(180px, 1fr) auto;
+}
+
+.workspaceCommandBody > div { min-width: 0; }
+.workspaceCommandBody strong {
+  display: block;
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--workspace-navy);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceCommandDecision strong { font-size: 15px; font-weight: 900; }
+.workspaceCommandReason,
+.workspaceCommandNext {
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #f4fbfc;
+}
+
+.workspaceCommandNext { background: #fff1ee; }
+.workspaceCommandNext small { color: #b8422f; }
+
+.workspaceCommandFlow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.workspaceCommandFlow > div {
+  min-width: 0;
+  border: 1px solid #edf1f5;
+  border-radius: 7px;
+  padding: 6px 7px;
+}
+
+.workspaceCommandFlow > div:first-child {
+  border-color: #bfe8ee;
+  background: #eefbfc;
+}
+
+.workspaceCommandFlow strong { font-size: 11px; }
+.workspaceCommandActions { justify-content: flex-end; }
+
+.workspacePrimaryGrid {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.workspacePrimaryGrid > * { min-width: 0; }
+
+.workspaceWidget {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--workspace-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(11 31 58 / 4%);
+}
+
+.workspaceWidgetHeader {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.workspaceWidgetHeader .workspaceWidgetHeading { flex: 1; }
+.workspaceWidgetBody { min-width: 0; padding: 12px; }
+
+.workspaceFacts {
+  margin: 0;
+}
+
+.workspaceFacts > div {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.workspaceFacts > div:last-child { border-bottom: 0; }
+.workspaceFacts dt {
+  flex: 0 1 42%;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.workspaceFacts dd {
+  min-width: 0;
+  max-width: 62%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--workspace-navy);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: end;
+}
+
+.workspaceFacts dd.tone-info { color: var(--workspace-blue); }
+.workspaceFacts dd.tone-success { color: #15803d; }
+.workspaceFacts dd.tone-warning { color: #b45309; }
+.workspaceFacts dd.tone-accent { color: #b8422f; }
+
+.workspaceTabs {
+  display: flex;
+  gap: 3px;
+  border-radius: 8px;
+  padding: 3px;
+  background: #f1f5f9;
+}
+
+.workspaceTabs button {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: transparent;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.workspaceTabs button.active {
+  background: #fff;
+  color: var(--workspace-navy);
+  box-shadow: 0 2px 7px rgb(11 31 58 / 8%);
+}
+
+.workspaceInlineStatus { margin-top: 8px; }
+.workspaceInlineActions {
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.workspaceInlineActions button {
+  min-height: 28px;
+  border: 0;
+  padding: 4px 7px;
+  color: var(--workspace-blue);
+}
+
+.workspaceActionPreview {
+  margin-top: 8px;
+  border-inline-start: 2px solid var(--workspace-blue);
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #f4fbfc;
+}
+
+.workspaceActionPreview > div {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  color: var(--workspace-navy);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.workspaceActionButtons {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.workspaceEmptyCopy {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workspaceTrustCenter {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--workspace-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(11 31 58 / 4%);
+}
+
+.workspaceTrustCenter > header {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  color: var(--workspace-blue);
+}
+
+.workspaceTrustCenter > header b {
+  display: block;
+  color: var(--workspace-navy);
+  font-size: 14px;
+}
+
+.workspaceTrustCenter > header small {
+  display: block;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.workspaceTrustBody {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(160px, .8fr) minmax(160px, .8fr) minmax(145px, .55fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 10px 12px;
+}
+
+.workspaceTrustBody > div {
+  min-width: 0;
+  padding: 0 12px;
+  border-inline-start: 1px solid #eef2f6;
+}
+
+.workspaceTrustBody > div:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.workspaceTrustLabel {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.workspaceTrustActivity > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.workspaceTrustActivity > div > button {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px;
+  background: #f8fafc;
+  color: var(--workspace-navy);
+  text-align: start;
+}
+
+.workspaceTrustActivity button > span { min-width: 0; }
+.workspaceTrustActivity button b,
+.workspaceTrustActivity button small {
+  display: block;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspaceTrustActivity button small { color: #94a3b8; font-weight: 500; }
+.workspaceTrustActivity svg.tone-success { color: #16a34a; }
+.workspaceTrustActivity svg.tone-warning { color: #d97706; }
+.workspaceTrustActivity svg.tone-info { color: var(--workspace-blue); }
+.workspaceTrustActivity svg.tone-accent { color: var(--workspace-coral); }
+
+.workspaceTrustEvidence > strong {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.workspaceTrustEvidence > span {
+  margin-inline-start: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.workspaceTrustEvidence > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.workspaceTrustEvidence > div span {
+  border-radius: 999px;
+  padding: 3px 6px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.workspaceTrustRelationships {
+  color: var(--workspace-navy);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.workspaceRelationshipLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.workspaceRelationshipLinks button,
+.workspaceRelationshipLinks span {
+  max-width: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 7px;
+  background: #f1f5f9;
+  color: var(--workspace-blue);
+  font-size: 9px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leadWorkspacePage,
+.companyWorkspacePage {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  overflow-x: hidden;
+}
+
+.leadWorkspacePage .workspacePrimaryGrid,
+.companyWorkspacePage .workspacePrimaryGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.leadWorkspacePage .workspaceWidgetHeader,
+.companyWorkspacePage .workspaceWidgetHeader {
+  min-height: 42px;
+  padding-block: 5px;
+}
+
+.leadWorkspacePage .workspaceWidgetBody,
+.companyWorkspacePage .workspaceWidgetBody {
+  padding: 9px 12px 10px;
+}
+
+.leadWorkspacePage .workspaceFacts > div,
+.companyWorkspacePage .workspaceFacts > div {
+  align-items: center;
+  padding: 6px 0;
+}
+
+.leadWorkspacePage .workspaceFacts dd,
+.companyWorkspacePage .workspaceFacts dd {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.leadWorkspacePage .workspaceActionPreview > div,
+.companyWorkspacePage .workspaceActionPreview > div {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.leadWorkspacePage .workspaceEntityActions button,
+.leadWorkspacePage .workspaceCommandActions button,
+.leadWorkspacePage .workspaceActionButtons button,
+.companyWorkspacePage .workspaceEntityActions button,
+.companyWorkspacePage .workspaceCommandActions button,
+.companyWorkspacePage .workspaceActionButtons button {
+  font-size: 12px;
+}
+
+.workspaceDetailStack {
+  display: grid;
+  gap: 12px;
+}
+
+.workspaceDetailStack > section {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  background: #fff;
+}
+
+.workspaceDetailStack > section > h3 {
+  margin: 0 0 8px;
+  color: var(--workspace-navy);
+  font-size: 14px;
+}
+
+.workspaceTrustConfidence {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+
+.workspaceTrustConfidence > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 7px;
+  background: #f8fafc;
+  color: inherit;
+  text-align: start;
+}
+
+.workspaceTrustConfidence strong {
+  display: block;
+  margin-top: 2px;
+  color: var(--workspace-navy);
+  font-size: 12px;
+}
+
+@media (max-width: 1220px) {
+  .workspaceCommandBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspaceCommandActions { justify-content: flex-start; }
+  .workspaceTrustBody { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 0; }
+  .workspaceTrustBody > div:nth-child(3) { border-inline-start: 0; }
+}
+
+@media (max-width: 1024px) {
+  .workspaceEntityState { display: none; }
+  .workspacePrimaryGrid { grid-template-columns: 1fr; }
+  .leadWorkspacePage .workspacePrimaryGrid,
+  .companyWorkspacePage .workspacePrimaryGrid { grid-template-columns: 1fr; }
+  .workspaceCommandBody { grid-template-columns: 1fr; }
+  .workspaceCommandBody strong { white-space: normal; }
+  .workspaceCommandFlow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .workspaceEntityHeader { align-items: flex-start; flex-wrap: wrap; }
+  .workspaceEntityIdentity { flex-basis: calc(100% - 48px); }
+  .workspaceEntityActions { width: 100%; justify-content: flex-start; }
+  .workspaceEntityTitleRow { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .workspaceBadgeRow { flex-wrap: wrap; }
+  .workspaceTrustBody { grid-template-columns: 1fr; }
+  .workspaceTrustBody > div {
+    padding: 10px 0;
+    border-inline-start: 0;
+    border-top: 1px solid #eef2f6;
+  }
+  .workspaceTrustBody > div:first-child { border-top: 0; }
+  .workspaceTrustActivity > div { grid-template-columns: 1fr; }
+}
