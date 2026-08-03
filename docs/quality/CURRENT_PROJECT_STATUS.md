@@ -2,6 +2,21 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## BattleFields v2 — Phase 51A
+
+Phase 51A establishes the coordinated BattleFields v2 documentation foundation only.
+
+- BattleFields is the approved target architecture: `Lead + Company + existing Opportunity`.
+- No runtime BattleField migration, database schema, backend API, frontend component, route redirect, navigation change, or other runtime behavior was implemented in Phase 51A.
+- Existing pages and page-state routes remain active.
+- Meetings, Proposals, Conversations, Emails, Audit, and Dashboard remain in their current implementation state until later phases adapt or redirect them safely.
+- The existing `communication_events` model remains the current Timeline source of truth and intended additive extension point.
+- Existing `opportunities`, `opportunity_leads`, meetings, `sales_artifacts`, `artifact_versions`, Content Quality, and provider-routing code remain compatibility inputs, not proof that BattleFields is implemented.
+- AWS Bedrock remains reserved/pending and must not be the only provider for a workflow until access and runtime compatibility are verified.
+- All existing data, AI-execution, confirmation, channel, Content Quality, provider secrecy, `WebAdress`, and source-archive safety rules continue.
+
+The next recommended phase is BattleFields architecture and migration design/implementation. It must begin by inspecting current Opportunities and Opportunity links, communication events, meetings, sales artifacts and versions, Content Quality schemas/repositories/services, provider routing, route compatibility, and the current SQLite migration runner. Before implementation, it must define how target BattleField lifecycle becomes engagement-state authority while existing `opportunities.stage` remains readable without creating dual unsynchronized truth.
+
 ## Status
 
 Historical phase reports have been moved to:
@@ -45,7 +60,7 @@ Until AWS account verification and Bedrock access are fixed:
 - Do not run AWS smoke tests as part of normal QA.
 - Keep AWS as reserved fallback infrastructure only.
 
-## Required Commands For Implementation Phases
+## Required Commands For Implementation and Documentation Phases
 
 npm run lint:structure
 npm run typecheck

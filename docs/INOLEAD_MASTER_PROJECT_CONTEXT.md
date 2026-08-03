@@ -1,8 +1,22 @@
 # InoLead Master Project Context
 
-Last updated: 2026-06-30
+Last updated: 2026-08-03
 
 This is the authoritative handoff document for the current local InoLead codebase. A new AI/Codex/developer should start here, then inspect the latest source and the latest `docs/quality/*.md` report before making changes. This document is based on the current repository source and the existing quality reports, not on memory or earlier continuation prompts.
+
+## Architecture v2 Supersession Notice
+
+BattleFields is the approved target architecture for InoLead v2. A BattleField is `Lead + Company + existing Opportunity`, with the existing `opportunities` record referenced rather than duplicated. Agentic chat is the target primary workspace, and Conversations, Meetings, Proposals, and Email activity are intended to converge into one unified BattleField Timeline. Audit is intended to move under Settings as Audit & Data Quality.
+
+The target human-facing intelligence surface is a typed Decision Presentation Model built from the evidence-rich Intelligence Source Layer. It must not be assembled through frontend parsing, string slicing, regex extraction, arbitrary truncation, or clipped reports. Inference-driven stage transitions and implicit AI execution are forbidden. AI may run only after an explicit user request, a user-confirmed workflow action, or a separately enabled, narrowly scoped, explicitly approved bounded automation.
+
+Migration to BattleFields remains additive, guarded, idempotent, and non-destructive. Existing data, Opportunities, communication events, routes, pages, integrations, and compatibility surfaces remain in place until later implementation phases safely adapt or redirect them. Current implementation status is always defined by source code and current quality reports, not by the v2 target documents alone.
+
+All existing v1 content below is preserved for repository history and compatibility context. Where it describes an older product direction or roadmap, the v2 documents supersede that direction without erasing the historical record:
+
+- `docs/INOLEAD_PRODUCT_VISION_V2.md`
+- `docs/INOLEAD_ENGAGEMENT_WORKFLOW_SPEC.md`
+- `docs/INOLEAD_UI_UX_SYSTEM_V2.md`
 
 ## 1. Project Identity
 
@@ -41,7 +55,7 @@ These rules override convenience and speed.
 - Frontend: React 19, Vite 6, TypeScript 5.7, lucide-react icons.
 - Backend: Node.js, Express 4, TypeScript, CommonJS output.
 - Database: local SQLite through `better-sqlite3`, WAL mode, foreign keys enabled.
-- AI provider/service layer: `@google/genai`; backend facade in `backend/src/services/ai/core.ts` and `backend/src/services/ai/aiClient.ts`. Supports Gemini API key mode and Google Vertex AI Application Default Credentials mode through configuration.
+- AI provider/service layer: backend facade in `backend/src/services/ai/core.ts` and `backend/src/services/ai/aiClient.ts`, with task policy in `backend/src/services/ai/tasks.ts` and backend-only routing in `backend/src/services/ai/providerRouter.ts`. Google/Gemini/Vertex supports search-heavy discovery, enrichment, grounding, and selected workflows. Azure OpenAI is available for selected review, messaging, reasoning, B3, proposal, meeting-prep, and quality workflows according to current routing. AWS Bedrock adapters remain reserved/pending and are excluded from normal task policy until account access and runtime compatibility are verified.
 - Google integrations: OAuth, Google Sheets, Google Calendar/Meet, Gmail, and Google Cloud ADC reauth endpoint. Implemented behind backend service facades in `backend/src/services/google/`.
 - File/PDF handling: `multer` upload middleware and `pdf-parse` extraction.
 - Validation: Zod schemas in `backend/src/schemas/`.
@@ -103,14 +117,15 @@ Important current paths:
 - Frontend shell and routing: `App.tsx` keeps a local `page` state, persists the selected route in localStorage, applies RTL/LTR and language state, and renders the selected page inside `AppShell`.
 - Backend modular routing: `backend/src/app.ts` mounts feature routers under `/api`: health, dashboard, companies, company matching, settings, leads, followups, PDF, automation, audit, briefs, Google, meetings, sync, communication, and content quality.
 - Service/repository boundaries: routes parse/validate input and delegate to services or repositories. Repositories isolate direct SQL for entities such as companies, B3 profiles, InoFit offers, automation runs, communication events, decision briefs, audit runs, and content quality checks.
-- AI service facade: `aiClient.ts` re-exports `core.ts` functions. UI actions call backend routes explicitly; the backend calls Gemini/Vertex only for requested generation/review operations.
+- AI service facade and provider router: `aiClient.ts` re-exports `core.ts` functions, while requested AI tasks are resolved by the backend-only provider router. UI actions call backend routes explicitly. Google/Gemini/Vertex and Azure OpenAI are selected by current task policy; AWS Bedrock remains reserved/pending. No provider credentials or provider-specific runtime payloads reach the frontend.
 - Google service facades: `googleAuth`, `googleSheets`, `googleCalendar`, and `googleGmail` re-export functions from Google core services. Google mutations are behind explicit API calls.
 - Local SQLite persistence: `db.ts` creates base tables and applies migrations in order. Runtime data is local.
 - Account-based intelligence model: Phase 4 introduced company/account tables and scoped intelligence while preserving legacy lead-level data.
 - Communication timeline: Phase 14 introduced `communication_events` as the source of truth for drafts, sent messages, replies, follow-ups, and future artifact handoffs.
 - Content quality gate: Phase 14B introduced stored deterministic and optional AI quality checks.
 - Audit/reprocessing backend: Phase 9 introduced deterministic intelligence audit and guarded reprocessing queues.
-- Meetings lifecycle: source currently contains a Meetings Workspace, meeting lifecycle migration, routes, services, and UI. There is no matching `docs/quality` Phase 15 report in the repository, so treat this area as present in code but not formally completed until validated and reported.
+- Meetings lifecycle: source contains a Meetings Workspace, additive meeting lifecycle migration, routes, services, UI, Timeline integration, and Content Quality gates. Phase 15 validation is recorded in `docs/quality/archive/phase-reports/18_meetings_workspace_report.md`.
+- Sales artifacts: source contains additive `sales_artifacts`, `artifact_versions`, `artifact_exports`, and `brand_assets` persistence plus the Proposal Studio. Phase 16 is recorded in `docs/quality/archive/phase-reports/19_proposal_presentation_export_studio_report.md`. V2 must inspect and adapt these current compatibility models instead of assuming that a new Artifact table is absent.
 
 ## 6. Core Domain Model
 
@@ -129,7 +144,7 @@ Important current paths:
 - Audit Finding: deterministic issue found by the audit system, such as missing data, stale briefs, missing B3, weak message, or unresolved company match.
 - Reprocessing Job: guarded queue that can apply safe deterministic fixes or prepare selected AI-refresh work without silent overwrite.
 - Meeting: scheduled or proposed conversation linked to lead/company and communication events. Current source includes meeting brief, transcript, summary, and post-meeting follow-up support.
-- Sales Artifact: future/quality-gate content type for proposals, decks, and exportable sales assets. Content quality support exists; full Proposal/Presentation/Export Studio is not formally implemented in reported phases.
+- Sales Artifact: current proposal/deck/exportable content model backed by `sales_artifacts`, `artifact_versions`, `artifact_exports`, and Content Quality integration. V2 uses Artifact as a logical target concept and must decide additively how the existing model is adapted, without silently overwriting version history.
 
 ## 7. Database and Migrations
 
@@ -172,7 +187,9 @@ Additive/current migration files:
 - `backend/src/db/meetingLifecycleMigration.ts`
   - migration id: `2026-06-30-meeting-lifecycle-v1`
   - adds meeting lifecycle columns and creates `meeting_summaries`, `meeting_brief_reviews`, `meeting_source_events`, `meeting_transcripts`
-  - present in source, but no Phase 15 quality report exists yet
+- `backend/src/db/salesArtifactsMigration.ts`
+  - migration id: `2026-06-30-sales-artifacts-v1`
+  - creates `brand_assets`, `sales_artifacts`, `artifact_versions`, and `artifact_exports`
 
 Legacy tables must remain readable:
 
@@ -313,6 +330,8 @@ Meetings:
 ## 9. Frontend Route Map
 
 The app uses page-state routing, not a browser router.
+
+The list below describes current implemented routes. It is not the target v2 navigation. In the BattleFields target, Meetings, Proposals, and Email activity move into the BattleField Timeline, Audit moves under Settings > Audit & Data Quality, and the sidebar becomes a three-zone System/History/bottom layout. Current routes and pages are preserved during transition and may later be adapted or redirected; they have not been deleted or redirected in Phase 51A.
 
 - Dashboard (`dashboard`)
   - Purpose: decision/action command center.
@@ -501,9 +520,11 @@ Phase 14B Content Quality Gate Foundation (`17b_content_quality_gate_foundation_
 - Safety: AI review requires explicit confirmation and does not rewrite/send/create files.
 - Deferred: full Phase 15/16 integrations and audit UI.
 
-Unreported current source:
+Later validated source:
 
-- The code currently includes meeting lifecycle migration, services, APIs, UI, and frontend types/components. Because there is no `docs/quality` Phase 15 report, treat it as source-present but not formally completed/released until validated and documented.
+- Phase 15 Meetings validation is documented in archived report `18_meetings_workspace_report.md`.
+- Phase 16 Proposal, Presentation & Export Studio is documented in archived report `19_proposal_presentation_export_studio_report.md`.
+- These remain current v1 compatibility surfaces while BattleFields is a target architecture.
 
 ## 11. Current Known Data Truth
 
@@ -628,9 +649,13 @@ Phase 14 behavior:
 - Future-compatible event types include proposal, presentation, brand assets, transcript, summary, and post-meeting follow-up placeholders.
 - Timeline truth: `communication_events` should be treated as the current source of truth for conversation state.
 
-## 16. Current Roadmap
+## 16. Roadmap Context and v2 Direction
 
-Because the repository contains Phase 15 meeting code but no Phase 15 quality report, the next safe step is to validate and document that work before moving to Phase 16.
+Phase 51A establishes the BattleFields documentation foundation only. It does not implement a migration, lifecycle adapter, BattleField API, unified page, navigation change, or route redirect. The next recommended phase is a BattleFields architecture and migration design/implementation phase that begins by re-inspecting the current Opportunities, `opportunity_leads`, `communication_events`, meetings, sales artifacts, artifact versions, Content Quality, provider routing, and page-state route compatibility.
+
+That next phase must first resolve the authority relationship between existing `opportunities.stage` and target BattleField lifecycle. The intended direction is BattleField lifecycle as engagement-state authority, with `opportunities.stage` readable for compatibility and an explicit adapter or synchronization strategy preventing dual unsynchronized truth.
+
+The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 
 Recommended next phases:
 

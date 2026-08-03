@@ -1,6 +1,6 @@
 # InoLead Quality Reports Index
 
-Generated: 2026-07-09 01:38
+Updated: 2026-08-03
 
 This file is the navigation index for historical phase reports.
 
@@ -9,10 +9,14 @@ This file is the navigation index for historical phase reports.
 1. `AGENTS.md`
 2. `docs/PROJECT_INSTRUCTIONS.md`
 3. `docs/INOLEAD_MASTER_PROJECT_CONTEXT.md`
-4. `docs/quality/CURRENT_PROJECT_STATUS.md`
-5. `docs/quality/QUALITY_REPORTS_INDEX.md`
-6. `docs/quality/master_project_context_report.md`
-7. Relevant archived report under `docs/quality/archive/phase-reports/`
+4. `docs/INOLEAD_PRODUCT_VISION_V2.md`
+5. `docs/INOLEAD_ENGAGEMENT_WORKFLOW_SPEC.md`
+6. `docs/INOLEAD_UI_UX_SYSTEM_V2.md`
+7. `docs/quality/CURRENT_PROJECT_STATUS.md`
+8. `docs/quality/QUALITY_REPORTS_INDEX.md`
+9. Latest relevant current report under `docs/quality/`
+10. Relevant archived report under `docs/quality/archive/phase-reports/`
+11. Current source code for implementation truth
 
 ## Current Policy
 
@@ -25,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51A | `51a_battlefields_documentation_foundation_report.md` | BattleFields v2 Documentation Foundation |
 | 50D | `50d_audit_action_center_ux_triage_selection_safety_report.md` | Audit Action Center UX, Triage Logic, and Selection Safety |
 
 ## Archived Reports
