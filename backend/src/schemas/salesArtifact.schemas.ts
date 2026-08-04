@@ -29,6 +29,7 @@ export const brandAssetSchema = z.object({
 });
 
 export const artifactCreateSchema = z.object({
+  battlefieldId: z.coerce.number().int().positive().nullable().optional(),
   leadId: z.coerce.number().int().positive().nullable().optional(),
   companyId: z.coerce.number().int().positive().nullable().optional(),
   meetingId: z.coerce.number().int().positive().nullable().optional(),
@@ -41,7 +42,8 @@ export const artifactCreateSchema = z.object({
   brandAssetId: z.coerce.number().int().positive().nullable().optional(),
   objective: z.string().trim().min(1).max(3000),
   recommendedAngle: z.string().trim().max(3000).optional(),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.unknown()).optional(),
+  contentFormat: z.enum(["plain_text", "structured_blocks", "rich_text", "markdown_legacy"]).default("structured_blocks")
 });
 
 export const artifactUpdateSchema = z.object({
@@ -57,7 +59,15 @@ export const artifactUpdateSchema = z.object({
   content: z.record(z.unknown()).optional(),
   markdownContent: z.string().max(120000).optional(),
   status: z.enum(["requested", "outline_ready", "draft_ready", "reviewed", "export_ready", "exported", "sent", "archived"]).optional(),
-  changeNote: z.string().trim().max(500).optional()
+  changeNote: z.string().trim().max(500).optional(),
+  contentFormat: z.enum(["plain_text", "structured_blocks", "rich_text", "markdown_legacy"]).optional()
+});
+
+export const rollbackArtifactVersionSchema = z.object({
+  confirm: z.literal(true),
+  versionId: z.coerce.number().int().positive(),
+  actor: z.string().trim().min(1).max(200).default("local_user"),
+  instruction: z.string().trim().max(1000).optional()
 });
 
 export const generateOutlineSchema = z.object({

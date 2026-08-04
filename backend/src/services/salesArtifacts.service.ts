@@ -7,6 +7,7 @@ import { generateProposalDraftAutomation } from "./ai/aiClient";
 import { checkContentQuality } from "./contentQuality.service";
 import { deriveEngagementLifecycle } from "./engagementLifecycle.service";
 import { classifyOutreachRelationship, type OutreachRelationshipType } from "./ai/linkedinOutreachPolicy";
+import { hashContent } from "./contentQualityDeterministic.service";
 
 const proposalTypes = new Set(["executive_proposal", "short_business_proposal", "technical_scope_draft",
   "meeting_follow_up_proposal", "custom_crm_workflow_proposal", "google_docs_proposal"]);
@@ -45,6 +46,14 @@ export function createBrandAsset(input: any) {
 export function updateBrandAsset(id: number, input: any) { return brandAssetsRepo.update(id, input); }
 
 export function createArtifact(input: any) {
+  if (input.battlefieldId) {
+    const battlefield = db.prepare(`SELECT lead_id AS leadId, company_id AS companyId
+      FROM battlefields WHERE id=?`).get(input.battlefieldId) as any;
+    if (!battlefield) throw new Error("BattleField not found.");
+    if (input.leadId && Number(input.leadId) !== Number(battlefield.leadId)) throw new Error("Artifact Lead does not match its BattleField.");
+    if (input.companyId && Number(input.companyId) !== Number(battlefield.companyId)) throw new Error("Artifact Company does not match its BattleField.");
+    input = { ...input, leadId: battlefield.leadId, companyId: battlefield.companyId };
+  }
   const relationshipType = normalizeRelationship(input.metadata?.relationshipType);
   const artifact = salesArtifactsRepo.create({ ...input, status: "requested", metadata: { ...input.metadata, relationshipType } }) as any;
   recordArtifactEvent(artifact.id, requestEventType(artifact), `${labelArtifactType(artifact.artifactType)} requested`, "Generate an outline or draft");
@@ -53,20 +62,28 @@ export function createArtifact(input: any) {
 
 export function updateArtifact(id: number, input: any) {
   const artifact = requireArtifact(id);
-  if (input.markdownContent !== undefined || input.content !== undefined || input.outline !== undefined) {
-    salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, input.changeNote || "Manual edit before update");
-  }
-  const updated = salesArtifactsRepo.update(id, input) as any;
+  const contentChanged = input.markdownContent !== undefined || input.content !== undefined || input.outline !== undefined;
+  const updated = contentChanged
+    ? (salesArtifactsRepo.updateVersioned(id, input, {
+        triggerReason: "manual_edit",
+        userInstruction: input.changeNote || "Manual artifact edit",
+        createdBy: "local_user",
+        contentFormat: input.contentFormat || artifact.contentFormat || "structured_blocks",
+        changeNote: input.changeNote || "Manual artifact edit"
+      }).artifact as any)
+    : salesArtifactsRepo.update(id, input) as any;
   recordArtifactEvent(id, "artifact_updated", "Artifact updated", nextAction(updated), { status: updated.status });
   return getProposalStudioDetail("artifact", id);
 }
 
 export function generateOutline(id: number, input: { userNotes?: string }) {
   const artifact = requireArtifact(id);
-  if (artifact.markdownContent || artifact.outline?.length) salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, "Preserved before outline generation");
   const context = contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId);
   const outline = buildOutline(artifact, context, input.userNotes || "");
-  const updated = salesArtifactsRepo.update(id, { outline, status: "outline_ready", metadata: { ...artifact.metadata, outlineReviewed: false } }) as any;
+  const updated = salesArtifactsRepo.updateVersioned(id,
+    { outline, status: "outline_ready", metadata: { ...artifact.metadata, outlineReviewed: false } },
+    { triggerReason: "outline_generation", userInstruction: input.userNotes || "", createdBy: "system",
+      contentFormat: artifact.contentFormat || "structured_blocks", changeNote: "Outline generated" }).artifact as any;
   recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_outline_created" : "artifact_updated",
     "Artifact outline created", deckTypes.has(updated.artifactType) ? "Review outline before slide content" : "Generate draft content");
   checkArtifactQuality(updated, "sales_artifact", outline.map((item: any) => `${item.title}: ${item.goal}`).join("\n"));
@@ -78,7 +95,6 @@ export async function generateDraft(id: number, input: { outlineConfirmed?: bool
   if (deckTypes.has(artifact.artifactType) && artifact.outline?.length && !input.outlineConfirmed && artifact.metadata?.outlineReviewed !== true) {
     throw new Error("Review the deck outline or explicitly confirm it before generating slide content.");
   }
-  if (artifact.markdownContent) salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, "Preserved before draft generation");
   const context = contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId);
   const content = deckTypes.has(artifact.artifactType)
     ? buildDeckContent(artifact, context, input.userNotes || "")
@@ -92,8 +108,10 @@ export async function generateDraft(id: number, input: { outlineConfirmed?: bool
       deterministicScaffold: buildProposalContent(artifact, context, input.userNotes || "")
     }));
   const markdown = renderMarkdown(artifact, content);
-  const updated = salesArtifactsRepo.update(id, { content, markdownContent: markdown, status: "draft_ready",
-    metadata: { ...artifact.metadata, outlineReviewed: Boolean(input.outlineConfirmed || artifact.metadata?.outlineReviewed) } }) as any;
+  const updated = salesArtifactsRepo.updateVersioned(id, { content, markdownContent: markdown, status: "draft_ready",
+    metadata: { ...artifact.metadata, outlineReviewed: Boolean(input.outlineConfirmed || artifact.metadata?.outlineReviewed) } },
+    { triggerReason: "ai_regeneration", userInstruction: input.userNotes || "", createdBy: "ai",
+      modelUsed: "provider_router", contentFormat: "structured_blocks", changeNote: "Draft generated" }).artifact as any;
   recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_draft_created" : "proposal_draft_created",
     `${labelArtifactType(updated.artifactType)} draft created`, "Review and approve for export");
   checkArtifactQuality(updated, deckTypes.has(updated.artifactType) ? "presentation_deck" : proposalTypes.has(updated.artifactType) ? "proposal" : "sales_artifact", markdown);
@@ -103,11 +121,13 @@ export async function generateDraft(id: number, input: { outlineConfirmed?: bool
 export function regenerateSection(id: number, input: { sectionKey: string; instruction?: string; mode: string }) {
   const artifact = requireArtifact(id);
   if (!artifact.markdownContent) throw new Error("Generate a draft before regenerating sections.");
-  salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, "Preserved before section regeneration");
   const content = { ...artifact.content } as any;
   const key = input.sectionKey;
   content[key] = `${String(content[key] || key)}\n\nRevision note: ${input.instruction || "Refined for clarity and stronger source alignment."}`;
-  const updated = salesArtifactsRepo.update(id, { content, markdownContent: renderMarkdown(artifact, content), status: "draft_ready" }) as any;
+  const updated = salesArtifactsRepo.updateVersioned(id,
+    { content, markdownContent: renderMarkdown(artifact, content), status: "draft_ready" },
+    { triggerReason: "section_regeneration", userInstruction: input.instruction || "", createdBy: "local_user",
+      contentFormat: "structured_blocks", changeNote: `Section regenerated: ${key}` }).artifact as any;
   recordArtifactEvent(id, "artifact_updated", `Section updated: ${key}`, "Review updated artifact");
   checkArtifactQuality(updated, deckTypes.has(updated.artifactType) ? "presentation_deck" : "proposal", updated.markdownContent);
   return getProposalStudioDetail("artifact", id);
@@ -119,7 +139,6 @@ export function reviewArtifact(id: number, input: { qualityOverride?: boolean; r
   const quality = latestOrCheck(artifact);
   if (quality.status === "blocked") throw new Error("Quality check blocked this artifact. Revise it before approving for export.");
   if (quality.status === "warning" && !input.qualityOverride) throw new Error("Quality warnings require explicit approval before export readiness.");
-  salesArtifactsRepo.createVersion(id, artifact.content, artifact.markdownContent, input.reviewNote || "Reviewed artifact");
   const updated = salesArtifactsRepo.update(id, { status: "export_ready", metadata: { ...artifact.metadata,
     reviewedAt: new Date().toISOString(), qualityOverride: input.qualityOverride || false, reviewNote: input.reviewNote || "" } }) as any;
   recordArtifactEvent(id, deckTypes.has(updated.artifactType) ? "presentation_reviewed" : "proposal_reviewed",
@@ -173,6 +192,16 @@ export function archiveArtifact(id: number, note = "") {
   const artifact = requireArtifact(id);
   salesArtifactsRepo.update(id, { status: "archived", metadata: { ...artifact.metadata, archivedNote: note } });
   recordArtifactEvent(id, "artifact_archived", "Artifact archived", "Review archived artifact if needed");
+  return getProposalStudioDetail("artifact", id);
+}
+
+export function rollbackArtifactVersion(id: number, versionId: number, input: { actor?: string; instruction?: string }) {
+  salesArtifactsRepo.rollbackVersion(id, versionId, {
+    createdBy: input.actor || "local_user",
+    userInstruction: input.instruction || ""
+  });
+  recordArtifactEvent(id, "artifact_version_rollback", "A new Artifact Version was created from version history",
+    "Review the restored content", { sourceVersionId: versionId });
   return getProposalStudioDetail("artifact", id);
 }
 
@@ -369,16 +398,30 @@ function renderMarkdown(artifact: any, content: any) {
 function checkArtifactQuality(artifact: any, contentType: "proposal" | "presentation_deck" | "sales_artifact", content: string) {
   const context = contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId);
   const relationship = relationshipFor(artifact, context);
-  return checkContentQuality({ contentType, entityType: "artifact", entityId: artifact.id, relatedContentId: artifact.id,
+  const result = checkContentQuality({ contentType, entityType: "artifact", entityId: artifact.id,
+    relatedContentId: artifact.currentVersionId || artifact.id,
     content, sourceFacts: { leadName: artifact.leadName, companyName: artifact.companyName, role: artifact.leadRole,
       pricingSupplied: false, hasSourceEvidence: Boolean(context.evidence?.length), confidence: relationship.confidence,
       relationshipType: relationship.relationshipType, intendedAudience: relationship.relationshipType || "" } });
+  salesArtifactsRepo.update(artifact.id, { latestQualityCheckId: (result as any).id,
+    qualityStatusCache: (result as any).status });
+  return result;
 }
-function latestOrCheck(artifact: any) { return contentQualityChecksRepo.latestForEntity("artifact", artifact.id) || checkArtifactQuality(artifact, deckTypes.has(artifact.artifactType) ? "presentation_deck" : proposalTypes.has(artifact.artifactType) ? "proposal" : "sales_artifact", artifact.markdownContent); }
+function latestOrCheck(artifact: any) {
+  const latest = contentQualityChecksRepo.latestForEntity("artifact", artifact.id, hashContent(artifact.markdownContent));
+  if (latest) {
+    salesArtifactsRepo.update(artifact.id, { latestQualityCheckId: (latest as any).id,
+      qualityStatusCache: (latest as any).status });
+    return latest;
+  }
+  return checkArtifactQuality(artifact, deckTypes.has(artifact.artifactType) ? "presentation_deck"
+    : proposalTypes.has(artifact.artifactType) ? "proposal" : "sales_artifact", artifact.markdownContent);
+}
 function recordArtifactEvent(artifactId: number, type: string, summary: string, nextAction: string, metadata: Record<string, unknown> = {}) {
   const artifact = requireArtifact(artifactId);
   if (!artifact.leadId) return null;
-  return communicationEventsRepo.create({ leadId: artifact.leadId, companyId: artifact.companyId, type, channel: "internal",
+  return communicationEventsRepo.create({ leadId: artifact.leadId, companyId: artifact.companyId,
+    battlefieldId: artifact.battlefieldId || null, artifactId, type, channel: "internal",
     direction: "internal", status: "recorded", summary, body: "", source: "proposal_studio",
     metadata: { artifactId, artifactType: artifact.artifactType, meetingId: artifact.meetingId || null, ...metadata }, nextAction });
 }

@@ -1,6 +1,10 @@
 # InoLead BattleFields Architecture and Data Contract
 
-Status: Phase 51B approved architecture contract. This document defines target behavior for a later implementation; it does not prove that BattleFields exists at runtime.
+Status: Phase 51B approved architecture contract with the Phase 51C backend foundation recorded below. The contract remains authoritative; complete BattleField UI and operational convergence are not implemented.
+
+### Phase 51C implementation record
+
+Phase 51C implements migration `2026-08-04-battlefields-backend-foundation-v1` after the existing sales-artifact migration and before notification-state migration. It adds protected BattleField identity, dedicated mapping issues, Action Requests, approved Timeline references, BattleField scope on Meetings and existing Artifacts, Artifact Version provenance, deterministic backfill/seeding, safe read routes, and confirmed local Stage commands. `meeting_source_events` remains Meeting/Event authority; `meetings.battlefield_id` is only BattleField scope. Legacy routes and UI remain active, and no external executor or automatic Stage synchronization is activated.
 
 ## 1. Status and Scope
 

@@ -11,7 +11,8 @@ import {
   generateOutlineSchema,
   markArtifactSentSchema,
   regenerateSectionSchema,
-  reviewArtifactSchema
+  reviewArtifactSchema,
+  rollbackArtifactVersionSchema
 } from "../schemas/salesArtifact.schemas";
 import {
   archiveArtifact,
@@ -31,7 +32,8 @@ import {
   reviewArtifact,
   runArtifactQuality,
   updateArtifact,
-  updateBrandAsset
+  updateBrandAsset,
+  rollbackArtifactVersion
 } from "../services/salesArtifacts.service";
 import { asyncRoute } from "../utils/asyncRoute";
 
@@ -112,6 +114,11 @@ salesArtifactsRouter.post("/sales-artifacts/:id/mark-sent", (req, res) => {
 salesArtifactsRouter.post("/sales-artifacts/:id/archive", (req, res) => {
   const input = parseBody(archiveArtifactSchema, req.body);
   res.json(archiveArtifact(Number(req.params.id), input.note));
+});
+
+salesArtifactsRouter.post("/sales-artifacts/:id/rollback", (req, res) => {
+  const input = parseBody(rollbackArtifactVersionSchema, req.body);
+  res.json(rollbackArtifactVersion(Number(req.params.id), input.versionId, input));
 });
 
 salesArtifactsRouter.post("/brand-assets", (req, res) => {

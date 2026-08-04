@@ -23,6 +23,7 @@ import { searchRouter } from "./routes/search.routes";
 import { askRouter } from "./routes/ask.routes";
 import { notificationsRouter } from "./routes/notifications.routes";
 import { aiProvidersRouter } from "./routes/aiProviders.routes";
+import { battlefieldsRouter } from "./routes/battlefields.routes";
 
 export function createApp() {
   const app = express();
@@ -56,6 +57,7 @@ export function createApp() {
   app.use("/api", askRouter);
   app.use("/api", notificationsRouter);
   app.use("/api", aiProvidersRouter);
+  app.use("/api", battlefieldsRouter);
   app.use(apiErrorHandler);
   return app;
 }

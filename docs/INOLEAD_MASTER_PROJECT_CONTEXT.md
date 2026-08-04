@@ -1,6 +1,6 @@
 # InoLead Master Project Context
 
-Last updated: 2026-08-03
+Last updated: 2026-08-04
 
 This is the authoritative handoff document for the current local InoLead codebase. A new AI/Codex/developer should start here, then inspect the latest source and the latest `docs/quality/*.md` report before making changes. This document is based on the current repository source and the existing quality reports, not on memory or earlier continuation prompts.
 
@@ -12,7 +12,9 @@ The target human-facing intelligence surface is a typed Decision Presentation Mo
 
 Phase 51B locks the architecture contract before migration: all three identity references are required; the Lead must be explicitly linked to the existing Opportunity and the Opportunity must belong to the Company. Future `battlefields.lifecycle_stage` is the sole engagement-state authority after controlled activation. Current `deriveEngagementLifecycle()` remains a read-only source of suggestions, while `opportunities.stage` remains a legacy/commercial compatibility field with no automatic synchronization. `communication_events` remains Timeline authority; `sales_artifacts`, `artifact_versions`, and `artifact_exports` remain Artifact authorities; and `content_quality_checks` remains non-Boolean quality authority. Ambiguous relationships must enter a dedicated durable Needs Mapping workflow and must never be resolved through first-row selection or guessing. AI/workflow-proposed mutations use replay-protected Action Requests.
 
-Migration to BattleFields remains additive, guarded, idempotent, and non-destructive. Phase 51B implemented no migration, schema, repository, route, backfill, adapter, or UI. The approved future sequence is additive structures, mapping dry-run, validation on a safe development database or explicit copy, a compatibility read adapter, and only then controlled write activation. Existing data, Opportunities, communication events, routes, pages, integrations, and compatibility surfaces remain in place until later implementation phases safely adapt or redirect them. Current implementation status is always defined by source code and current quality reports, not by the v2 target documents alone.
+Phase 51C implements the first guarded backend foundation through migration `2026-08-04-battlefields-backend-foundation-v1`. It adds protected BattleField identity, durable Needs Mapping, Action Requests, approved nullable references, Artifact Version provenance/current-version integrity, deterministic unambiguous backfill and lifecycle seeding, read routes, and confirmed local Stage mutation. Validation uses an in-memory disposable SQLite fixture; the primary user database is not opened by the test path. No frontend, redirect, AI generation, external mutation, or automatic Opportunity/BattleField Stage synchronization is introduced. Existing data, Opportunities, communication events, routes, pages, integrations, and compatibility surfaces remain in place.
+
+Phase 51C-V, completed through corrective subphase 51C-VF, validates the actual Phase 51C migration twice on a removed SQLite online-backup copy of the explicitly identified authoritative pre-51C database. The result is `PASS_WITH_REVIEW_QUEUE`: migration tracking is exactly one record after both runs; 67 BattleFields and 216 open Mapping Issues are stable; all legacy digests and `opportunities.stage` are unchanged; SQLite integrity is `ok`; and zero foreign-key violations were introduced. Fifteen violations in legacy analysis tables are proven pre-existing and unchanged. The source main database and WAL remained unchanged; an already-existing SHM coordination sidecar changed and is recorded as a narrow warning rather than false migration debt. No Phase 51D behavior was started.
 
 All existing v1 content below is preserved for repository history and compatibility context. Where it describes an older product direction or roadmap, the v2 documents supersede that direction without erasing the historical record:
 
@@ -193,6 +195,12 @@ Additive/current migration files:
 - `backend/src/db/salesArtifactsMigration.ts`
   - migration id: `2026-06-30-sales-artifacts-v1`
   - creates `brand_assets`, `sales_artifacts`, `artifact_versions`, and `artifact_exports`
+- `backend/src/db/battlefieldsMigration.ts`
+  - migration id: `2026-08-04-battlefields-backend-foundation-v1`
+  - creates `battlefields`, `battlefield_mapping_issues`, and `action_requests`
+  - adds guarded BattleField/Action Request/Artifact references to `communication_events`, BattleField scope to `meetings` and `sales_artifacts`, and version/current-quality provenance fields to existing Artifact tables
+  - backfills only exact unambiguous identities and creates durable review issues for zero/multiple candidates
+  - seeds lifecycle once from chronological communication evidence; it does not synchronize `opportunities.stage`
 
 Legacy tables must remain readable:
 
@@ -207,6 +215,14 @@ Destructive migrations are forbidden. Existing legacy data must remain usable wh
 ## 8. API Map
 
 All routes are mounted under `/api`.
+
+BattleFields backend foundation:
+
+- `GET /battlefields`, `/battlefields/pinned`, `/battlefields/:id`, `/battlefields/:id/timeline`, `/battlefields/:id/context`, `/battlefields/:id/stage-suggestion`, `/battlefields/:id/action-requests`: typed BattleField reads.
+- `GET /battlefield-mapping-issues`: durable mapping-review reads.
+- `POST /battlefields`: explicit creation from a validated full Lead/Company/Opportunity identity.
+- `POST /battlefields/:id/action-requests`: creates a local Stage Action Request only.
+- `POST /action-requests/:id/confirm`, `/ignore`, `/cancel`, `/retry`: idempotent local Action Request commands. Phase 51C activates no external executor.
 
 Health/dashboard:
 
@@ -654,9 +670,11 @@ Phase 14 behavior:
 
 ## 16. Roadmap Context and v2 Direction
 
-Phase 51A established the BattleFields foundation documents. Phase 51B completed the repository-grounded architecture and data contract without changing runtime behavior. It locks the required full identity, future lifecycle authority, Timeline and Artifact reuse, Content Quality authority, Action Request direction, deterministic mapping rules, dedicated Needs Mapping persistence direction, migration order, rollout safety, and Phase 51C acceptance tests.
+Phase 51A established the BattleFields foundation documents. Phase 51B locked the repository-grounded architecture and data contract. Phase 51C implements the guarded additive Backend and SQLite foundation while preserving `communication_events`, `sales_artifacts`, `artifact_versions`, `artifact_exports`, `content_quality_checks`, Opportunities, legacy routes, and existing pages. It validates migration behavior twice on disposable in-memory SQLite and adds a dedicated automated test command.
 
-Phase 51C is the next recommended phase. It may implement only the guarded additive schema and compatibility foundation after re-inspecting current source. It must preserve `communication_events`, `sales_artifacts`, `artifact_versions`, `artifact_exports`, `content_quality_checks`, Opportunities, legacy routes, and existing pages; it must test on a safe development database or explicit copy; and it must not redirect the UI. BattleField lifecycle becomes engagement-state authority only after validated controlled activation. `opportunities.stage` remains readable commercial compatibility data and must not be synchronized automatically.
+Phase 51C-V implements safe real-legacy-copy validation tooling and regression tests. Corrective subphase 51C-VF adds exact first/second migration-record counts, before/after foreign-key baselines, and a narrow SHM coordination policy. The explicitly identified authoritative pre-51C database was opened read-only and backed up online; only the temporary copy was migrated twice and it was removed afterward. The result is `PASS_WITH_REVIEW_QUEUE`: 67 BattleFields, 216 open Mapping Issues, 25 review-required Stage seeds, zero duplicate/invalid identities, zero legacy digest mismatches, unchanged `opportunities.stage`, SQLite integrity `ok`, and zero introduced foreign-key violations. The 15 reported foreign-key violations are unchanged historical debt across `b3_analysis`, `inofit_offers_legacy`, and `p3_analysis`.
+
+The next recommended phase is Phase 51D — BattleFields Command Safety and Operational Integration. It should extend command authorization, mapping review/resolution, activation controls, operational adapters, and conflict handling before complete frontend convergence. It must preserve explicit confirmation, no implicit AI, no external mutation without its dedicated confirmed executor, and no automatic synchronization with `opportunities.stage`. The 15 pre-existing legacy foreign-key violations require a separate future data-quality scope and must not be silently repaired as part of Phase 51D.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

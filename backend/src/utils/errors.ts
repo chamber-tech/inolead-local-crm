@@ -3,13 +3,19 @@ import { logSync } from "../db";
 
 export const apiErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const candidate = isErrorRecord(error) ? error : {};
-  const status = candidate.name === "ZodError" ? 422 : 400;
+  const explicitStatus = Number(candidate.status || 0);
+  const status = [400, 404, 409, 422].includes(explicitStatus)
+    ? explicitStatus
+    : candidate.name === "ZodError" ? 422 : 400;
+  const code = typeof candidate.code === "string" && candidate.code.trim()
+    ? candidate.code.trim().slice(0, 80)
+    : status === 422 ? "VALIDATION_ERROR" : "REQUEST_FAILED";
   const message = safeErrorMessage(error);
   logSync("api.error", "error", message);
   res.status(status).json({
     ok: false,
     error: {
-      code: status === 422 ? "VALIDATION_ERROR" : "REQUEST_FAILED",
+      code,
       message,
       details: status === 422 ? safeValidationIssues(candidate.issues) : undefined
     }

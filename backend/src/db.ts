@@ -9,6 +9,7 @@ import { migrateContentQualityChecks } from "./db/contentQualityChecksMigration"
 import { migrateMeetingLifecycle } from "./db/meetingLifecycleMigration";
 import { migrateSalesArtifacts } from "./db/salesArtifactsMigration";
 import { migrateNotificationStates } from "./db/notificationStatesMigration";
+import { migrateBattlefieldsFoundation } from "./db/battlefieldsMigration";
 
 fs.mkdirSync(path.dirname(config.databasePath), { recursive: true });
 
@@ -199,6 +200,7 @@ export function migrate() {
   migrateContentQualityChecks(db);
   migrateMeetingLifecycle(db);
   migrateSalesArtifacts(db);
+  migrateBattlefieldsFoundation(db);
   migrateNotificationStates(db);
 }
 
