@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Building2, CalendarDays, FileText, Gauge, MessageSquareText, Settings, Users } from "lucide-react";
+import { Building2, CalendarDays, Crosshair, FileText, Gauge, MessageSquareText, Settings, Users } from "lucide-react";
 import type { Lang } from "../types/lead";
 import type { CommandAction } from "../types/command";
 import type { ProposalStudioTarget } from "../pages/ProposalStudioPage";
@@ -23,6 +23,7 @@ const MeetingsWorkspacePage = lazy(() => import("../pages/MeetingsWorkspacePage"
 const ProposalStudioPage = lazy(() => import("../pages/ProposalStudioPage").then(m => ({ default: m.ProposalStudioPage })));
 const SettingsHealthPage = lazy(() => import("../pages/SettingsHealthPage").then(m => ({ default: m.SettingsHealthPage })));
 const AuditReprocessingPage = lazy(() => import("../pages/AuditReprocessingPage").then(m => ({ default: m.AuditReprocessingPage })));
+const BattleFieldsPage = lazy(() => import("../pages/BattleFieldsPage").then(m => ({ default: m.BattleFieldsPage })));
 
 export default function App() {
   const [page, setPage] = useState(() => localStorage.getItem("inolead-page") || "dashboard");
@@ -47,6 +48,7 @@ export default function App() {
     ["dashboard", t.nav.dashboard, Gauge],
     ["leads", t.nav.leads, Users],
     ["companies", lang === "fa" ? "شرکت‌ها" : "Companies", Building2],
+    ["battlefields", "BattleFields", Crosshair],
     ["conversations", lang === "fa" ? "گفت‌وگوها" : "Conversations", MessageSquareText],
     ["meetings", t.nav.meetings, CalendarDays],
     ["proposals", lang === "fa" ? "پروپوزال‌ها" : "Proposals", FileText],
@@ -98,6 +100,7 @@ export default function App() {
         {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} initialLeadId={automationTarget?.leadId} />}
         {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
+        {page === "battlefields" && <BattleFieldsPage lang={lang} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
         {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} />}
         {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} initialLeadId={conversationTarget?.leadId} initialIntent={conversationTarget?.intent} />}

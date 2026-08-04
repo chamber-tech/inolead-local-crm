@@ -1,5 +1,5 @@
 export const battlefieldActorTypes = ["local_user", "system"] as const;
-export const battlefieldActorSurfaces = ["api", "local_cli", "migration", "test"] as const;
+export const battlefieldActorSurfaces = ["api", "local_cli", "migration", "test", "battlefields_operator"] as const;
 export const battlefieldCommandSources = ["battlefield_workspace", "mapping_review", "settings", "legacy_adapter", "test"] as const;
 
 export type BattleFieldActor = {

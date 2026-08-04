@@ -2,6 +2,22 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## BattleFields v2 — Phase 51E
+
+Phase 51E implements the BattleFields Read Models and Operator Review Surface.
+
+- A new additive `battlefields` page-state route and one restrained navigation entry expose four areas: Overview, BattleFields, Mapping Review, and Operations. Existing routes and navigation remain active.
+- Backend `/api/battlefields-review/*` endpoints provide live typed summaries, paginated BattleField and Mapping Issue presentations, BattleField detail, activation state, Action Request/Attempt inspection, and command audit.
+- The frontend never parses Mapping storage JSON or displays raw payloads. Candidate, entity, Action Request, Attempt, and audit information is projected into allowlisted readable fields by the backend.
+- Ambiguous Mapping candidates are not preselected. Resolution shows the complete Lead/Company/Opportunity identity and requires strong confirmation. Stale conflicts offer explicit reload and are never replayed automatically.
+- Capability changes require explicit confirmation with compare-and-set state, reason, typed local actor, and stable per-attempt idempotency. Reads remain enabled; external executors remain hard-disabled.
+- Stage suggestions are read-only. `communication_events` remains Timeline authority, `meeting_source_events` remains Meeting attribution authority, existing Artifact tables remain Artifact authority, and Content Quality remains non-Boolean.
+- Automated tests use in-memory fixtures or pure frontend contract tests. Browser QA used synthetic typed API responses only; no authoritative database, real Mapping Issue, or customer record was changed.
+- No schema migration, AI/provider call, external mutation, automatic Stage change, or `opportunities.stage` synchronization occurred. `frontend/src/pages/legacy-pages.tsx` remains unchanged.
+- All Phase 51E required tests and checks pass. AWS Bedrock remains reserved/pending.
+
+The recommended next phase is Phase 51F — BattleField Workspace Shell & Context Timeline. It must preserve legacy pages and authority boundaries and must not introduce implicit AI or external execution.
+
 ## BattleFields v2 — Phase 51D
 
 Phase 51D implements the backend-only BattleFields Command Safety and Operational Integration layer.

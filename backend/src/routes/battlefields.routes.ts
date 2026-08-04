@@ -4,10 +4,71 @@ import { actionRequestDecisionSchema, actionRequestResolutionSchema,
   battlefieldCapabilitySchema, changeBattlefieldActivationSchema, createBattlefieldSchema,
   createStageActionRequestSchema, mappingIssueDispositionSchema,
   resolveMappingIssueSchema } from "../schemas/battlefield.schemas";
-import { battlefieldsService } from "../services/battlefields.service";
+import { battlefieldsReviewService, battlefieldsService } from "../services/battlefields.service";
 import { BattleFieldCommandError } from "../services/battlefields.commands";
 
 export const battlefieldsRouter = Router();
+
+battlefieldsRouter.get("/battlefields-review/summary", (_req, res) => {
+  res.json(battlefieldsReviewService.getSummary());
+});
+
+battlefieldsRouter.get("/battlefields-review/battlefields", (req, res) => {
+  res.json(battlefieldsReviewService.listBattlefields({
+    stage: optionalString(req.query.stage),
+    pinned: optionalBoolean(req.query.pinned),
+    reviewRequired: optionalBoolean(req.query.reviewRequired),
+    companyId: optionalPositiveInt(req.query.companyId),
+    leadId: optionalPositiveInt(req.query.leadId),
+    opportunityId: optionalPositiveInt(req.query.opportunityId),
+    activitySince: optionalString(req.query.activitySince),
+    search: optionalString(req.query.search),
+    limit: optionalPositiveInt(req.query.limit),
+    offset: optionalNonNegativeInt(req.query.offset)
+  }));
+});
+
+battlefieldsRouter.get("/battlefields-review/battlefields/:id", (req, res) => {
+  const item = battlefieldsReviewService.getBattlefieldDetail(requiredPositiveInt(req.params.id));
+  if (!item) throw new BattleFieldCommandError(404, "BATTLEFIELD_NOT_FOUND", "BattleField not found.");
+  res.json(item);
+});
+
+battlefieldsRouter.get("/battlefields-review/mapping-issues", (req, res) => {
+  const status = optionalString(req.query.status);
+  if (status && !["open", "resolved", "ignored", "deferred"].includes(status)) {
+    throw new BattleFieldCommandError(400, "INVALID_MAPPING_STATUS", "Unsupported mapping issue status.");
+  }
+  res.json(battlefieldsReviewService.listMappingIssues({
+    status: status as "open" | "resolved" | "ignored" | "deferred" | undefined,
+    entityType: optionalString(req.query.entityType),
+    limit: optionalPositiveInt(req.query.limit),
+    offset: optionalNonNegativeInt(req.query.offset)
+  }));
+});
+
+battlefieldsRouter.get("/battlefields-review/mapping-issues/:id", (req, res) => {
+  const item = battlefieldsReviewService.getMappingIssue(requiredPositiveInt(req.params.id));
+  if (!item) throw new BattleFieldCommandError(404, "MAPPING_ISSUE_NOT_FOUND", "Mapping Issue not found.");
+  res.json(item);
+});
+
+battlefieldsRouter.get("/battlefields-review/activation", (_req, res) => {
+  res.json({ items: battlefieldsReviewService.getActivationPresentation() });
+});
+
+battlefieldsRouter.get("/battlefields-review/action-requests", (req, res) => {
+  res.json(battlefieldsReviewService.listActionRequests({
+    battlefieldId: optionalPositiveInt(req.query.battlefieldId),
+    status: optionalString(req.query.status),
+    limit: optionalPositiveInt(req.query.limit),
+    offset: optionalNonNegativeInt(req.query.offset)
+  }));
+});
+
+battlefieldsRouter.get("/battlefields-review/command-audit", (req, res) => {
+  res.json({ items: battlefieldsReviewService.listRecentAudit(optionalPositiveInt(req.query.limit)) });
+});
 
 battlefieldsRouter.get("/battlefields", (req, res) => {
   const filters = {
@@ -139,4 +200,27 @@ function requiredPositiveInt(value: unknown) {
 function optionalPositiveInt(value: unknown) {
   if (value === undefined || value === null || value === "") return undefined;
   return requiredPositiveInt(value);
+}
+
+function optionalNonNegativeInt(value: unknown) {
+  if (value === undefined || value === null || value === "") return undefined;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new BattleFieldCommandError(400, "INVALID_OFFSET", "A non-negative integer offset is required.");
+  }
+  return parsed;
+}
+
+function optionalBoolean(value: unknown) {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (value === "true" || value === true || value === "1") return true;
+  if (value === "false" || value === false || value === "0") return false;
+  throw new BattleFieldCommandError(400, "INVALID_BOOLEAN", "A true or false value is required.");
+}
+
+function optionalString(value: unknown) {
+  if (value === undefined || value === null || value === "") return undefined;
+  const text = String(value).trim();
+  if (text.length > 200) throw new BattleFieldCommandError(400, "INVALID_FILTER", "Filter value is too long.");
+  return text || undefined;
 }

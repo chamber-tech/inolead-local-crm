@@ -18,6 +18,8 @@ Phase 51C-V, completed through corrective subphase 51C-VF, validates the actual 
 
 Phase 51D adds the local command-safety and operational-integration layer through migration `2026-08-04-battlefields-command-safety-v1`. BattleField reads remain enabled, while Stage commands, Mapping resolution, and compatibility adapters are separately and explicitly activated; external executors remain hard-disabled. Typed local actor attribution, compare-and-set preconditions, idempotency, immutable execution attempts, Mapping Issue resolve/ignore/defer/reopen commands, and allowlisted adapters for existing Events, Meetings, Artifacts, and Leads are implemented. `communication_events` remains the only Timeline authority. No frontend, AI/provider call, external mutation, implicit execution, automatic Stage inference, or `opportunities.stage` synchronization is introduced.
 
+Phase 51E adds typed operator read projections and a restrained BattleFields review surface. The implemented `battlefields` page-state route provides Overview, BattleFields, Mapping Review, and Operations areas; it preserves every existing route and adds only one navigation entry. Storage JSON is projected into readable allowlisted fields by the backend. Mapping and activation commands retain Phase 51D compare-and-set, actor, confirmation, and idempotency contracts. Opening the route, a drawer, or a filter never runs AI or a mutation. This is an operator review surface, not the final chat-first BattleField workspace.
+
 All existing v1 content below is preserved for repository history and compatibility context. Where it describes an older product direction or roadmap, the v2 documents supersede that direction without erasing the historical record:
 
 - `docs/INOLEAD_PRODUCT_VISION_V2.md`
@@ -234,6 +236,10 @@ BattleFields backend foundation:
 - `POST /battlefield-command-activation/:capability/confirm`: explicitly confirmed compare-and-set activation/deactivation; external executors remain hard-disabled.
 - `GET /action-requests/:id/attempts`: immutable local execution-attempt history.
 - `POST /battlefield-mapping-issues/:id/resolve`, `/ignore`, `/defer`, `/reopen`: explicit Mapping Issue commands with actor attribution, stale-state protection, idempotency, and preserved review evidence.
+- `GET /battlefields-review/summary`: live operator counts for BattleFields, Mapping Issues, Action Requests, and disabled capabilities.
+- `GET /battlefields-review/battlefields`, `/battlefields-review/battlefields/:id`: paginated typed BattleField list and compact detail projection with read-only Stage suggestion, recent Timeline, related Mapping Issues, Action Requests, and attempts.
+- `GET /battlefields-review/mapping-issues`, `/battlefields-review/mapping-issues/:id`: paginated Mapping Review projections with readable entity/candidate identities, compare-and-set state, validity, and safe links; raw SQLite JSON columns are not exposed.
+- `GET /battlefields-review/activation`, `/battlefields-review/action-requests`, `/battlefields-review/command-audit`: typed Operations projections for capability state, Action Requests, immutable attempts, and recent command activity.
 
 Health/dashboard:
 
@@ -373,6 +379,12 @@ The list below describes current implemented routes. It is not the target v2 nav
   - Purpose: operational lead manager, work queues, filters, bulk actions.
   - Data source: `/leads`, `/leads-operational-context`, audit APIs as needed.
   - Components: `LeadWorkQueue`, `LeadOperationalCard`, `LeadFilters`, `LeadBulkActions`, intelligence chips.
+- BattleFields (`battlefields`)
+  - Purpose: review-first operator surface for BattleField identities, Mapping Issues, local capability activation, Action Requests, attempts, and command audit.
+  - Data source: `/battlefields-review/*` typed read projections plus existing Phase 51D command endpoints for explicit confirmed actions.
+  - Areas: Overview, BattleFields list/detail drawer, Mapping Review queue/detail/confirmation, and Operations.
+  - Safety: no AI or mutation on route/drawer/filter load; ambiguous candidates are never preselected; Stage suggestions remain read-only; external executors remain hard-disabled.
+  - Compatibility: one additive navigation entry; all existing page-state routes and navigation entries remain active.
   - AI on load: no.
   - Safety: lead status and company truth must reflect stored data.
 - Lead Profile (`profile`)
@@ -687,7 +699,9 @@ Phase 51C-V implements safe real-legacy-copy validation tooling and regression t
 
 Phase 51D implements BattleFields Command Safety and Operational Integration with independently controlled local capabilities, typed actors, strong Mapping resolution, optimistic concurrency, immutable execution attempts, and allowlisted compatibility adapters. The implementation remains backend-only and preserves all current authority boundaries and legacy routes.
 
-The next recommended phase is Phase 51E — BattleFields Read Models and Operator Review Surface. It should expose a review-first operator experience for activation state, Mapping Issues, Action Requests, attempts, and Timeline outcomes using the existing typed APIs. It must not add AI execution, external executors, broad mutation endpoints, automatic Stage changes, or a second Timeline/Artifact/Quality authority. The 15 pre-existing legacy foreign-key violations remain a separate future data-quality scope.
+Phase 51E implements BattleFields Read Models and Operator Review Surface. It adds backend-only presentation projections and a responsive bilingual operator page for live summaries, BattleField inspection, Mapping Review, capability activation, Action Requests, attempts, and command audit. Mutations remain explicit and confirmation-driven; stale commands are not replayed automatically. No database migration, authoritative database write, real Mapping resolution, AI/provider call, external execution, automatic Stage change, or `opportunities.stage` synchronization occurred in the phase. The 15 pre-existing legacy foreign-key violations remain separate data-quality debt.
+
+The next recommended phase is Phase 51F — BattleField Workspace Shell & Context Timeline. It should build the review-safe workspace shell and unified context presentation on the existing `communication_events` authority while preserving legacy pages. It must not add implicit AI, external execution, automatic Stage changes, a second Timeline, or navigation convergence beyond its approved scope.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 
