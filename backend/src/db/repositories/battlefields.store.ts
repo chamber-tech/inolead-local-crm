@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { createHash } from "node:crypto";
 import type { BattleFieldLifecycleStage } from "../../services/battlefieldLifecycle.service";
 
 export class BattleFieldStoreError extends Error {
@@ -159,6 +160,11 @@ export function createBattlefieldsStore(database: Database.Database) {
       return rows.map(hydrateMappingIssue);
     },
 
+    getMappingIssue(id: number) {
+      const row = database.prepare("SELECT * FROM battlefield_mapping_issues WHERE id=?").get(id);
+      return row ? hydrateMappingIssue(row) : null;
+    },
+
     database
   };
 }
@@ -216,12 +222,15 @@ function hydrateActionRequest(value: any) {
 }
 
 function hydrateMappingIssue(value: any) {
+  const candidateIdentities = parseArray(value.candidate_identities_json);
   return {
     id: value.id,
+    mappingKey: value.mapping_key,
     entityType: value.entity_type,
     entityId: value.entity_id,
     ambiguityReason: value.ambiguity_reason,
-    candidateIdentities: parseArray(value.candidate_identities_json),
+    candidateIdentities,
+    candidateSetHash: createHash("sha256").update(JSON.stringify(candidateIdentities)).digest("hex"),
     sourceReferences: parseArray(value.source_references_json),
     status: value.status,
     selectedResolution: parseObject(value.selected_resolution_json),

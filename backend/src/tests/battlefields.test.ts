@@ -3,6 +3,8 @@ import test from "node:test";
 import Database from "better-sqlite3";
 import { BATTLEFIELDS_MIGRATION_ID, getBattlefieldsMigrationStats,
   migrateBattlefieldsFoundation } from "../db/battlefieldsMigration";
+import { migrateBattlefieldsCommandSafety } from "../db/battlefieldsCommandSafetyMigration";
+import { createBattlefieldsCommandSafetyStore } from "../db/repositories/battlefieldsCommandSafety.store";
 import { createArtifactVersioningStore } from "../db/repositories/artifactVersioning.store";
 import { BattleFieldStoreError, createBattlefieldsStore } from "../db/repositories/battlefields.store";
 import { BattleFieldCommandError, createBattlefieldsCommands } from "../services/battlefields.commands";
@@ -80,6 +82,7 @@ test("BattleField identity uses the complete Triple and rejects invalid relation
 
 test("Stage suggestions are read-only and confirmed Action Requests execute exactly once", () => {
   const database = migratedFixture();
+  activate(database, "stage_commands");
   const commands = createBattlefieldsCommands(database);
   const battlefield = commands.store.getByIdentity(1, 1, 1)!;
   const originalOpportunityStage = row(database, "SELECT stage FROM opportunities WHERE id=1").stage;
@@ -123,6 +126,7 @@ test("Stage suggestions are read-only and confirmed Action Requests execute exac
 
 test("ignored and cancelled Action Requests never mutate BattleField Stage", () => {
   const database = migratedFixture();
+  activate(database, "stage_commands");
   const commands = createBattlefieldsCommands(database);
   const battlefield = commands.store.getByIdentity(1, 1, 1)!;
   const initial = battlefield.lifecycleStage;
@@ -188,7 +192,14 @@ test("disposable validation aggregates", () => {
 function migratedFixture() {
   const database = fixtureDatabase();
   migrateBattlefieldsFoundation(database);
+  migrateBattlefieldsCommandSafety(database);
   return database;
+}
+
+function activate(database: Database.Database, capability: "stage_commands") {
+  createBattlefieldsCommandSafetyStore(database).changeActivation({ capability, enabled: true,
+    expectedEnabled: false, expectedVersion: 0, idempotencyKey: `activate-${capability}`,
+    confirmed: true, actor: "test_user", reason: "Synthetic test activation" });
 }
 
 function fixtureDatabase() {

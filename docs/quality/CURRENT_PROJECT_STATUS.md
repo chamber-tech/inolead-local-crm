@@ -2,6 +2,23 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## BattleFields v2 — Phase 51D
+
+Phase 51D implements the backend-only BattleFields Command Safety and Operational Integration layer.
+
+- Migration `2026-08-04-battlefields-command-safety-v1` is guarded, additive, idempotent, and registered after the Phase 51C foundation migration.
+- Reads remain enabled. `stage_commands`, `mapping_resolution`, and `compatibility_adapters` are independent, explicitly confirmed capabilities and default to disabled. `external_executors` is hard-disabled.
+- Typed local Actor attribution, command source, correlation context, compare-and-set preconditions, idempotency, immutable Action Request attempts, and sanitized failure records are implemented.
+- Mapping Issues can be explicitly resolved, ignored, deferred, or reopened. Resolution requires strong confirmation, validates the exact BattleField identity and current relationships, preserves original candidates/reason/evidence, and uses allowlisted adapters only.
+- Existing `communication_events` remains the Timeline authority; readable command proposal, completion, disposition, and safe-failure events are additive.
+- Existing Stage Action Requests now use activation checks and attempt history. No inference-driven Stage change or `opportunities.stage` synchronization exists.
+- Existing Meetings, Artifacts/Versions, Content Quality, Timeline, Opportunities, routes, and pages remain authoritative and compatible. No parallel model was introduced.
+- New tests use disposable in-memory SQLite only. Phase 51D did not open or mutate the authoritative database.
+- No frontend, redirect, AI/provider call, external service mutation, Gmail/Google mutation, LinkedIn/WhatsApp send, implicit AI, or auto-send was added.
+- All required Phase 51D checks pass. AWS Bedrock remains reserved/pending.
+
+The recommended next phase is Phase 51E — BattleFields Read Models and Operator Review Surface. It should consume the typed command-safety APIs for an operator review experience without activating external executors or beginning full BattleField chat/UI convergence.
+
 ## BattleFields v2 — Phase 51C-V Validation Status
 
 Phase 51C-V, completed through corrective subphase 51C-VF, validates the Phase 51C migration against an online-backup copy of the explicitly identified authoritative pre-51C database. The tool opens the source read-only, runs the actual migration twice only on a temporary copy outside the repository, verifies idempotency, legacy-column digests, Opportunity Stage preservation, identity/mapping/lifecycle invariants, foreign-key baselines, database integrity, and source fingerprints, then deletes the copy.
@@ -13,9 +30,9 @@ Phase 51C-V, completed through corrective subphase 51C-VF, validates the Phase 5
 - SQLite integrity is `ok`; all 11 legacy-table digests and the exact `opportunities.stage` digest are unchanged.
 - Foreign-key baseline is 15 before, 15 after the first run, and 15 after the second run: 5 each in `b3_analysis`, `inofit_offers_legacy`, and `p3_analysis`. All are pre-existing; zero were introduced or resolved.
 - Source main hash/size/timestamp and existing WAL were unchanged. An already-existing SHM coordination sidecar changed and is recorded as a warning under the narrow 51C-VF policy; no new WAL or SHM appeared.
-- No source schema/record, frontend, AI/provider, or external service changed. Phase 51D has not started.
+- No source schema/record, frontend, AI/provider, or external service changed during 51C-V. Phase 51D was implemented later as described above.
 
-The recommended next phase is Phase 51D — BattleFields Command Safety and Operational Integration. It must treat the 216 Mapping Issues as reviewable work, preserve the 15 historical foreign-key violations for a separately scoped data-quality phase, and retain all confirmation, provider, Stage, compatibility, and no-implicit-AI rules.
+The 216 Mapping Issues remain reviewable operational work. The 15 historical foreign-key violations remain separately scoped data-quality debt; Phase 51D did not silently repair them.
 
 ## BattleFields v2 — Phase 51C
 
@@ -37,7 +54,7 @@ Phase 51C implements the first guarded BattleFields Backend and SQLite foundatio
 - AWS Bedrock remains reserved/pending and must not be the only provider for a workflow until access and runtime compatibility are verified.
 - All existing data, AI-execution, confirmation, channel, Content Quality, provider secrecy, `WebAdress`, and source-archive safety rules continue.
 
-The next recommended phase is Phase 51D — BattleFields Command Safety and Operational Integration. It should harden command authorization/activation, implement safe mapping-resolution workflows and additional local command adapters, and validate operational conflicts before complete BattleField frontend convergence. Existing routes/pages remain active.
+Phase 51D subsequently implemented the command-safety scope described above. Existing routes/pages remain active.
 
 ## Status
 
