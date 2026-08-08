@@ -309,3 +309,25 @@ The target Artifact may reference the latest Content Quality check or cache its 
 Each BattleField has an explicit working language. The default may derive from user preference or source context, but selecting or changing language is a deterministic UI action and never triggers AI by itself.
 
 Draft requests identify output language deliberately. Evidence remains in its source language with references intact. Translations, bilingual variants, and localized tone are new Artifact Versions when generated or edited. English is the primary target UI language, while the presentation and layout architecture preserve future RTL behavior.
+
+## 21. Direct Customer Offer and Outreach Derivation
+
+For future Opportunities with an explicitly reviewed Direct Customer strategy, the approved target flow is:
+
+```text
+Industry Playbook + B3 + Company evidence
+  → reviewed Company Transformation Map
+  → explicit Initiative selection
+  → existing Opportunity
+  → Opportunity InoFit
+  → versioned Transformation Proposal Artifact
+  → Lead Entry InoFit
+  → one Outreach Thesis
+  → channel-specific Outreach Draft
+```
+
+The Company Transformation Map is an evidence-backed planning input; Company InoFit remains Company-level offer-selection authority. An Initiative is never an Opportunity until explicitly selected, and the existing `opportunities` row remains authoritative. Proposal content stays in `sales_artifacts` and `artifact_versions`; Outreach history stays in `communication_events`; Content Quality stays in `content_quality_checks`.
+
+Proposal is upstream of new-strategy Outreach. An Outreach references one explicit Proposal version and one selected transformation thesis; it cannot independently invent the offer or list unrelated capabilities. P3 and Lead Entry InoFit may shape tone, channel, salutation, objection sensitivity, and CTA, but cannot invent Company need.
+
+This contract applies only to a reviewed Direct Customer path. Partner/Reseller and Investor/Strategic paths remain separate. Unknown and legacy strategies remain review-required and are not inferred into Digital Transformation. Full authority, evidence, compatibility, and roadmap decisions are defined in `docs/INOLEAD_DIGITAL_TRANSFORMATION_OFFER_ARCHITECTURE.md`.

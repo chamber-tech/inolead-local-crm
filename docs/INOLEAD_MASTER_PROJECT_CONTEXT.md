@@ -22,12 +22,15 @@ Phase 51E adds typed operator read projections and a restrained BattleFields rev
 
 Phase 51F adds the first implemented single-BattleField operational shell through the additive `battlefieldWorkspace` page state and cohesive read endpoints at `/api/battlefields-workspace/:id` and `/api/battlefields-workspace/:id/timeline`. Entry requires an exact stored BattleField ID, and the backend rejects any missing or inconsistent Lead/Company/Opportunity relationship without guessing or repair. The desktop shell presents compact identity context, a dominant chronological Timeline, and deterministic unresolved-work context; mobile uses explicit Identity, Timeline, and Current Work panes. Every Timeline row still originates from `communication_events`; Meetings and Artifacts only enrich those rows or appear as compact stored context. Stage suggestions remain read-only, Content Quality remains non-Boolean, `opportunities.stage` is untouched, and no AI, mutation, external execution, redirect, schema change, or legacy-page removal occurs on load, filtering, inspection, or refresh.
 
+Phase 51G-A locks the Direct Customer Digital Transformation offer architecture before any AI Composer or Outreach implementation. Current source has no single structured commercial-relationship authority: Lead category/message fields are free text, relationship classification can be inferred from several inputs, and Artifact metadata is only a snapshot. The approved future authority is an explicit, reviewed Opportunity-scoped strategy discriminator; unknown and legacy records are not guessed. For Direct Customer Opportunities, a versioned Industry Playbook informs an evidence-backed Company Transformation Map, while Company InoFit remains Company-level offer-selection authority. Reviewed Initiatives may be explicitly promoted only into the existing `opportunities` authority. Opportunity InoFit defines the selected thesis, a versioned Proposal uses existing Artifact tables, and one Proposal-backed thesis feeds Outreach. Partner/Reseller and Investor/Strategic paths remain separate. Phase 51G-A changes documentation only and performs no migration, prompt, runtime, UI, AI, data, or integration work.
+
 All existing v1 content below is preserved for repository history and compatibility context. Where it describes an older product direction or roadmap, the v2 documents supersede that direction without erasing the historical record:
 
 - `docs/INOLEAD_PRODUCT_VISION_V2.md`
 - `docs/INOLEAD_ENGAGEMENT_WORKFLOW_SPEC.md`
 - `docs/INOLEAD_UI_UX_SYSTEM_V2.md`
 - `docs/INOLEAD_BATTLEFIELDS_ARCHITECTURE_AND_DATA_CONTRACT.md`
+- `docs/INOLEAD_DIGITAL_TRANSFORMATION_OFFER_ARCHITECTURE.md`
 
 ## 1. Project Identity
 
@@ -714,7 +717,9 @@ Phase 51E implements BattleFields Read Models and Operator Review Surface. It ad
 
 Phase 51F implements the BattleField Workspace Shell and Context Timeline. The new `battlefieldWorkspace` page state is separate from the `battlefields` operator route and opens only from an exact stored BattleField ID. A cohesive backend projection verifies the full identity and provides a bounded chronological Communication Event Timeline plus typed Meeting, Artifact, Content Quality, Mapping, Action Request, capability, and read-only Stage context. Synthetic browser QA covers long/empty timelines, long mixed-direction names, partial secondary context, invalid identity, desktop/mobile breakpoints, and Persian/English direction. No migration, authoritative data write, AI/provider call, external execution, automatic Stage change, Opportunity Stage synchronization, or legacy-route redirect occurs.
 
-The next recommended phase is Phase 51G — BattleField Explicit AI Composer & Decision Presentation Foundation. Any AI must begin only from an explicit user action, produce reviewable/versioned draft output through typed backend contracts, preserve Content Quality and confirmation boundaries, and remain separate from automatic load/filter behavior.
+Phase 51G-A defines the Direct Customer Digital Transformation Offer Architecture as a documentation-only contract. It preserves the distinct Partner/Reseller and Investor/Strategic paths, retains current P3/B3/InoFit/Opportunity/BattleField/Artifact/Timeline/Content Quality authorities, chooses Company Transformation Map as a planning input rather than a replacement for Company InoFit, and requires Proposal to be upstream of one-thesis Outreach. It introduces no runtime implementation.
+
+The next recommended phase is Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation. It must first design exact additive, guarded, idempotent persistence and compatibility adapters, without beginning AI generation or changing Outreach behavior.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

@@ -2,6 +2,23 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Direct Customer Offer Architecture — Phase 51G-A
+
+Phase 51G-A establishes the documentation-only Direct Customer Digital Transformation offer architecture.
+
+- Direct Customer becomes the target Digital Transformation commercial path; Partner/Reseller and Investor/Strategic paths remain separate and unchanged.
+- Current source has no single structured relationship-type authority. A future explicit, reviewed Opportunity-scoped strategy discriminator is approved conceptually; Lead free-text fields, classifier inference, InoFit prose, and metadata remain compatibility signals only.
+- The InoFamily Capability Library and versioned Industry Playbooks are reusable governed knowledge, not Company claims or runtime records in this phase.
+- The Company Transformation Map is an evidence-backed planning layer that references an exact Playbook version. Company InoFit remains Company-level offer-selection authority.
+- Transformation Initiatives become existing Opportunities only after explicit selection/review. No parallel transformation-Opportunity model is approved.
+- Opportunity InoFit defines one selected transformation thesis. Lead Entry InoFit controls the person-specific entry approach and cannot invent Company need.
+- A Direct Customer Transformation Proposal remains an existing versioned Sales Artifact and is upstream of new-strategy Outreach. One Outreach expresses one Proposal-backed thesis and remains in `communication_events`.
+- Existing B3, InoFit, Opportunities, BattleFields, Artifacts, Timeline, Content Quality, legacy routes, and historical content remain readable. Unknown/legacy strategy is not guessed or bulk-regenerated.
+- No migration, schema, runtime prompt, route, UI, AI call, data mutation, Opportunity/Artifact/Outreach generation, Google/Gmail mutation, or external execution occurred.
+- All existing safety, provider, confirmation, channel, versioning, Content Quality, `WebAdress`, and local-data rules continue. AWS Bedrock remains reserved/pending.
+
+The recommended next phase is Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation. It must design the exact additive schema, Opportunity strategy adapter, version references, API contracts, idempotent migration plan, and compatibility policy before implementation or AI generation.
+
 ## BattleFields v2 — Phase 51F
 
 Phase 51F implements the first single-BattleField Workspace Shell and Context Timeline.

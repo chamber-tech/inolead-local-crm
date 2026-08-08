@@ -129,6 +129,14 @@ The target Dashboard is an operational action queue containing:
 
 Every item opens its BattleField with the relevant Timeline event or action context focused. Queue logic remains explainable; the foundation does not define a fixed ranking formula or undocumented confidence weighting.
 
+## 13A. Direct Customer Digital Transformation Strategy
+
+For a reviewed Direct Customer Opportunity, InoLead's target commercial frame is Company-specific Digital Transformation rather than an isolated CRM, ERP, dashboard, automation, website, or AI-module pitch. Reusable, versioned Industry Playbooks inform an evidence-backed Company Transformation Map. Reviewed initiatives may then be explicitly promoted to the existing Opportunity authority.
+
+Company InoFit remains the Company-level offer-selection authority. Opportunity InoFit explains one selected transformation conversation. Lead Entry InoFit determines how to enter through the selected person, not what the Company needs. A versioned Transformation Proposal uses the existing Artifact authority and is upstream of Outreach; one Outreach expresses one evidence-backed transformation thesis instead of summarizing the full Proposal or listing services.
+
+This strategy applies only to an explicitly reviewed Direct Customer path. Partner/Reseller and Investor/Strategic paths remain distinct, and an unknown or legacy relationship is never guessed. The complete conceptual contract is defined in `docs/INOLEAD_DIGITAL_TRANSFORMATION_OFFER_ARCHITECTURE.md`; Phase 51G-A adds documentation only and does not change current prompts, generation, persistence, or UI.
+
 ## 14. Language Policy
 
 The target interface is English-first. Each BattleField stores its working language so drafts, structured decisions, and operational copy can follow the appropriate audience and channel. Evidence retains its original language, with translation or bilingual presentation invoked deliberately.
@@ -165,5 +173,7 @@ It does not erase v1 history or compatibility. Existing pages, page-state routes
 ## 18. Target Architecture, Not Proof of Implementation
 
 BattleFields is the approved v2 target architecture. Phase 51A establishes documentation only. It does not create a BattleField table, lifecycle migration, typed Decision Presentation endpoint, unified BattleField page, new sidebar, redirects, or runtime behavior.
+
+Later validated phases 51C through 51F implement the guarded BattleField backend foundation, command safety, operator review surface, and read-first workspace shell described by current source and quality reports. The final chat-first workspace, Direct Customer transformation intelligence, Proposal-backed Outreach Composer, and typed Decision Presentation generation remain target behavior until their own implementation and QA phases complete.
 
 Current implementation status is determined by source code, `docs/quality/CURRENT_PROJECT_STATUS.md`, and validated quality reports. Planned behavior must always be labeled as target or deferred until implementation and QA evidence say otherwise.
