@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Building2, CalendarDays, Crosshair, FileText, Gauge, MessageSquareText, Settings, Users } from "lucide-react";
+import { Building2, Crosshair, Gauge, Inbox, Settings, Users } from "lucide-react";
 import type { Lang } from "../types/lead";
 import type { CommandAction } from "../types/command";
 import type { ProposalStudioTarget } from "../pages/ProposalStudioPage";
@@ -33,7 +33,10 @@ export default function App() {
   const [conversationTarget, setConversationTarget] = useState<{ leadId: number; intent: "reply" | "followUp" | "viewConversation" } | null>(null);
   const [automationTarget, setAutomationTarget] = useState<{ leadId?: number | null } | null>(null);
   const [proposalTarget, setProposalTarget] = useState<ProposalStudioTarget | null>(null);
-  const [selectedBattlefieldId, setSelectedBattlefieldId] = useState<number | null>(null);
+  const [selectedBattlefieldId, setSelectedBattlefieldId] = useState<number | null>(() => {
+    const value = Number(localStorage.getItem("inolead-battlefield-id"));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  });
   const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
@@ -44,16 +47,21 @@ export default function App() {
     document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
   }, [lang]);
 
-  useEffect(() => localStorage.setItem("inolead-page", page === "profile" ? "leads" : page === "companyProfile" ? "companies" : page === "battlefieldWorkspace" ? "battlefields" : page), [page]);
+  useEffect(() => localStorage.setItem("inolead-page", page === "profile" ? "leads" : page === "companyProfile" ? "companies" : page), [page]);
+  useEffect(() => {
+    if (selectedBattlefieldId) localStorage.setItem("inolead-battlefield-id", String(selectedBattlefieldId));
+    else localStorage.removeItem("inolead-battlefield-id");
+  }, [selectedBattlefieldId]);
+  useEffect(() => {
+    if (page === "battlefieldWorkspace" && !selectedBattlefieldId) setPage("battlefields");
+  }, [page, selectedBattlefieldId]);
 
   const nav = [
     ["dashboard", t.nav.dashboard, Gauge],
     ["leads", t.nav.leads, Users],
     ["companies", lang === "fa" ? "شرکت‌ها" : "Companies", Building2],
-    ["battlefields", "BattleFields", Crosshair],
-    ["conversations", lang === "fa" ? "گفت‌وگوها" : "Conversations", MessageSquareText],
-    ["meetings", t.nav.meetings, CalendarDays],
-    ["proposals", lang === "fa" ? "پروپوزال‌ها" : "Proposals", FileText],
+    ["battlefields", lang === "fa" ? "بازبینی BattleFields" : "BattleFields Review", Crosshair],
+    ["automation", lang === "fa" ? "ورود لید" : "Lead Intake", Inbox],
     ["settings", t.nav.settings, Settings]
   ] as const;
   const openLead = (id: number) => { setSelectedId(id); setPage("profile"); };
@@ -91,10 +99,13 @@ export default function App() {
     nav={nav.map(([key, label, icon]) => ({ key, label, icon }))}
     title={pageTitle}
     searchPlaceholder={t.search}
+    lang={lang}
+    selectedBattlefieldId={selectedBattlefieldId}
     languageLabel={lang === "fa" ? "FA" : "EN"}
     languageTitle={lang === "fa" ? "Switch to English" : "Switch to Persian"}
-    automationLabel={t.nav.automation}
     onNavigate={(next) => next === "automation" ? openAutomation(null) : next === "proposals" ? openProposal(null) : setPage(next)}
+    onOpenBattlefield={openBattlefieldWorkspace}
+    onNewBattlefield={() => openAutomation(null)}
     onToggleLanguage={() => setLang(lang === "fa" ? "en" : "fa")}
     onCommandAction={handleCommandAction}
   >
@@ -105,7 +116,7 @@ export default function App() {
         {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
         {page === "battlefields" && <BattleFieldsPage lang={lang} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} onOpenWorkspace={openBattlefieldWorkspace} />}
-        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} lang={lang} onBack={() => { setSelectedBattlefieldId(null); setPage("battlefields"); }} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
+        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
         {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} />}
         {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} initialLeadId={conversationTarget?.leadId} initialIntent={conversationTarget?.intent} />}

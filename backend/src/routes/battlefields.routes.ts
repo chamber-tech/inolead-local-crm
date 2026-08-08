@@ -10,6 +10,13 @@ import { BattleFieldCommandError } from "../services/battlefields.commands";
 
 export const battlefieldsRouter = Router();
 
+battlefieldsRouter.get("/battlefields-workspace-history", (req, res) => {
+  res.json(battlefieldWorkspaceService.getHistory({
+    search: optionalString(req.query.search), limit: optionalPositiveInt(req.query.limit),
+    offset: optionalNonNegativeInt(req.query.offset)
+  }));
+});
+
 battlefieldsRouter.get("/battlefields-workspace/:id", (req, res) => {
   res.json(battlefieldWorkspaceService.getWorkspace(requiredPositiveInt(req.params.id), {
     limit: optionalPositiveInt(req.query.limit), offset: optionalNonNegativeInt(req.query.offset)

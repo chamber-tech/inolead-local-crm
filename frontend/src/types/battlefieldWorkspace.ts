@@ -1,8 +1,8 @@
 import type { BattleFieldLifecycleStage } from "./battlefields";
 
-export type WorkspaceTimelineCategory = "all" | "outreach" | "reply" | "follow_up" | "meeting" | "artifact" | "stage" | "mapping_system";
+export type WorkspaceTimelineCategory = "all" | "messages" | "outreach" | "reply" | "follow_up" | "meeting" | "artifact" | "stage" | "system" | "mapping_system";
 export type ContentQualityStatus = "passed" | "warning" | "blocked" | "not_checked";
-export type EntityLinkPresentation = { id: number; label: string; available: boolean };
+export type EntityLinkPresentation = { id: number; label: string; available: boolean; email?: string; phone?: string; linkedinUrl?: string };
 export type WorkspacePage = { total: number; limit: number; offset: number; hasMore: boolean };
 
 export type WorkspaceTimelineItem = {
@@ -47,6 +47,7 @@ export type BattleFieldWorkspacePresentation = {
     sourceEventId: number | null; briefStatus: string; summaryStatus: string }>;
   artifacts: Array<{ id: number; title: string; artifactType: string; status: string; currentVersion: number | null;
     qualityStatus: ContentQualityStatus; updatedAt: string; sourceEventId: number | null }>;
+  relatedBattlefields: BattleFieldHistoryItem[];
   mappingIssues: Array<{ id: number; entityLabel: string; reasonLabel: string; status: string; candidateCount: number }>;
   actionRequests: Array<{ id: number; requestType: string; status: string; target: string; actorLabel: string;
     createdAt: string; failureMessage: string; latestAttemptStatus: string }>;
@@ -54,4 +55,25 @@ export type BattleFieldWorkspacePresentation = {
   workItems: Array<{ kind: string; severity: number; label: string; detail: string; sourceId: number }>;
   availability: Record<string, string>;
   loadedAt: string;
+};
+
+export type BattleFieldHistoryItem = {
+  battlefieldId: number;
+  leadId: number;
+  leadLabel: string;
+  companyId: number;
+  companyLabel: string;
+  opportunityId: number;
+  opportunityLabel: string;
+  lifecycleStage: string;
+  pinned: boolean;
+  lastActivityAt: string | null;
+  needsAction: boolean;
+  needsActionReason?: string;
+};
+
+export type BattleFieldHistoryPresentation = {
+  items: BattleFieldHistoryItem[];
+  page: WorkspacePage;
+  reviewQueueCount: number;
 };

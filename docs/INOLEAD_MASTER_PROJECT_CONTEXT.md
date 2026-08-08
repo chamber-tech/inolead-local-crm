@@ -24,6 +24,8 @@ Phase 51F adds the first implemented single-BattleField operational shell throug
 
 Phase 51G-A locks the Direct Customer Digital Transformation offer architecture before any AI Composer or Outreach implementation. Current source has no single structured commercial-relationship authority: Lead category/message fields are free text, relationship classification can be inferred from several inputs, and Artifact metadata is only a snapshot. The approved future authority is an explicit, reviewed Opportunity-scoped strategy discriminator; unknown and legacy records are not guessed. For Direct Customer Opportunities, a versioned Industry Playbook informs an evidence-backed Company Transformation Map, while Company InoFit remains Company-level offer-selection authority. Reviewed Initiatives may be explicitly promoted only into the existing `opportunities` authority. Opportunity InoFit defines the selected thesis, a versioned Proposal uses existing Artifact tables, and one Proposal-backed thesis feeds Outreach. Partner/Reseller and Investor/Strategic paths remain separate. Phase 51G-A changes documentation only and performs no migration, prompt, runtime, UI, AI, data, or integration work.
 
+Phase 51G-UI implements the chat-first BattleField workspace and three-zone navigation convergence without changing schema or authority boundaries. The exact stored BattleField ID remains the only workspace identity; pinned and recent History use persisted BattleFields plus actual `communication_events` activity. The compact header, unified message-and-operational Timeline, disabled AI composer shell, on-demand Context Drawer, mobile History sheet, deterministic search, and read-only empty/error states are implemented. Existing Communication operations are reused only behind their established review and confirmation controls. Conversations, Meetings, and Proposals are removed from primary navigation but their page-state routes remain available; `battlefields` remains the separate operator/review surface. No AI generation endpoint, implicit AI, migration, Stage inference, external executor, or automatic mutation is introduced.
+
 All existing v1 content below is preserved for repository history and compatibility context. Where it describes an older product direction or roadmap, the v2 documents supersede that direction without erasing the historical record:
 
 - `docs/INOLEAD_PRODUCT_VISION_V2.md`
@@ -374,7 +376,7 @@ Meetings:
 
 The app uses page-state routing, not a browser router.
 
-The list below describes current implemented routes. It is not the target v2 navigation. In the BattleFields target, Meetings, Proposals, and Email activity move into the BattleField Timeline, Audit moves under Settings > Audit & Data Quality, and the sidebar becomes a three-zone System/History/bottom layout. Current routes and pages are preserved during transition and may later be adapted or redirected; they have not been deleted or redirected in Phase 51A.
+The list below describes current implemented routes. Phase 51G-UI implements the three-zone System/History/bottom sidebar and removes Conversations, Meetings, and Proposals from primary navigation. Their current page-state routes and pages remain available for compatibility and may later be adapted or redirected; they have not been deleted or redirected. Audit remains available through its current compatibility surface until a later Settings convergence phase.
 
 - Dashboard (`dashboard`)
   - Purpose: decision/action command center.
@@ -395,12 +397,12 @@ The list below describes current implemented routes. It is not the target v2 nav
   - AI on load: no.
   - Safety: lead status and company truth must reflect stored data.
 - BattleField Workspace (`battlefieldWorkspace`)
-  - Purpose: one selected exact `Lead + Company + existing Opportunity` operational context with a dominant Timeline and deterministic unresolved-work rail.
-  - Entry: only from an exact stored BattleField ID in the operator list, detail drawer, or exact Mapping link; no Lead-only, Company-only, title-based, first, or latest inference.
-  - Data source: `/battlefields-workspace/:id` and its paginated `/timeline` read endpoint.
-  - Layout: three-area desktop shell; compact/stacked tablet behavior; Identity, Timeline, and Current Work panes on mobile.
-  - Safety: identity integrity is verified before rendering; Stage suggestion is read-only; viewing, filtering, paging, opening details, and refresh are read-only and run no AI or command.
-  - Compatibility: `battlefields` remains the operator/review surface, legacy pages remain active, and the workspace is not persisted as the default landing route.
+  - Purpose: one selected exact `Lead + Company + existing Opportunity` chat-first operational workspace with a dominant unified Timeline.
+  - Entry: only from an exact stored BattleField ID in History, the operator list/detail, or an exact Mapping link; no Lead-only, Company-only, title-based, first, or latest inference. The exact selected ID is persisted for refresh restoration.
+  - Data source: `/battlefields-workspace/:id`, its paginated `/timeline` endpoint, and read-only `/battlefields-workspace-history` for pinned/recent navigation.
+  - Layout: compact header, central message-and-operational stream, disabled AI composer shell, and on-demand Context Drawer; mobile uses an overlay History sheet and full-height context surface rather than permanent rails.
+  - Safety: identity integrity is verified before rendering; typing and Global Ask focus do not call AI; Stage suggestion is read-only; viewing, filtering, searching, paging, opening context, and refresh are read-only.
+  - Compatibility: `battlefields` remains the operator/review surface. Legacy Conversation, Meeting, and Proposal routes remain active even though they are no longer primary sidebar destinations.
 - Lead Profile (`profile`)
   - Purpose: complete lead intelligence profile.
   - Data source: `/leads/:id`, decision brief, source evidence, related company/brief/audit data.
@@ -719,7 +721,9 @@ Phase 51F implements the BattleField Workspace Shell and Context Timeline. The n
 
 Phase 51G-A defines the Direct Customer Digital Transformation Offer Architecture as a documentation-only contract. It preserves the distinct Partner/Reseller and Investor/Strategic paths, retains current P3/B3/InoFit/Opportunity/BattleField/Artifact/Timeline/Content Quality authorities, chooses Company Transformation Map as a planning input rather than a replacement for Company InoFit, and requires Proposal to be upstream of one-thesis Outreach. It introduces no runtime implementation.
 
-The next recommended phase is Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation. It must first design exact additive, guarded, idempotent persistence and compatibility adapters, without beginning AI generation or changing Outreach behavior.
+Phase 51G-UI implements the chat-first BattleField shell and navigation convergence. It preserves exact-ID identity, `communication_events` Timeline authority, the separate BattleFields review route, legacy page-state compatibility, explicit confirmation for existing Communication operations, and a non-executing composer. It introduces no schema, AI generation, provider call, automatic Stage change, or external execution.
+
+The next recommended phase is Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation. It must first design exact additive, guarded, idempotent persistence and compatibility adapters, without beginning AI generation or changing Outreach behavior. Explicit AI Composer and Decision Presentation execution remain separately deferred until their typed contracts, versioning, Content Quality, and confirmation boundaries are approved.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

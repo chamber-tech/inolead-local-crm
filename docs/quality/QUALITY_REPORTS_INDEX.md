@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51G-UI | `51gui_chat_first_battlefield_workspace_navigation_convergence_report.md` | Chat-First BattleField Workspace & Navigation Convergence |
 | 51G-A | `51ga_digital_transformation_offer_architecture_report.md` | Digital Transformation Offer Architecture & Direct-Customer Outreach Contract |
 | 51F | `51f_battlefield_workspace_shell_context_timeline_report.md` | BattleField Workspace Shell & Context Timeline |
 | 51E | `51e_battlefields_read_models_operator_review_surface_report.md` | BattleFields Read Models & Operator Review Surface |

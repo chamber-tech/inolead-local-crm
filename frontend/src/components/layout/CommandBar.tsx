@@ -5,13 +5,14 @@ import { AskInoLeadPanel, GlobalCommandPalette, NotificationCenter } from "../co
 import { GlassModal, SideDrawer } from "../ui";
 import type { CommandAction } from "../../types/command";
 
-export function CommandBar({ title, searchPlaceholder, languageLabel, languageTitle, onToggleLanguage, onCommandAction }: {
+export function CommandBar({ title, searchPlaceholder, languageLabel, languageTitle, onToggleLanguage, onCommandAction, battlefieldActive = false }: {
   title: string;
   searchPlaceholder: string;
   languageLabel: string;
   languageTitle: string;
   onToggleLanguage: () => void;
   onCommandAction: (action: CommandAction) => void;
+  battlefieldActive?: boolean;
 }) {
   const [panel, setPanel] = useState<"search" | "ask" | "notifications" | null>(null);
   const [search, setSearch] = useState("");
@@ -62,7 +63,7 @@ export function CommandBar({ title, searchPlaceholder, languageLabel, languageTi
       <kbd>/</kbd>
     </div>
     <div className="commandTools">
-      <button className="askInoLead" aria-label="Ask InoLead" title="Ask InoLead" onClick={() => setPanel("ask")}><Bot size={17} /><span>Ask InoLead</span></button>
+      <button className="askInoLead" aria-label="Ask InoLead" title="Ask InoLead" onClick={() => battlefieldActive ? window.dispatchEvent(new Event("inolead:focus-battlefield-composer")) : setPanel("ask")}><Bot size={17} /><span>Ask InoLead</span></button>
       <button className="iconButton riskIndicator" aria-label="Notifications and risks" title="Notifications and risks" onClick={() => setPanel("notifications")}><Bell size={17} />{notificationCount > 0 && <i />}</button>
       <button className="languageButton" onClick={onToggleLanguage} aria-label={languageTitle} title={languageTitle}><span>{languageLabel}</span></button>
     </div>

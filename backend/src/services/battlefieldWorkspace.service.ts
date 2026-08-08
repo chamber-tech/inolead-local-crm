@@ -3,7 +3,7 @@ import { createBattlefieldsStore } from "../db/repositories/battlefields.store";
 import { createBattlefieldsReviewService } from "./battlefieldsReview.service";
 import { deriveStageSuggestion } from "./battlefieldLifecycle.service";
 
-export type WorkspaceTimelineCategory = "all" | "outreach" | "reply" | "follow_up" | "meeting" | "artifact" | "stage" | "mapping_system";
+export type WorkspaceTimelineCategory = "all" | "messages" | "outreach" | "reply" | "follow_up" | "meeting" | "artifact" | "stage" | "system" | "mapping_system";
 
 export class BattleFieldWorkspaceError extends Error {
   constructor(public readonly status: 400 | 404 | 409, public readonly code: string, message: string) {
@@ -20,11 +20,13 @@ export function createBattleFieldWorkspaceService(database: Database.Database) {
     const row = database.prepare(`SELECT b.id, b.lead_id AS leadId, b.company_id AS companyId,
       b.opportunity_id AS opportunityId, b.lifecycle_stage AS lifecycleStage, b.language, b.pinned,
       b.seed_review_required AS reviewRequired, b.created_at AS createdAt, b.updated_at AS updatedAt,
-      l.id AS existingLeadId, l.name AS leadLabel, c.id AS existingCompanyId, c.name AS companyLabel,
+      l.id AS existingLeadId, l.name AS leadLabel, l.email AS leadEmail, l.phone AS leadPhone,
+      l.linkedin_url AS leadLinkedinUrl, c.id AS existingCompanyId, c.name AS companyLabel,
       o.id AS existingOpportunityId, o.title AS opportunityLabel, o.company_id AS opportunityCompanyId,
       EXISTS(SELECT 1 FROM opportunity_leads ol WHERE ol.opportunity_id=b.opportunity_id
         AND ol.lead_id=b.lead_id) AS leadOpportunityLinked,
-      (SELECT MAX(ce.created_at) FROM communication_events ce WHERE ce.battlefield_id=b.id) AS lastActivityAt
+      (SELECT MAX(COALESCE(NULLIF(ce.sent_at,''),ce.created_at)) FROM communication_events ce
+        WHERE ce.battlefield_id=b.id) AS lastActivityAt
       FROM battlefields b
       LEFT JOIN leads l ON l.id=b.lead_id LEFT JOIN companies c ON c.id=b.company_id
       LEFT JOIN opportunities o ON o.id=b.opportunity_id WHERE b.id=?`).get(id) as any;
@@ -50,7 +52,9 @@ export function createBattleFieldWorkspaceService(database: Database.Database) {
       ORDER BY COALESCE(NULLIF(ce.sent_at,''),ce.created_at) ASC, ce.id ASC`).all(id) as any[];
     const categorized = allRows.map((row) => ({ ...row, category: categoryFor(row.eventType, row.channel, row.direction) }));
     const filtered = category === "all" ? categorized : categorized.filter((row) =>
-      category === "mapping_system" ? row.category === "mapping" || row.category === "system" : row.category === category);
+      category === "messages" ? ["outreach", "reply", "follow_up"].includes(row.category)
+        : category === "system" || category === "mapping_system" ? ["stage", "mapping", "system"].includes(row.category)
+          : row.category === category);
     const pageRows = filtered.slice(offset, offset + limit);
     const eventIds = pageRows.map((row) => Number(row.id));
     const meetingsByEvent = safeRead(() => relatedMeetings(eventIds), new Map<number, any>()).value;
@@ -101,7 +105,8 @@ export function createBattleFieldWorkspaceService(database: Database.Database) {
     const workItems = deterministicWorkItems(mappingIssues, unresolved, meetings, artifacts, suggestion, capabilities);
     return {
       battlefield: {
-        id, lead: { id: identity.leadId, label: safeText(identity.leadLabel), available: true },
+        id, lead: { id: identity.leadId, label: safeText(identity.leadLabel), available: true,
+          email: safeText(identity.leadEmail), phone: safeText(identity.leadPhone), linkedinUrl: safeText(identity.leadLinkedinUrl) },
         company: { id: identity.companyId, label: safeText(identity.companyLabel), available: true },
         opportunity: { id: identity.opportunityId, label: safeText(identity.opportunityLabel), available: true },
         lifecycleStage: identity.lifecycleStage,
@@ -119,6 +124,10 @@ export function createBattleFieldWorkspaceService(database: Database.Database) {
         controlledWritesAvailable: capabilities.some((item: any) => item.enabled && item.capability !== "reads")
       },
       timeline: getTimeline(id, input), meetings, artifacts,
+      relatedBattlefields: store.listByCompany(identity.companyId).filter((item: any) => item.id !== id).slice(0, 12)
+        .map((item: any) => ({ battlefieldId: item.id, leadLabel: safeText(item.leadName),
+          opportunityLabel: safeText(item.opportunityTitle), lifecycleStage: safeText(item.lifecycleStage),
+          lastActivityAt: item.lastActivityAt || null })),
       mappingIssues: mappingIssues.map((item: any) => ({ id: item.id, entityLabel: item.entityLabel,
         reasonLabel: item.reasonLabel, status: item.status, candidateCount: item.candidateCount })),
       actionRequests: unresolved.map((item: any) => ({ id: item.id, requestType: item.requestType, status: item.status,
@@ -132,6 +141,46 @@ export function createBattleFieldWorkspaceService(database: Database.Database) {
         actions: actionsSection.available ? "available" : "unavailable",
         capabilities: capabilitySection.available ? "available" : "unavailable" },
       loadedAt: new Date().toISOString()
+    };
+  }
+
+  function getHistory(input: { search?: string; limit?: number; offset?: number } = {}) {
+    const search = safeText(input.search).toLowerCase().slice(0, 120);
+    const limit = clamp(input.limit, 50, 1, 80);
+    const offset = clamp(input.offset, 0, 0, 100000);
+    const where = search ? "WHERE LOWER(l.name) LIKE @search OR LOWER(c.name) LIKE @search OR LOWER(o.title) LIKE @search" : "";
+    const params = search ? { search: `%${search}%` } : {};
+    const total = Number((database.prepare(`SELECT COUNT(*) AS count FROM battlefields b
+      JOIN leads l ON l.id=b.lead_id JOIN companies c ON c.id=b.company_id
+      JOIN opportunities o ON o.id=b.opportunity_id ${where}`).get(params) as any).count || 0);
+    const rows = database.prepare(`SELECT b.id AS battlefieldId, b.lead_id AS leadId, l.name AS leadLabel,
+      b.company_id AS companyId, c.name AS companyLabel, b.opportunity_id AS opportunityId,
+      o.title AS opportunityLabel, b.lifecycle_stage AS lifecycleStage, b.pinned,
+      (SELECT MAX(COALESCE(NULLIF(ce.sent_at,''),ce.created_at)) FROM communication_events ce
+        WHERE ce.battlefield_id=b.id) AS lastActivityAt,
+      CASE
+        WHEN EXISTS(SELECT 1 FROM action_requests ar WHERE ar.battlefield_id=b.id AND ar.status='failed') THEN 'failed_action'
+        WHEN EXISTS(SELECT 1 FROM action_requests ar WHERE ar.battlefield_id=b.id
+          AND ar.status IN ('proposed','edited','confirmed','executing')) THEN 'action_request'
+        WHEN EXISTS(SELECT 1 FROM battlefield_mapping_issues bmi WHERE bmi.entity_type='battlefield_stage'
+          AND bmi.entity_id=b.id AND bmi.status IN ('open','deferred')) THEN 'mapping_review'
+        WHEN EXISTS(SELECT 1 FROM communication_events ce WHERE ce.battlefield_id=b.id
+          AND ce.requires_response=1) THEN 'reply_required'
+        WHEN b.seed_review_required=1 THEN 'stage_review'
+        ELSE '' END AS needsActionReason
+      FROM battlefields b JOIN leads l ON l.id=b.lead_id
+      JOIN companies c ON c.id=b.company_id JOIN opportunities o ON o.id=b.opportunity_id
+      ${where}
+      ORDER BY b.pinned DESC,
+        CASE WHEN lastActivityAt IS NULL THEN 1 ELSE 0 END ASC,
+        lastActivityAt DESC, b.id DESC LIMIT ${limit} OFFSET ${offset}`).all(params) as any[];
+    const reviewQueueCount = Number((database.prepare(`SELECT COUNT(*) AS count FROM battlefield_mapping_issues
+      WHERE status IN ('open','deferred')`).get() as any).count || 0);
+    return {
+      items: rows.map((row) => ({ ...row, battlefieldId: Number(row.battlefieldId), leadId: Number(row.leadId),
+        companyId: Number(row.companyId), opportunityId: Number(row.opportunityId), pinned: Boolean(row.pinned),
+        needsAction: Boolean(row.needsActionReason), needsActionReason: safeText(row.needsActionReason) || undefined })),
+      page: { total, limit, offset, hasMore: offset + rows.length < total }, reviewQueueCount
     };
   }
 
@@ -214,7 +263,7 @@ export function createBattleFieldWorkspaceService(database: Database.Database) {
       qualityStatus: safeQuality(row.qualityStatus), updatedAt: row.updatedAt, sourceEventId: row.sourceEventId || null }));
   }
 
-  return { getWorkspace, getTimeline };
+  return { getWorkspace, getTimeline, getHistory };
 }
 
 function deterministicWorkItems(mapping: any[], requests: any[], meetings: any[], artifacts: any[], suggestion: any, capabilities: any[]) {
@@ -243,7 +292,7 @@ function categoryFor(type: string, channel: string, direction: string) {
 }
 
 function normalizeCategory(value: unknown): WorkspaceTimelineCategory {
-  const allowed = ["all", "outreach", "reply", "follow_up", "meeting", "artifact", "stage", "mapping_system"];
+  const allowed = ["all", "messages", "outreach", "reply", "follow_up", "meeting", "artifact", "stage", "system", "mapping_system"];
   const category = String(value || "all");
   if (!allowed.includes(category)) throw new BattleFieldWorkspaceError(400, "INVALID_TIMELINE_CATEGORY", "Unsupported Timeline category.");
   return category as WorkspaceTimelineCategory;

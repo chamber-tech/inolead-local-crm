@@ -2,6 +2,24 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## BattleFields Chat-First Workspace — Phase 51G-UI
+
+Phase 51G-UI implements the chat-first BattleField workspace and navigation convergence without changing schema or authority boundaries.
+
+- The workspace still opens only from an exact stored BattleField ID. The selected ID is persisted for refresh; no Lead-only, Company-only, title-based, first, or latest inference is used.
+- The primary surface is now a compact header, unified chronological message-and-operational Timeline, disabled AI composer shell, and on-demand Context Drawer. There is no permanent right context rail.
+- New read-only `/api/battlefields-workspace-history` data powers pinned and recent History, deterministic search, Stage/due/needs-action indicators, and actual persisted Communication activity ordering.
+- The global sidebar now has fixed System, dynamic BattleField History, and fixed bottom zones. Conversations, Meetings, and Proposals are no longer primary navigation items, but their page-state routes and pages remain available for compatibility.
+- `battlefields` remains the separate operator/review surface. `battlefieldWorkspace` remains the selected operational workspace.
+- `communication_events` remains Timeline authority. Existing copy/manual Mark as Sent, reply capture, and Gmail Review & Send operations are reused with their existing explicit review and confirmation boundaries.
+- Typing, opening a BattleField, searching History, opening Context, changing language, viewing Timeline events, and focusing the composer through Ask InoLead run no AI. The composer Send control is visibly disabled until a later explicit AI phase.
+- Meeting, Artifact, Stage suggestion, Action Request, Mapping, related-BattleField, and Content Quality context is read through existing authorities. Content Quality remains `passed`, `warning`, `blocked`, or `not_checked`.
+- Synthetic browser QA covered desktop and requested mobile sizes, English/LTR and Persian/RTL, long and empty Timeline states, search/no-results, mobile History, Context, preserved Meeting route access, separate Review Queue access, and confirmation surfaces. No real record or service was used.
+- No schema migration, SQLite access or mutation, AI/provider call, automatic Stage change, `opportunities.stage` synchronization, external executor, Gmail send, Google mutation, LinkedIn/WhatsApp send, or legacy-page deletion occurred. `frontend/src/pages/legacy-pages.tsx` remains unchanged.
+- AWS Bedrock remains reserved/pending. All existing safety, provider, confirmation, Content Quality, `WebAdress`, and compatibility rules continue.
+
+The next recommended phase remains Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation. Explicit AI Composer and Decision Presentation execution should remain a separate later phase after typed contracts, Artifact versioning, Content Quality, and confirmation behavior are approved.
+
 ## Direct Customer Offer Architecture — Phase 51G-A
 
 Phase 51G-A establishes the documentation-only Direct Customer Digital Transformation offer architecture.

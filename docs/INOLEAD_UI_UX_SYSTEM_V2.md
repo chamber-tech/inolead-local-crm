@@ -1,6 +1,6 @@
 # InoLead UI/UX System v2 — BattleFields
 
-Status: approved target experience. Phase 51A changes documentation only; existing pages and routes remain active until later implementation and transition phases.
+Status: approved target experience with Phase 51G-UI chat-first shell and navigation convergence implemented. AI generation, Decision Presentation execution, migrations, redirects, and remaining transition work are still deferred; existing compatibility routes remain active.
 
 ## 1. Premium Monochrome Glass Continuity
 

@@ -74,6 +74,36 @@ test("secondary context failure does not hide valid identity or Timeline", () =>
   database.close();
 });
 
+test("history uses exact identities, pinned-first activity ordering, bounded deterministic search, and stored needs-action signals", () => {
+  const database = fixture();
+  database.exec(`
+    INSERT INTO leads (id,name,primary_company_id) VALUES (2,'Second Synthetic Lead',1);
+    INSERT INTO opportunities (id,company_id,title,stage) VALUES (2,1,'Second Opportunity','discovery');
+    INSERT INTO opportunity_leads (opportunity_id,lead_id) VALUES (2,2);
+  `);
+  const service = createBattleFieldWorkspaceService(database);
+  const created = database.prepare(`INSERT INTO battlefields
+    (lead_id,company_id,opportunity_id,lifecycle_stage,language,pinned,initial_stage_seed_source,initial_stage_seed_reason,initial_stage_evidence_json)
+    VALUES (2,1,2,'Ready for Outreach','English',1,'explicit_creation','Synthetic history fixture','[]')`).run();
+  const secondId = Number(created.lastInsertRowid);
+  database.prepare(`INSERT INTO communication_events
+    (lead_id,company_id,battlefield_id,type,channel,direction,status,summary,source,created_at)
+    VALUES (2,1,?,'outreach_draft','linkedin','outbound','draft','Second draft','manual','2026-07-01T10:00:00.000Z')`).run(secondId);
+  const before = Number((database.prepare("SELECT COUNT(*) AS count FROM communication_events").get() as any).count);
+
+  const all = service.getHistory({ limit: 1 });
+  const searched = service.getHistory({ search: "synthetic opportunity", limit: 20 });
+
+  assert.equal(all.items.length, 1);
+  assert.equal(all.items[0].battlefieldId, secondId);
+  assert.deepEqual([all.items[0].leadId, all.items[0].companyId, all.items[0].opportunityId], [2, 1, 2]);
+  assert.equal(all.page.hasMore, true);
+  assert.deepEqual(searched.items.map((item) => item.battlefieldId), [1]);
+  assert.equal(searched.items[0].needsAction, true);
+  assert.equal(Number((database.prepare("SELECT COUNT(*) AS count FROM communication_events").get() as any).count), before);
+  database.close();
+});
+
 function assertPresentationSafe(value: unknown) {
   const serialized = JSON.stringify(value);
   for (const forbidden of ["metadata_json", "actor_json", "payload_json", "candidate_identities_json",

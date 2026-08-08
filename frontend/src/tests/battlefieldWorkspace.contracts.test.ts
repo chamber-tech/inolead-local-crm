@@ -13,7 +13,7 @@ test("workspace payload normalization preserves exact identity and safe partial 
 });
 
 test("Timeline filter contract is complete, read-only, and normalizes unknown categories", () => {
-  assert.deepEqual(timelineCategories, ["all", "outreach", "reply", "follow_up", "meeting", "artifact", "stage", "mapping_system"]);
+  assert.deepEqual(timelineCategories, ["all", "messages", "meeting", "artifact", "system"]);
   const result = normalizeWorkspaceTimeline({ items: [], page: { total: 0, limit: 40, offset: 0, hasMore: false }, category: "unknown" });
   assert.equal(result.category, "all");
   assert.equal("body" in result, false);
