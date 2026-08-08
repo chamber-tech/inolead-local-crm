@@ -1,6 +1,6 @@
 # InoLead Master Project Context
 
-Last updated: 2026-08-04
+Last updated: 2026-08-08
 
 This is the authoritative handoff document for the current local InoLead codebase. A new AI/Codex/developer should start here, then inspect the latest source and the latest `docs/quality/*.md` report before making changes. This document is based on the current repository source and the existing quality reports, not on memory or earlier continuation prompts.
 
@@ -19,6 +19,8 @@ Phase 51C-V, completed through corrective subphase 51C-VF, validates the actual 
 Phase 51D adds the local command-safety and operational-integration layer through migration `2026-08-04-battlefields-command-safety-v1`. BattleField reads remain enabled, while Stage commands, Mapping resolution, and compatibility adapters are separately and explicitly activated; external executors remain hard-disabled. Typed local actor attribution, compare-and-set preconditions, idempotency, immutable execution attempts, Mapping Issue resolve/ignore/defer/reopen commands, and allowlisted adapters for existing Events, Meetings, Artifacts, and Leads are implemented. `communication_events` remains the only Timeline authority. No frontend, AI/provider call, external mutation, implicit execution, automatic Stage inference, or `opportunities.stage` synchronization is introduced.
 
 Phase 51E adds typed operator read projections and a restrained BattleFields review surface. The implemented `battlefields` page-state route provides Overview, BattleFields, Mapping Review, and Operations areas; it preserves every existing route and adds only one navigation entry. Storage JSON is projected into readable allowlisted fields by the backend. Mapping and activation commands retain Phase 51D compare-and-set, actor, confirmation, and idempotency contracts. Opening the route, a drawer, or a filter never runs AI or a mutation. This is an operator review surface, not the final chat-first BattleField workspace.
+
+Phase 51F adds the first implemented single-BattleField operational shell through the additive `battlefieldWorkspace` page state and cohesive read endpoints at `/api/battlefields-workspace/:id` and `/api/battlefields-workspace/:id/timeline`. Entry requires an exact stored BattleField ID, and the backend rejects any missing or inconsistent Lead/Company/Opportunity relationship without guessing or repair. The desktop shell presents compact identity context, a dominant chronological Timeline, and deterministic unresolved-work context; mobile uses explicit Identity, Timeline, and Current Work panes. Every Timeline row still originates from `communication_events`; Meetings and Artifacts only enrich those rows or appear as compact stored context. Stage suggestions remain read-only, Content Quality remains non-Boolean, `opportunities.stage` is untouched, and no AI, mutation, external execution, redirect, schema change, or legacy-page removal occurs on load, filtering, inspection, or refresh.
 
 All existing v1 content below is preserved for repository history and compatibility context. Where it describes an older product direction or roadmap, the v2 documents supersede that direction without erasing the historical record:
 
@@ -240,6 +242,8 @@ BattleFields backend foundation:
 - `GET /battlefields-review/battlefields`, `/battlefields-review/battlefields/:id`: paginated typed BattleField list and compact detail projection with read-only Stage suggestion, recent Timeline, related Mapping Issues, Action Requests, and attempts.
 - `GET /battlefields-review/mapping-issues`, `/battlefields-review/mapping-issues/:id`: paginated Mapping Review projections with readable entity/candidate identities, compare-and-set state, validity, and safe links; raw SQLite JSON columns are not exposed.
 - `GET /battlefields-review/activation`, `/battlefields-review/action-requests`, `/battlefields-review/command-audit`: typed Operations projections for capability state, Action Requests, immutable attempts, and recent command activity.
+- `GET /battlefields-workspace/:id`: cohesive typed read projection for one exact valid BattleField identity, health, initial paginated Timeline, Meetings, Artifacts, Mapping Issues, Action Requests, capabilities, and deterministically ordered unresolved work.
+- `GET /battlefields-workspace/:id/timeline`: paginated and category-filtered Timeline read. Rows are ordered by persisted sent/created time ascending with Communication Event ID as the tie-breaker; every row originates from `communication_events`.
 
 Health/dashboard:
 
@@ -387,6 +391,13 @@ The list below describes current implemented routes. It is not the target v2 nav
   - Compatibility: one additive navigation entry; all existing page-state routes and navigation entries remain active.
   - AI on load: no.
   - Safety: lead status and company truth must reflect stored data.
+- BattleField Workspace (`battlefieldWorkspace`)
+  - Purpose: one selected exact `Lead + Company + existing Opportunity` operational context with a dominant Timeline and deterministic unresolved-work rail.
+  - Entry: only from an exact stored BattleField ID in the operator list, detail drawer, or exact Mapping link; no Lead-only, Company-only, title-based, first, or latest inference.
+  - Data source: `/battlefields-workspace/:id` and its paginated `/timeline` read endpoint.
+  - Layout: three-area desktop shell; compact/stacked tablet behavior; Identity, Timeline, and Current Work panes on mobile.
+  - Safety: identity integrity is verified before rendering; Stage suggestion is read-only; viewing, filtering, paging, opening details, and refresh are read-only and run no AI or command.
+  - Compatibility: `battlefields` remains the operator/review surface, legacy pages remain active, and the workspace is not persisted as the default landing route.
 - Lead Profile (`profile`)
   - Purpose: complete lead intelligence profile.
   - Data source: `/leads/:id`, decision brief, source evidence, related company/brief/audit data.
@@ -701,7 +712,9 @@ Phase 51D implements BattleFields Command Safety and Operational Integration wit
 
 Phase 51E implements BattleFields Read Models and Operator Review Surface. It adds backend-only presentation projections and a responsive bilingual operator page for live summaries, BattleField inspection, Mapping Review, capability activation, Action Requests, attempts, and command audit. Mutations remain explicit and confirmation-driven; stale commands are not replayed automatically. No database migration, authoritative database write, real Mapping resolution, AI/provider call, external execution, automatic Stage change, or `opportunities.stage` synchronization occurred in the phase. The 15 pre-existing legacy foreign-key violations remain separate data-quality debt.
 
-The next recommended phase is Phase 51F — BattleField Workspace Shell & Context Timeline. It should build the review-safe workspace shell and unified context presentation on the existing `communication_events` authority while preserving legacy pages. It must not add implicit AI, external execution, automatic Stage changes, a second Timeline, or navigation convergence beyond its approved scope.
+Phase 51F implements the BattleField Workspace Shell and Context Timeline. The new `battlefieldWorkspace` page state is separate from the `battlefields` operator route and opens only from an exact stored BattleField ID. A cohesive backend projection verifies the full identity and provides a bounded chronological Communication Event Timeline plus typed Meeting, Artifact, Content Quality, Mapping, Action Request, capability, and read-only Stage context. Synthetic browser QA covers long/empty timelines, long mixed-direction names, partial secondary context, invalid identity, desktop/mobile breakpoints, and Persian/English direction. No migration, authoritative data write, AI/provider call, external execution, automatic Stage change, Opportunity Stage synchronization, or legacy-route redirect occurs.
+
+The next recommended phase is Phase 51G — BattleField Explicit AI Composer & Decision Presentation Foundation. Any AI must begin only from an explicit user action, produce reviewable/versioned draft output through typed backend contracts, preserve Content Quality and confirmation boundaries, and remain separate from automatic load/filter behavior.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

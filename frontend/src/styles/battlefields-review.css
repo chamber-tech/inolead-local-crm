@@ -56,7 +56,7 @@
 .bfStatusFilters button.active { color: white; background: var(--text-main); border-color: var(--text-main); }
 
 .bfRows { display: grid; gap: 5px; padding: 10px; }
-.bfRow { width: 100%; min-width: 0; min-height: 76px; padding: 10px 11px; display: grid; grid-template-columns: minmax(220px, 1.5fr) minmax(120px,.6fr) minmax(170px,.8fr) 130px 20px; align-items: center; gap: 10px; text-align: start; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: rgba(255,255,255,.72); }
+.bfRow { width: 100%; min-width: 0; min-height: 76px; padding: 10px 11px; display: grid; grid-template-columns: minmax(220px, 1.5fr) minmax(120px,.6fr) minmax(170px,.8fr) 130px auto; align-items: center; gap: 10px; text-align: start; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: rgba(255,255,255,.72); }
 .bfRow:hover { border-color: var(--border-strong); box-shadow: 0 4px 13px rgba(0,0,0,.05); }
 .bfIdentity { min-width: 0; }
 .bfLeadLine { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -71,6 +71,10 @@
 .bfRowSignals span.warning { color: #815600; background: rgba(230,167,0,.07); border-color: rgba(230,167,0,.2); }
 .bfRowSignals span.ready { color: #07618d; background: rgba(0,166,255,.06); border-color: rgba(0,166,255,.18); }
 .bfRow time { color: var(--text-soft); font-size: 9px; line-height: 1.35; }
+.bfRowActions { display: flex; gap: 5px; justify-content: flex-end; }
+.bfRowActions button, .bfOpenWorkspace { min-height: 29px; padding-inline: 8px; font-size: 9px; }
+.bfRowActions button.primary { color: white; background: var(--text-main); border-color: var(--text-main); }
+.bfOpenWorkspace { display: inline-flex; align-items: center; gap: 5px; }
 .bfRow.mapping { grid-template-columns: minmax(260px, 1.5fr) 100px minmax(180px,.8fr) 130px 20px; }
 .bfPager { min-height: 48px; display: flex; justify-content: center; align-items: center; gap: 12px; border-top: 1px solid var(--border-soft); color: var(--text-muted); font-size: 10px; }
 .bfPager button { min-height: 30px; padding-inline: 10px; }

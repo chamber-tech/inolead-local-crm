@@ -1,6 +1,6 @@
 # InoLead Quality Reports Index
 
-Updated: 2026-08-04
+Updated: 2026-08-08
 
 This file is the navigation index for historical phase reports.
 
@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51F | `51f_battlefield_workspace_shell_context_timeline_report.md` | BattleField Workspace Shell & Context Timeline |
 | 51E | `51e_battlefields_read_models_operator_review_surface_report.md` | BattleFields Read Models & Operator Review Surface |
 | 51D | `51d_battlefields_command_safety_operational_integration_report.md` | BattleFields Command Safety and Operational Integration |
 | 51C-V / 51C-VF | `51cv_battlefields_legacy_database_validation_report.md` | BattleFields Real Legacy Database Migration Dry Run, Validation, and Corrective Findings |

@@ -24,6 +24,7 @@ const ProposalStudioPage = lazy(() => import("../pages/ProposalStudioPage").then
 const SettingsHealthPage = lazy(() => import("../pages/SettingsHealthPage").then(m => ({ default: m.SettingsHealthPage })));
 const AuditReprocessingPage = lazy(() => import("../pages/AuditReprocessingPage").then(m => ({ default: m.AuditReprocessingPage })));
 const BattleFieldsPage = lazy(() => import("../pages/BattleFieldsPage").then(m => ({ default: m.BattleFieldsPage })));
+const BattleFieldWorkspacePage = lazy(() => import("../pages/BattleFieldWorkspacePage").then(m => ({ default: m.BattleFieldWorkspacePage })));
 
 export default function App() {
   const [page, setPage] = useState(() => localStorage.getItem("inolead-page") || "dashboard");
@@ -32,6 +33,7 @@ export default function App() {
   const [conversationTarget, setConversationTarget] = useState<{ leadId: number; intent: "reply" | "followUp" | "viewConversation" } | null>(null);
   const [automationTarget, setAutomationTarget] = useState<{ leadId?: number | null } | null>(null);
   const [proposalTarget, setProposalTarget] = useState<ProposalStudioTarget | null>(null);
+  const [selectedBattlefieldId, setSelectedBattlefieldId] = useState<number | null>(null);
   const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
@@ -42,7 +44,7 @@ export default function App() {
     document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
   }, [lang]);
 
-  useEffect(() => localStorage.setItem("inolead-page", page === "profile" ? "leads" : page === "companyProfile" ? "companies" : page), [page]);
+  useEffect(() => localStorage.setItem("inolead-page", page === "profile" ? "leads" : page === "companyProfile" ? "companies" : page === "battlefieldWorkspace" ? "battlefields" : page), [page]);
 
   const nav = [
     ["dashboard", t.nav.dashboard, Gauge],
@@ -59,6 +61,7 @@ export default function App() {
   const openConversation = (leadId: number, intent: "reply" | "followUp" | "viewConversation" = "viewConversation") => { setConversationTarget({ leadId, intent }); setPage("conversations"); };
   const openAutomation = (leadId?: number | null) => { setAutomationTarget({ leadId }); setPage("automation"); };
   const openProposal = (target?: ProposalStudioTarget | null) => { setProposalTarget(target || null); setPage("proposals"); };
+  const openBattlefieldWorkspace = (id: number) => { setSelectedBattlefieldId(id); setPage("battlefieldWorkspace"); };
   const handleCommandAction = (action: CommandAction) => {
     if (action.type === "copy_summary" && action.summary) {
       navigator.clipboard?.writeText(action.summary);
@@ -80,6 +83,7 @@ export default function App() {
   };
   const pageTitle = page === "profile" ? (lang === "fa" ? "پروفایل لید" : "Lead Profile")
     : page === "companyProfile" ? (lang === "fa" ? "پروفایل شرکت" : "Company Profile")
+    : page === "battlefieldWorkspace" ? (lang === "fa" ? "فضای عملیاتی BattleField" : "BattleField Workspace")
       : nav.find(([key]) => key === page)?.[1] || hiddenPageTitles[page] || t.nav.leads;
 
   return <AppShell
@@ -100,7 +104,8 @@ export default function App() {
         {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} initialLeadId={automationTarget?.leadId} />}
         {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
-        {page === "battlefields" && <BattleFieldsPage lang={lang} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
+        {page === "battlefields" && <BattleFieldsPage lang={lang} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} onOpenWorkspace={openBattlefieldWorkspace} />}
+        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} lang={lang} onBack={() => { setSelectedBattlefieldId(null); setPage("battlefields"); }} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
         {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} />}
         {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} initialLeadId={conversationTarget?.leadId} initialIntent={conversationTarget?.intent} />}

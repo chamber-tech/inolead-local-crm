@@ -26,12 +26,13 @@ const stages = ["Preparing", "Ready for Outreach", "Outreach Drafted", "Sent", "
   "Meeting Proposed", "Meeting Scheduled", "Meeting Held", "Follow-up", "Proposal Drafted", "Proposal Sent",
   "Negotiation", "Won", "Lost", "Nurture"];
 
-export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, onOpenConversation }: {
+export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, onOpenConversation, onOpenWorkspace }: {
   lang: Lang;
   onOpenLead: (id: number) => void;
   onOpenCompany: (id: number) => void;
   onNavigate: (page: string) => void;
   onOpenConversation: (leadId: number, intent?: "reply" | "followUp" | "viewConversation") => void;
+  onOpenWorkspace: (battlefieldId: number) => void;
 }) {
   const labels = copyFor(lang);
   const [tab, setTab] = useState<OperatorTab>("overview");
@@ -192,7 +193,7 @@ export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, 
     else if (kind === "conversation") onOpenConversation(id, "viewConversation");
     else if (kind === "meeting") onNavigate("meetings");
     else if (kind === "artifact") onNavigate("proposals");
-    else if (kind === "battlefield") void openBattlefield(id);
+    else if (kind === "battlefield") onOpenWorkspace(id);
   }
 
   const mappingEnabled = activation.find((item) => item.capability === "mapping_resolution")?.enabled === true;
@@ -228,7 +229,7 @@ export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, 
         <select aria-label={labels.pinned} value={filters.pinned} onChange={(event) => { setBattlefieldOffset(0); setFilters((value) => ({ ...value, pinned: event.target.value })); }}><option value="">{labels.anyPin}</option><option value="true">{labels.pinned}</option><option value="false">{labels.notPinned}</option></select>
         <select aria-label={labels.reviewRequired} value={filters.reviewRequired} onChange={(event) => { setBattlefieldOffset(0); setFilters((value) => ({ ...value, reviewRequired: event.target.value })); }}><option value="">{labels.anyReview}</option><option value="true">{labels.reviewRequired}</option><option value="false">{labels.reviewedSeed}</option></select>
       </div>
-      <BattleFieldRows items={battlefields} loading={loading} labels={labels} onOpen={openBattlefield} />
+      <BattleFieldRows items={battlefields} loading={loading} labels={labels} onOpen={openBattlefield} onOpenWorkspace={onOpenWorkspace} />
       <Pager offset={battlefieldOffset} total={battlefieldTotal} labels={labels} onChange={setBattlefieldOffset} />
     </section>}
 
@@ -247,7 +248,7 @@ export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, 
 
     <SideDrawer open={Boolean(selectedBattlefield)} onClose={() => setSelectedBattlefield(null)}
       title={selectedBattlefield ? `${selectedBattlefield.battlefield.leadName || selectedBattlefield.battlefield.leadLabel} • ${selectedBattlefield.battlefield.opportunityTitle || selectedBattlefield.battlefield.opportunityLabel}` : labels.battlefieldDetail}
-      summary={labels.readOnlyDetail} className="battlefieldDetailDrawer">
+      summary={labels.readOnlyDetail} actions={selectedBattlefield && <button className="bfOpenWorkspace" onClick={() => onOpenWorkspace(selectedBattlefield.battlefield.id)}>{labels.openWorkspace}<ArrowRight size={14} /></button>} className="battlefieldDetailDrawer">
       {detailLoading ? <LoadingState /> : selectedBattlefield && <BattleFieldDetailView detail={selectedBattlefield} labels={labels}
         onOpenLead={onOpenLead} onOpenCompany={onOpenCompany} onOpenConversation={onOpenConversation} />}
     </SideDrawer>
@@ -293,15 +294,15 @@ function Overview({ summary, labels, onNavigate, loading }: { summary: OperatorS
   </div>;
 }
 
-function BattleFieldRows({ items, loading, labels, onOpen }: { items: BattleFieldListItem[]; loading: boolean; labels: ReturnType<typeof copyFor>; onOpen: (id: number) => void }) {
+function BattleFieldRows({ items, loading, labels, onOpen, onOpenWorkspace }: { items: BattleFieldListItem[]; loading: boolean; labels: ReturnType<typeof copyFor>; onOpen: (id: number) => void; onOpenWorkspace: (id: number) => void }) {
   if (loading && !items.length) return <LoadingState />;
   if (!items.length) return <EmptyState title={labels.noBattlefields} description={labels.noBattlefieldsText} />;
-  return <div className="bfRows">{items.map((item) => <button className="bfRow" key={item.id} onClick={() => onOpen(item.id)}>
+  return <div className="bfRows">{items.map((item) => <div className="bfRow" key={item.id}>
     <div className="bfIdentity"><span className="bfLeadLine">{item.pinned && <Pin size={12} />}<strong>{item.leadLabel}</strong><small>BF-{item.id}</small></span><span>{item.companyLabel}</span><p>{item.opportunityLabel}</p></div>
     <div className="bfRowStage"><StatusChip status={item.lifecycleStage} /><small>{item.language}</small></div>
     <div className="bfRowSignals">{item.reviewRequired && <span className="warning">{labels.reviewRequired}</span>}{item.openMappingIssueCount > 0 && <span>{item.openMappingIssueCount} {labels.mappingShort}</span>}{item.unresolvedActionRequestCount > 0 && <span>{item.unresolvedActionRequestCount} {labels.actionsShort}</span>}</div>
-    <time>{formatDate(item.lastActivityAt)}</time><ArrowRight size={16} />
-  </button>)}</div>;
+    <time>{formatDate(item.lastActivityAt)}</time><div className="bfRowActions"><button onClick={() => onOpen(item.id)}>{labels.details}</button><button className="primary" onClick={() => onOpenWorkspace(item.id)}>{labels.workspace}</button></div>
+  </div>)}</div>;
 }
 
 function MappingRows({ items, loading, labels, onOpen }: { items: MappingIssuePresentation[]; loading: boolean; labels: ReturnType<typeof copyFor>; onOpen: (issue: MappingIssuePresentation) => void }) {
@@ -434,6 +435,7 @@ function copyFor(lang: Lang) {
     noBattlefields: fa ? "BattleFieldی پیدا نشد" : "No BattleFields found", noBattlefieldsText: fa ? "فیلترها را تغییر دهید؛ هیچ تولید خودکاری اجرا نمی‌شود." : "Adjust filters. No enrichment or generation runs automatically.",
     noMappingIssues: fa ? "موردی در این صف نیست" : "No issues in this queue", noMappingIssuesText: fa ? "وضعیت دیگری را انتخاب کنید یا دستی تازه‌سازی کنید." : "Choose another status or refresh explicitly.",
     battlefieldDetail: fa ? "جزئیات BattleField" : "BattleField detail", readOnlyDetail: fa ? "نمای خواندنی؛ باز شدن این پنل AI اجرا نمی‌کند." : "Read-only detail. Opening this drawer does not run AI.", mappingDetail: fa ? "جزئیات نگاشت" : "Mapping detail",
+    openWorkspace: fa ? "باز کردن Workspace" : "Open Workspace", workspace: fa ? "Workspace" : "Workspace", details: fa ? "جزئیات" : "Details",
     affectedRecord: fa ? "رکورد تحت‌تأثیر" : "Affected record", reason: fa ? "دلیل" : "Reason", sourceContext: fa ? "زمینه منبع" : "Source context", lastChanged: fa ? "آخرین تغییر" : "Last changed", currentAssignment: fa ? "نگاشت فعلی" : "Current assignment",
     reviewConstraint: fa ? "محدودیت بازبینی" : "Review constraint", activationRequired: fa ? "فعال‌سازی لازم است" : "Activation required", enableMapping: fa ? "ابتدا Mapping Resolution را فعال کنید." : "Activate Mapping Resolution first.", enableAdapters: fa ? "Compatibility Adapters برای این رکورد لازم است." : "Compatibility Adapters are required for this record.",
     noCandidates: fa ? "Candidate دقیقی موجود نیست" : "No exact candidates", noCandidatesText: fa ? "این مورد باید بدون حدس باز بماند." : "Keep this issue reviewable; do not guess an identity.", createdOnConfirm: fa ? "پس از تأیید ساخته می‌شود" : "Created only on confirmation",

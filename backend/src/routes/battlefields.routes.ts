@@ -4,10 +4,24 @@ import { actionRequestDecisionSchema, actionRequestResolutionSchema,
   battlefieldCapabilitySchema, changeBattlefieldActivationSchema, createBattlefieldSchema,
   createStageActionRequestSchema, mappingIssueDispositionSchema,
   resolveMappingIssueSchema } from "../schemas/battlefield.schemas";
-import { battlefieldsReviewService, battlefieldsService } from "../services/battlefields.service";
+import { battlefieldWorkspaceService, battlefieldsReviewService, battlefieldsService } from "../services/battlefields.service";
+import type { WorkspaceTimelineCategory } from "../services/battlefieldWorkspace.service";
 import { BattleFieldCommandError } from "../services/battlefields.commands";
 
 export const battlefieldsRouter = Router();
+
+battlefieldsRouter.get("/battlefields-workspace/:id", (req, res) => {
+  res.json(battlefieldWorkspaceService.getWorkspace(requiredPositiveInt(req.params.id), {
+    limit: optionalPositiveInt(req.query.limit), offset: optionalNonNegativeInt(req.query.offset)
+  }));
+});
+
+battlefieldsRouter.get("/battlefields-workspace/:id/timeline", (req, res) => {
+  res.json(battlefieldWorkspaceService.getTimeline(requiredPositiveInt(req.params.id), {
+    category: optionalString(req.query.category) as WorkspaceTimelineCategory | undefined,
+    limit: optionalPositiveInt(req.query.limit), offset: optionalNonNegativeInt(req.query.offset)
+  }));
+});
 
 battlefieldsRouter.get("/battlefields-review/summary", (_req, res) => {
   res.json(battlefieldsReviewService.getSummary());

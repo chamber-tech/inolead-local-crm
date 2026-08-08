@@ -2,6 +2,23 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## BattleFields v2 — Phase 51F
+
+Phase 51F implements the first single-BattleField Workspace Shell and Context Timeline.
+
+- The additive `battlefieldWorkspace` page-state route is separate from the existing `battlefields` operator/review route. It opens only from an exact stored BattleField ID and is not a default landing page.
+- Backend `GET /api/battlefields-workspace/:id` and `GET /api/battlefields-workspace/:id/timeline` provide a cohesive typed read model and bounded Timeline pagination/filtering.
+- Before rendering, the backend verifies that the BattleField, Lead, Company, and existing Opportunity still exist, the Opportunity belongs to the Company, and `opportunity_leads` still links the Lead and Opportunity. Invalid identity returns a typed conflict without guessing, repair, or replacement creation.
+- `communication_events` remains the sole Timeline authority. Ordering uses persisted sent/created time ascending and Communication Event ID as the deterministic tie-breaker. Filters are All, Outreach, Replies, Follow-ups, Meetings, Artifacts, Stage, and Mapping/System.
+- Meetings use existing `meetings.battlefield_id` scope and `meeting_source_events` attribution. Artifacts use existing `sales_artifacts`, `artifact_versions`, and `content_quality_checks`; quality remains `passed`, `warning`, `blocked`, or `not_checked`.
+- The workspace shows compact unresolved Action Requests, Mapping Issues, capability state, deterministic work ordering, and a visibly read-only Stage suggestion. It does not create command payloads or expose mutation controls.
+- Desktop uses compact identity, dominant Timeline, and work-context rails. Mobile uses Identity, Timeline, and Current Work panes. Persian RTL and English LTR are supported.
+- Automated tests use in-memory SQLite and pure frontend fixtures. Browser QA used only synthetic typed API responses at the required desktop and mobile sizes; temporary servers were stopped and screenshots were not added to Git.
+- No schema migration, authoritative database access or mutation, real Mapping resolution, capability activation, real Stage change, AI/provider call, external mutation, auto-send, or `opportunities.stage` synchronization occurred. Existing routes and pages remain active; `frontend/src/pages/legacy-pages.tsx` is unchanged.
+- All Phase 51F tests and mandatory commands pass. AWS Bedrock remains reserved/pending. The 15 historical foreign-key violations remain separate legacy debt and were not repaired or reclassified.
+
+The recommended next phase is Phase 51G — BattleField Explicit AI Composer & Decision Presentation Foundation, preserving explicit request, review, versioning, Content Quality, and confirmation boundaries.
+
 ## BattleFields v2 — Phase 51E
 
 Phase 51E implements the BattleFields Read Models and Operator Review Surface.

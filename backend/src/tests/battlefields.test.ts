@@ -89,8 +89,8 @@ test("Stage suggestions are read-only and confirmed Action Requests execute exac
   database.prepare(`UPDATE communication_events SET is_current_draft=0 WHERE id=1`).run();
   database.prepare(`INSERT INTO communication_events (
     lead_id, company_id, battlefield_id, type, channel, direction, status, body, sent_at, source, created_at, updated_at
-  ) VALUES (1,1,?,'outreach_sent','email','outbound','sent','Reviewed outreach','2026-08-04T09:00:00.000Z',
-    'battlefields_test','2026-08-04T09:00:00.000Z','2026-08-04T09:00:00.000Z')`).run(battlefield.id);
+  ) VALUES (1,1,?,'outreach_sent','email','outbound','sent','Reviewed outreach','2099-08-04T09:00:00.000Z',
+    'battlefields_test','2099-08-04T09:00:00.000Z','2099-08-04T09:00:00.000Z')`).run(battlefield.id);
 
   const beforeSuggestion = commands.store.getById(battlefield.id)!;
   const suggestion = commands.getStageSuggestion(battlefield.id);

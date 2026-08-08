@@ -16,6 +16,7 @@
     "test:battlefields:legacy-validation": "npm run test:battlefields:legacy-validation --workspace backend",
     "test:battlefields:commands": "npm run test:battlefields:commands --workspace backend",
     "test:battlefields:review": "npm run test:battlefields:review --workspace backend && tsx --test frontend/src/tests/battlefieldsReview.contracts.test.ts",
+    "test:battlefields:workspace": "npm run test:battlefields:workspace --workspace backend && tsx --test frontend/src/tests/battlefieldWorkspace.contracts.test.ts",
     "validate:battlefields:legacy-copy": "npm run validate:battlefields:legacy-copy --workspace backend --",
     "validate:phase6": "npm run build --workspace backend && node scripts/validate-phase6.mjs",
     "ai:smoke": "npm run ai:smoke --workspace backend --",
