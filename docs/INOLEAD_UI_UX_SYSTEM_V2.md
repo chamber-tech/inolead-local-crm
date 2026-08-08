@@ -2,6 +2,8 @@
 
 Status: approved target experience with Phase 51G-UI chat-first shell and navigation convergence implemented. AI generation, Decision Presentation execution, migrations, redirects, and remaining transition work are still deferred; existing compatibility routes remain active.
 
+> **Phase 51H-A supersession notice:** `docs/INOLEAD_PRODUCT_IA_AND_VISUAL_SYSTEM_V3.md` supersedes this document for target product IA, canonical surfaces, navigation, Today, Directory, Entity Context, Intake placement, route transition, responsive overlay architecture, and visual tokens. This v2 document is preserved as historical/transition authority for the BattleField interaction foundation and Phase 51G-UI implementation context. No runtime route, component, or style changed merely because v3 was approved.
+
 ## 1. Premium Monochrome Glass Continuity
 
 V2 builds on the existing Premium Monochrome Glass system. The visual base uses white, warm white, gray, charcoal, and black; glass surfaces use restrained transparency and clear contrast.

@@ -2,6 +2,8 @@
 
 Status: approved target architecture. This document defines product direction; it does not prove that the described runtime behavior is implemented.
 
+> **Phase 51H-A product IA notice:** `docs/INOLEAD_PRODUCT_IA_AND_VISUAL_SYSTEM_V3.md` is the approved target authority for product surfaces, navigation, Today, Directory, Entity Context, Intake placement, route transition, and Visual System v3. This Product Vision remains authoritative for BattleField identity, human/AI collaboration, execution safety, confirmation, artifacts, intelligence layers, providers, and product intent. Existing runtime status still comes from source and quality reports.
+
 ## 1. Product Definition
 
 InoLead is a local-first Agentic Sales Workspace for turning account intelligence, evidence, conversations, meetings, proposals, and follow-up obligations into deliberate sales decisions. The product combines a human operator's judgment and authority with an AI agent's ability to analyze context, draft content, compare alternatives, and recommend next actions.
@@ -105,19 +107,13 @@ The Context Drawer contains Lead, Company, Opportunity, Evidence, Intelligence d
 
 ## 12. Three-Zone Navigation
 
-The target sidebar has three zones.
+Phase 51H-A refines the target sidebar into a BattleField-dominant History system: Brand, `+ New BattleField`, scoped BattleField Search, Pinned/Today/Yesterday/Previous 7 Days History, then the small canonical navigation group Today, Directory, Review Center, and Settings, with Profile/account as a bottom utility.
 
-The fixed System area contains Dashboard, Leads, Companies, BattleFields, Lead Intake, and a New BattleField action.
-
-The dynamic History area contains pinned and recent BattleFields, search, stage indicators, due-state indicators, and needs-action indicators.
-
-The fixed bottom area contains Settings and User Profile.
-
-Meetings, Proposals, Emails, and Audit are removed from target top-level navigation. Meetings, Proposals, and email activity become Timeline capabilities; Audit moves under Settings as Audit & Data Quality. Existing routes and pages remain during transition and are later adapted or redirected. They are not immediately deleted.
+Leads and Companies converge into Directory at the presentation layer. Lead Intake becomes a New BattleField capability. Meetings, Proposals, Conversations, and email activity become Timeline capabilities. BattleFields Review and Audit/Data Quality converge conceptually into Review Center. Existing routes and pages remain compatible during transition and are not deleted or redirected by documentation.
 
 ## 13. Operational Dashboard
 
-The target Dashboard is an operational action queue containing:
+The target Dashboard is renamed **Today** in the target IA. It is an operational launchpad containing:
 
 - replies needing attention;
 - follow-ups due;
@@ -127,7 +123,7 @@ The target Dashboard is an operational action queue containing:
 - high-potential opportunities;
 - data quality blockers.
 
-Every item opens its BattleField with the relevant Timeline event or action context focused. Queue logic remains explainable; the foundation does not define a fixed ranking formula or undocumented confidence weighting.
+Every item explains why it appears, what is unresolved, and the exact BattleField, then opens that BattleField with the relevant Timeline event or action context focused. Queue logic remains deterministic and explainable; the foundation does not define a fixed ranking formula or undocumented confidence weighting. Reporting metrics, decorative charts, AI Workforce panels, funnel counts, revenue momentum, and the Opportunity Intelligence Map do not belong in Today; they are removed or deferred to future Analytics as defined by the v3 authority.
 
 ## 13A. Direct Customer Digital Transformation Strategy
 
@@ -174,6 +170,6 @@ It does not erase v1 history or compatibility. Existing pages, page-state routes
 
 BattleFields is the approved v2 target architecture. Phase 51A establishes documentation only. It does not create a BattleField table, lifecycle migration, typed Decision Presentation endpoint, unified BattleField page, new sidebar, redirects, or runtime behavior.
 
-Later validated phases 51C through 51F implement the guarded BattleField backend foundation, command safety, operator review surface, and read-first workspace shell described by current source and quality reports. The final chat-first workspace, Direct Customer transformation intelligence, Proposal-backed Outreach Composer, and typed Decision Presentation generation remain target behavior until their own implementation and QA phases complete.
+Later validated phases 51C through 51G-UI implement the guarded BattleField backend foundation, command safety, operator review surface, read-first workspace shell, and chat-first navigation convergence described by current source and quality reports. Phase 51H-A defines the next target IA and Visual System v3 but implements no runtime convergence. Today, Directory, shared Entity Context, intake-in-BattleField, Direct Customer transformation intelligence, Proposal-backed Outreach Composer, and typed Decision Presentation generation remain target behavior until their own implementation and QA phases complete.
 
 Current implementation status is determined by source code, `docs/quality/CURRENT_PROJECT_STATUS.md`, and validated quality reports. Planned behavior must always be labeled as target or deferred until implementation and QA evidence say otherwise.

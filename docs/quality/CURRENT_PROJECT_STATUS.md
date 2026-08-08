@@ -2,6 +2,23 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## BattleField-Centric Product IA & Visual System v3 — Phase 51H-A
+
+Phase 51H-A completes architecture and documentation only.
+
+- The approved target canonical surfaces are BattleField Workspace, Today, Directory, Review Center, and Settings, plus contextual Person/Company and New BattleField/Intake overlays.
+- Dashboard is targeted to become Today, an exact-BattleField action launchpad rather than a reporting dashboard. Current Dashboard runtime remains unchanged.
+- All Leads and Companies converge only in the Directory presentation layer. `leads` and `companies` remain separate data authorities; no generic entity model is approved.
+- Lead Profile and Company Profile become target Context surfaces. Existing direct routes remain active compatibility surfaces.
+- Lead Intake becomes a New BattleField/Composer capability. Existing PDF, batch, manual/existing Lead, draft/resume, explicit AI, review, and duplicate-safety behavior remains in its current page until later convergence.
+- BattleFields Review and Audit/Data Quality converge conceptually into Review Center. The current `battlefields` and `audit` surfaces remain unchanged.
+- Current BattleField Workspace exact-ID, `communication_events` Timeline authority, non-executing Composer, Context Drawer, confirmation, and legacy compatibility behavior is preserved.
+- Visual System v3 is Warm Minimal Glass + Widget Intelligence + Editorial Typography + semantic pastel accents. No CSS, component, or runtime style was changed.
+- No runtime route, frontend/backend source, schema, migration, SQLite data, prompt, provider, AI execution, external mutation, or integration changed. `.env.local` was not inspected and `WebAdress` remains unchanged.
+- AWS Bedrock remains reserved/pending. All existing safety, provider, Content Quality, data-authority, and compatibility rules continue.
+
+The recommended next product phase is 51H-B — Application Shell + Today + Directory Convergence, implemented in small reviewable subphases. Phase 51H-C follows for shared Entity Context and Intake-in-BattleField. Phase 51G-BI remains a separate approved Digital Transformation backend-data track.
+
 ## Digital Transformation Persistence & Typed Contracts — Phase 51G-B
 
 Phase 51G-B completes the documentation-only persistence and typed-contract design for the Direct Customer Digital Transformation architecture.

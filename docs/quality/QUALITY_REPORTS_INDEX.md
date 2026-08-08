@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51H-A | `51ha_battlefield_centric_product_ia_visual_system_v3_report.md` | BattleField-Centric Product IA & Visual System v3 |
 | 51G-B | `51gb_digital_transformation_persistence_typed_contracts_report.md` | Digital Transformation Persistence & Typed Contracts |
 | 51G-UI | `51gui_chat_first_battlefield_workspace_navigation_convergence_report.md` | Chat-First BattleField Workspace & Navigation Convergence |
 | 51G-A | `51ga_digital_transformation_offer_architecture_report.md` | Digital Transformation Offer Architecture & Direct-Customer Outreach Contract |

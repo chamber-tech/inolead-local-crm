@@ -6,6 +6,10 @@ This is the authoritative handoff document for the current local InoLead codebas
 
 ## Architecture v2 Supersession Notice
 
+Phase 51H-A adds the approved BattleField-centric Product IA and Visual System v3 in `docs/INOLEAD_PRODUCT_IA_AND_VISUAL_SYSTEM_V3.md`. The five target canonical surfaces are BattleField Workspace, Today, Directory, Review Center, and Settings, plus on-demand Person/Company Context and New BattleField/Intake overlays. Dashboard becomes Today; Leads and Companies converge only at the Directory presentation layer; Lead Intake becomes a capability; and the BattleField History zone remains the dominant navigation. This is documentation-only target direction: current page-state routes and runtime surfaces listed below remain unchanged and compatible.
+
+V3 does not change data authority. `leads`, `companies`, existing Opportunities, BattleFields, `communication_events`, existing Artifact tables, and `content_quality_checks` remain their respective authorities. There is no merged entity table, no new Timeline authority, no route deletion, no implicit AI, and no runtime implementation in Phase 51H-A.
+
 BattleFields is the approved target architecture for InoLead v2. A BattleField is `Lead + Company + existing Opportunity`, with the existing `opportunities` record referenced rather than duplicated. Agentic chat is the target primary workspace, and Conversations, Meetings, Proposals, and Email activity are intended to converge into one unified BattleField Timeline. Audit is intended to move under Settings as Audit & Data Quality.
 
 The target human-facing intelligence surface is a typed Decision Presentation Model built from the evidence-rich Intelligence Source Layer. It must not be assembled through frontend parsing, string slicing, regex extraction, arbitrary truncation, or clipped reports. Inference-driven stage transitions and implicit AI execution are forbidden. AI may run only after an explicit user request, a user-confirmed workflow action, or a separately enabled, narrowly scoped, explicitly approved bounded automation.
@@ -379,6 +383,8 @@ Meetings:
 
 The app uses page-state routing, not a browser router.
 
+Phase 51H-A defines a future route-transition contract without implementing it: `dashboard` becomes the compatibility key/alias for Today; `leads` and `companies` become compatibility routes for Directory filters; `profile` and `companyProfile` become direct compatibility containers for Person/Company Context; `automation` becomes compatibility for New BattleField/Intake; `conversations`, `meetings`, and `proposals` later adapt to exact BattleField context; `battlefields` evolves into Review Center; and `battlefieldWorkspace` plus `settings` remain canonical. Audit, emails, logs, and archived routes remain compatible until replacement parity, QA, and separately approved redirect/removal phases. No route has been redirected or deleted in 51H-A.
+
 The list below describes current implemented routes. Phase 51G-UI implements the three-zone System/History/bottom sidebar and removes Conversations, Meetings, and Proposals from primary navigation. Their current page-state routes and pages remain available for compatibility and may later be adapted or redirected; they have not been deleted or redirected. Audit remains available through its current compatibility surface until a later Settings convergence phase.
 
 - Dashboard (`dashboard`)
@@ -728,7 +734,9 @@ Phase 51G-B defines the exact documentation-only persistence and typed contracts
 
 Phase 51G-UI implements the chat-first BattleField shell and navigation convergence. It preserves exact-ID identity, `communication_events` Timeline authority, the separate BattleFields review route, legacy page-state compatibility, explicit confirmation for existing Communication operations, and a non-executing composer. It introduces no schema, AI generation, provider call, automatic Stage change, or external execution.
 
-The next recommended phase is Phase 51G-BI — Digital Transformation Additive Migration Implementation. It must implement only the approved guarded, additive, idempotent schema and typed persistence contracts against disposable fixtures, preserve every existing authority and legacy digest, and perform no AI generation, UI change, Outreach behavior change, or authoritative-database mutation. Explicit AI Composer and Decision Presentation execution remain separately deferred.
+Phase 51H-A defines the documentation-only BattleField-Centric Product IA and Visual System v3. It locks BattleField Workspace, Today, Directory, Review Center, and Settings as canonical surfaces; treats Person/Company profiles as contextual overlays with direct-route compatibility; moves Intake into New BattleField/Composer capability; classifies current Dashboard and All Leads elements; and defines Warm Minimal Glass, semantic pastels, widget hierarchy, overlays, responsive behavior, RTL/LTR, accessibility, and staged route deprecation. It changes no runtime source, route, migration, schema, database, prompt, provider, AI behavior, or integration.
+
+The recommended product-convergence sequence is Phase 51H-B (Application Shell + Today + Directory, split into reviewable subphases) followed by Phase 51H-C (Entity Context + Intake-in-BattleField, also split). The previously approved Phase 51G-BI Digital Transformation data foundation remains a separate backend sequence and must preserve every authority and legacy digest. Explicit AI Composer and Decision Presentation execution remain separately deferred. Do not combine these tracks into one large rewrite.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 
