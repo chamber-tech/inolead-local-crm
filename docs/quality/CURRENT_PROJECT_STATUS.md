@@ -2,6 +2,20 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Digital Transformation Persistence & Typed Contracts — Phase 51G-B
+
+Phase 51G-B completes the documentation-only persistence and typed-contract design for the Direct Customer Digital Transformation architecture.
+
+- Commercial Strategy is locked as a strict versioned extension of the existing Opportunity. Persisted reviewed values are `unknown`, `direct_customer`, `partner_reseller`, `investor`, and `strategic_relationship`; `legacy_general_offer` is presentation-only compatibility state.
+- Capability Library, Industry taxonomy, reviewed Company classification, Industry Playbooks, Company Transformation Maps, Initiatives, typed Claims/Evidence links, explicit Initiative promotion, InoFit versions, Artifact Version provenance, and Communication Event provenance have exact conceptual authority and lifecycle contracts.
+- Existing `opportunities`, `opportunity_leads`, `inofit_offers`, `sales_artifacts`, `artifact_versions`, `communication_events`, `source_evidence`, and `content_quality_checks` remain their current authorities. No parallel Opportunity, Proposal, Outreach, Timeline, Company, Evidence, or Content Quality authority is approved.
+- The future migration is guarded, additive, idempotent, no-backfill, and fixture-first. It seeds only the 12 approved Capability keys as one draft, non-active library version; it seeds no Industries or Playbooks and adopts no historical record automatically.
+- Typed read/mutation contracts, proportional confirmation, optimistic concurrency, idempotency, error semantics, archive behavior, foreign-key policy, and validation fixtures are locked. Strong confirmation is required for Initiative promotion and governed knowledge publication.
+- This phase changes documentation only. It implements no schema, migration registration, runtime route, UI, AI prompt or execution, provider call, data read/write, external mutation, Stage change, or legacy-route behavior.
+- AWS Bedrock remains reserved/pending. All current safety, provider, confirmation, Content Quality, `WebAdress`, local-data, and compatibility rules continue.
+
+The next recommended phase is Phase 51G-BI — Digital Transformation Additive Migration Implementation. It must re-inspect the migration registry, implement only this approved contract with disposable in-memory/current-schema fixtures, run first/second execution and invariant tests, and avoid AI generation, UI work, Outreach behavior changes, or authoritative SQLite access.
+
 ## BattleFields Chat-First Workspace — Phase 51G-UI
 
 Phase 51G-UI implements the chat-first BattleField workspace and navigation convergence without changing schema or authority boundaries.
@@ -18,7 +32,7 @@ Phase 51G-UI implements the chat-first BattleField workspace and navigation conv
 - No schema migration, SQLite access or mutation, AI/provider call, automatic Stage change, `opportunities.stage` synchronization, external executor, Gmail send, Google mutation, LinkedIn/WhatsApp send, or legacy-page deletion occurred. `frontend/src/pages/legacy-pages.tsx` remains unchanged.
 - AWS Bedrock remains reserved/pending. All existing safety, provider, confirmation, Content Quality, `WebAdress`, and compatibility rules continue.
 
-The next recommended phase remains Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation. Explicit AI Composer and Decision Presentation execution should remain a separate later phase after typed contracts, Artifact versioning, Content Quality, and confirmation behavior are approved.
+Phase 51G-B has now locked the required data and typed contracts. The current next recommended phase is Phase 51G-BI; explicit AI Composer and Decision Presentation execution remains a separate later phase.
 
 ## Direct Customer Offer Architecture — Phase 51G-A
 
@@ -35,7 +49,7 @@ Phase 51G-A establishes the documentation-only Direct Customer Digital Transform
 - No migration, schema, runtime prompt, route, UI, AI call, data mutation, Opportunity/Artifact/Outreach generation, Google/Gmail mutation, or external execution occurred.
 - All existing safety, provider, confirmation, channel, versioning, Content Quality, `WebAdress`, and local-data rules continue. AWS Bedrock remains reserved/pending.
 
-The recommended next phase is Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation. It must design the exact additive schema, Opportunity strategy adapter, version references, API contracts, idempotent migration plan, and compatibility policy before implementation or AI generation.
+Phase 51G-B has completed that exact contract design. The current next recommended phase is Phase 51G-BI — guarded additive migration implementation and disposable-fixture validation only.
 
 ## BattleFields v2 — Phase 51F
 

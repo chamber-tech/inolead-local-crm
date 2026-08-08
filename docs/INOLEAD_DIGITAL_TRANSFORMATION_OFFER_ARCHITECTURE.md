@@ -1,6 +1,6 @@
 # InoLead Digital Transformation Offer Architecture
 
-Status: approved Phase 51G-A target architecture and conceptual data contract. This document does not prove runtime implementation and introduces no schema, route, prompt, AI, UI, or external-service behavior.
+Status: approved Phase 51G-A target architecture, refined by the Phase 51G-B persistence and typed contract in `docs/INOLEAD_DIGITAL_TRANSFORMATION_DATA_CONTRACT.md`. Neither document proves runtime implementation; Phase 51G-B introduces no schema, route, prompt, AI, UI, data, or external-service behavior.
 
 ## 1. Purpose and Scope
 
@@ -60,11 +60,11 @@ The approved commercial paths are distinct:
 
 `direct_customer` corresponds conceptually to the current `CUSTOMER` classification, `partner_reseller` to `SALES_PARTNER`, `investor` to `INVESTOR`, and `strategic_relationship` to `STRATEGIC_ADVISOR`. The implementation phase must define an explicit adapter rather than silently reinterpret historical values.
 
-### 3.1 Future authority decision
+### 3.1 Locked future authority decision
 
 The commercial strategy is Opportunity-scoped because one person or Company may participate in different commercial conversations. A Lead-only field would incorrectly force one permanent relationship type across materially different Opportunities.
 
-The future additive implementation should therefore add one explicit, allowlisted, review-attributable strategy discriminator to the existing Opportunity authority or to a single versioned Opportunity strategy extension with a strict one-to-one relationship. It must not create a second Opportunity identity or a parallel lead-type authority.
+Phase 51G-B selects a strict versioned Opportunity extension: immutable `opportunity_commercial_strategy_versions` plus one `opportunity_commercial_strategies` current reviewed pointer per adopted existing Opportunity. It must not create a second Opportunity identity or a parallel Lead- or Company-scoped strategy authority.
 
 Before an Opportunity exists, a classification is only a proposal for review. After explicit Opportunity selection or creation, the Opportunity-scoped value becomes authoritative for its BattleFields, Proposal Artifacts, and new Outreach drafts. Artifact and Communication Event records may retain immutable strategy snapshots for historical reproducibility, but those snapshots are not the mutable authority.
 
@@ -421,20 +421,20 @@ type DirectCustomerTransformationDecision = {
 
 This is conceptual and non-executable. It extends the existing typed Decision Presentation direction; it is never built through frontend Markdown parsing, clipping, slicing, regex, or raw provider output.
 
-## 20. Conceptual Future Persistence
+## 20. Locked Conceptual Future Persistence
 
-No persistence is implemented in Phase 51G-A. Phase 51G-B must inspect the then-current SQLite schema and design guarded, additive, idempotent persistence.
+No persistence is implemented in Phase 51G-A or Phase 51G-B. Phase 51G-B inspected the current source and locked the guarded, additive, idempotent, non-executable persistence and typed API contract in `docs/INOLEAD_DIGITAL_TRANSFORMATION_DATA_CONTRACT.md`.
 
-Future persistence may require:
+The approved future model includes:
 
 - versioned Capability Library records;
 - versioned Industry Playbooks;
 - versioned Company Transformation Maps and Initiative children or structured version content;
 - a reviewed industry-classification record or versioned classification fields;
-- one Opportunity-scoped strategy discriminator or one-to-one strategy extension;
+- one strict versioned Opportunity-scoped strategy extension with a current reviewed pointer;
 - first-class references from Company InoFit, Opportunity InoFit, and Proposal versions to their source versions where query/integrity evidence justifies them.
 
-Serialized SQLite fields use `*_json TEXT`. Exact tables, columns, indexes, constraints, migration order, and backfill behavior are deferred. No executable SQL is defined here.
+Serialized SQLite fields use `*_json TEXT`. Exact proposed tables, columns, indexes, constraints, migration order, no-backfill policy, APIs, confirmation, CAS, idempotency, and acceptance fixtures are defined conceptually in the Phase 51G-B contract. No executable SQL is defined and no migration is registered or run.
 
 Historical reproducibility requires immutable source-version references and snapshots. Metadata may carry compatibility hints but must not become the only authority for relationships that require integrity or frequent queries.
 
@@ -442,15 +442,15 @@ Historical reproducibility requires immutable source-version references and snap
 
 Existing B3, Company/Lead Entry/Opportunity InoFit, Opportunities, BattleFields, Artifacts, Outreach, Timeline, and Content Quality records remain readable.
 
-Future strategy values are:
+Persisted reviewed strategy values are:
 
-- `legacy_general_offer`;
-- `digital_transformation`;
-- `partner_strategy`;
-- `strategic_investor_strategy`;
+- `direct_customer`;
+- `partner_reseller`;
+- `investor`;
+- `strategic_relationship`;
 - `unknown`.
 
-These values are conceptual until implementation. Existing records with no explicit strategy remain `unknown` or `legacy_general_offer` only when direct legacy provenance supports that label. They are never backfilled as `digital_transformation` from keywords, Company industry, a CUSTOMER-like message, or current classifier inference.
+`legacy_general_offer` is a compatibility-presentation value only and is never persisted as current reviewed authority. Absence of a strategy authority row means not reviewed; an explicitly reviewed `unknown` is valid. Existing records are never backfilled from keywords, Company industry, CUSTOMER-like text, current classifier inference, or legacy metadata. Compatibility signals may produce a reviewable suggestion, never an authoritative value.
 
 There is no bulk regeneration, silent Proposal creation, Outreach rewrite, Opportunity creation, or automatic migration. A user may explicitly adopt Digital Transformation strategy for an existing Opportunity; resulting Maps, InoFit, Proposals, and Outreach are new attributable versions/records and historical content remains intact.
 
@@ -506,17 +506,18 @@ Existing Opportunity + Lead + Company → BattleField
 
 ## 24. Incremental Implementation Roadmap
 
-1. **Phase 51G-B — Capability Library, Industry Playbook, and Transformation Map Data Foundation**
-   - Lock exact versioned schemas, Opportunity strategy discriminator, adapters, APIs, migrations, and compatibility/backfill policy.
-   - Use guarded additive idempotent migration design and no AI generation.
-2. **Phase 51G-C — Direct-Customer Transformation Intelligence Generation**
+1. **Phase 51G-B — Digital Transformation Persistence & Typed Contracts**
+   - Completed as documentation and contract only: exact versioned schemas, reviewed Opportunity Strategy authority, compatibility adapter, typed APIs, confirmation, CAS/idempotency, migration order, no-backfill, and validation fixtures are locked.
+2. **Phase 51G-BI — Digital Transformation Additive Migration Implementation**
+   - Implement the approved guarded and idempotent migration and typed persistence layer against disposable fixtures only, with no AI generation or UI change.
+3. **Phase 51G-C — Direct-Customer Transformation Intelligence Generation**
    - Add explicit user-triggered classification/Map/Initiative/Company and Opportunity InoFit drafting with evidence and review.
-3. **Phase 51G-D — Transformation Proposal and Outreach Composer Integration**
+4. **Phase 51G-D — Transformation Proposal and Outreach Composer Integration**
    - Add explicit Proposal generation through existing Artifact versions, select one thesis, then create reviewable channel drafts with Content Quality.
-4. **Phase 51G-E — BattleField Decision Presentation and Review UX**
+5. **Phase 51G-E — BattleField Decision Presentation and Review UX**
    - Add typed backend Decision Presentation and native BattleField review components without frontend report parsing.
 
-These phases must remain incremental. Phase 51G-A does not begin any of them.
+These phases must remain incremental. Phase 51G-B designs but does not begin the 51G-BI migration or any generation/UI phase.
 
 ## 25. Non-Negotiable Acceptance Rules
 
