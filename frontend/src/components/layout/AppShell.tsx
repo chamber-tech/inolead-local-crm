@@ -24,7 +24,7 @@ export function AppShell({ page, nav, title, searchPlaceholder, languageLabel, l
   onCommandAction: (action: CommandAction) => void;
   children: ReactNode;
 }) {
-  const activePage = page === "profile" ? "leads" : page === "companyProfile" ? "companies" : page;
+  const activePage = page === "profile" || page === "companyProfile" || page === "companies" ? "leads" : page;
   return <div className="premiumShell">
     <SidebarNav activePage={activePage} selectedBattlefieldId={selectedBattlefieldId} nav={nav} lang={lang} onNavigate={onNavigate} onOpenBattlefield={onOpenBattlefield} onNewBattlefield={onNewBattlefield} />
     <div className="premiumWorkspace">

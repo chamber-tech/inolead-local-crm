@@ -18,6 +18,7 @@
     "test:battlefields:review": "npm run test:battlefields:review --workspace backend && tsx --test frontend/src/tests/battlefieldsReview.contracts.test.ts",
     "test:battlefields:workspace": "npm run test:battlefields:workspace --workspace backend && tsx --test frontend/src/tests/battlefieldWorkspace.contracts.test.ts",
     "test:battlefields:chat-ui": "npm run test:battlefields:workspace --workspace backend && tsx --test frontend/src/tests/battlefieldWorkspace.contracts.test.ts frontend/src/tests/battlefieldChatUi.contracts.test.ts",
+    "test:ia-convergence": "node --test scripts/ia-convergence.contracts.test.mjs",
     "validate:battlefields:legacy-copy": "npm run validate:battlefields:legacy-copy --workspace backend --",
     "validate:phase6": "npm run build --workspace backend && node scripts/validate-phase6.mjs",
     "ai:smoke": "npm run ai:smoke --workspace backend --",

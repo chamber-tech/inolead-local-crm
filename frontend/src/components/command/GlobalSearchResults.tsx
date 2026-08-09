@@ -8,7 +8,7 @@ export function GlobalSearchResults({ groups, loading, query, onAction }: {
   onAction: (action: CommandAction) => void;
 }) {
   if (loading) return <div className="commandEmpty">Searching local CRM…</div>;
-  if (!query.trim()) return <div className="commandEmpty"><Search size={18} />Search leads, companies, messages, meetings, proposals, audit, or integrations.</div>;
+  if (!query.trim()) return <div className="commandEmpty"><Search size={18} />Search BattleFields, people, companies, and opportunities. Existing operational results remain available for compatibility.</div>;
   if (!groups.length) return <div className="commandEmpty">No local result found.</div>;
   return <div className="globalSearchResults">
     {groups.map((group) => <section key={group.key} className="searchGroup">

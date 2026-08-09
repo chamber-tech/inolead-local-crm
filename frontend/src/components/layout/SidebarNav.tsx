@@ -1,4 +1,4 @@
-import { AlertCircle, Crosshair, Menu, Pin, Plus, Search, Settings, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, Menu, Pin, Plus, Search, Settings, X, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { battlefieldWorkspaceApi } from "../../api/battlefieldWorkspace.api";
 import { groupBattleFieldHistory } from "../../api/battlefieldWorkspace.contracts";
@@ -24,7 +24,7 @@ export function SidebarNav({ activePage, selectedBattlefieldId, nav, lang, onNav
   const [mobileOpen, setMobileOpen] = useState(false);
   const settings = nav.find((item) => item.key === "settings") || { key: "settings", label: fa ? "تنظیمات" : "Settings", icon: Settings };
   const SettingsIcon = settings.icon;
-  const system = nav.filter((item) => item.key !== "settings");
+  const utilities = nav.filter((item) => item.key !== "settings");
 
   useEffect(() => {
     let active = true;
@@ -43,7 +43,7 @@ export function SidebarNav({ activePage, selectedBattlefieldId, nav, lang, onNav
     history: fa ? "تاریخچه BattleField" : "BattleField history", pinned: fa ? "سنجاق‌شده" : "Pinned",
     today: fa ? "امروز" : "Today", yesterday: fa ? "دیروز" : "Yesterday", previous7: fa ? "۷ روز گذشته" : "Previous 7 days",
     older: fa ? "قدیمی‌تر" : "Older", empty: fa ? "BattleField مطابق جست‌وجو پیدا نشد." : "No matching BattleFields.",
-    review: fa ? "صف بازبینی" : "Review Queue", open: fa ? "باز کردن ناوبری" : "Open navigation", close: fa ? "بستن ناوبری" : "Close navigation"
+    open: fa ? "باز کردن ناوبری" : "Open navigation", close: fa ? "بستن ناوبری" : "Close navigation"
   };
   const closeAnd = (action: () => void) => { action(); setMobileOpen(false); };
 
@@ -53,8 +53,6 @@ export function SidebarNav({ activePage, selectedBattlefieldId, nav, lang, onNav
     <aside className={`premiumSidebar ${mobileOpen ? "mobileOpen" : ""}`}>
       <div className="premiumBrand"><div className="premiumBrandMark">IL</div><div><strong>InoLead</strong><span>Agentic sales workspace</span></div><button className="sidebarClose" onClick={() => setMobileOpen(false)} aria-label={labels.close}><X size={18} /></button></div>
       <button className="quickCommand" onClick={() => closeAnd(onNewBattlefield)} aria-label={labels.newBattlefield} title={fa ? "انتخاب صریح لید، شرکت و فرصت موجود" : "Explicitly select Lead, Company, and an existing Opportunity"}><Plus size={17} /><span>{labels.newBattlefield}</span></button>
-
-      <nav className="sidebarSystem" aria-label={fa ? "ناوبری سیستم" : "System navigation"}>{system.map(({ key, label, icon: Icon }) => <button key={key} className={activePage === key ? "active" : ""} onClick={() => closeAnd(() => onNavigate(key))} aria-current={activePage === key ? "page" : undefined} title={label}><Icon size={17} /><span>{label}</span></button>)}</nav>
 
       <section className="battlefieldHistory" aria-label={labels.history}>
         <label className="battlefieldSearch"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={labels.search} aria-label={labels.search} /></label>
@@ -73,7 +71,7 @@ export function SidebarNav({ activePage, selectedBattlefieldId, nav, lang, onNav
       </section>
 
       <nav className="systemNav" aria-label={fa ? "ناوبری پایین" : "Bottom navigation"}>
-        <button className={activePage === "battlefields" ? "active" : ""} onClick={() => closeAnd(() => onNavigate("battlefields"))}><Crosshair size={17} /><span>{labels.review}</span><b>{history.reviewQueueCount}</b></button>
+        {utilities.map(({ key, label, icon: Icon }) => <button key={key} className={activePage === key ? "active" : ""} onClick={() => closeAnd(() => onNavigate(key))} aria-current={activePage === key ? "page" : undefined}><Icon size={17} /><span>{label}</span>{key === "battlefields" && <b>{history.reviewQueueCount}</b>}</button>)}
         <button className={activePage === settings.key ? "active" : ""} onClick={() => closeAnd(() => onNavigate(settings.key))}><SettingsIcon size={17} /><span>{settings.label}</span></button>
       </nav>
     </aside>

@@ -1,7 +1,7 @@
 .premiumShell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   gap: 8px;
   padding: 8px;
   background: var(--bg-main);
@@ -15,7 +15,7 @@
   padding: 10px 8px;
   display: flex;
   flex-direction: column;
-  background: var(--bg-glass-strong);
+  background: var(--surface-glass);
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-soft);
@@ -98,11 +98,7 @@
 }
 .premiumSidebar .systemNav button b { margin-inline-start: auto; min-width: 20px; color: var(--text-soft); font-size: 10px; }
 
-.sidebarSystem { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sidebarSystem button { min-width: 0; font-size: 11px !important; }
-.sidebarSystem button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.battlefieldHistory { min-height: 0; flex: 1 1 auto; margin-top: 10px; display: flex; flex-direction: column; border-top: 1px solid var(--border-soft); }
+.battlefieldHistory { min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
 .battlefieldSearch { min-height: 36px; margin: 9px 2px 6px; padding-inline: 9px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--border-soft); border-radius: 9px; background: rgba(255,255,255,.68); color: var(--text-muted); }
 .battlefieldSearch:focus-within { border-color: rgba(0,166,255,.45); box-shadow: var(--focus-ring); }
 .battlefieldSearch input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; font-size: 11px; }
@@ -139,7 +135,7 @@
 .sidebarFoot small { color: var(--text-muted); font-size: 10px; }
 .systemPulse { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px rgba(24, 160, 88, .1); }
 
-.premiumWorkspace { min-width: 0; max-width: calc(100vw - 268px); overflow: clip; }
+.premiumWorkspace { min-width: 0; max-width: calc(100vw - var(--sidebar-width) - 16px); overflow: clip; }
 .premiumWorkspace > main {
   width: 100%;
   max-width: none;
@@ -208,10 +204,17 @@
 @media (max-width: 1080px) {
   .premiumShell { grid-template-columns: 220px minmax(0, 1fr); }
   .premiumWorkspace { max-width: calc(100vw - 236px); }
-  .sidebarSystem { grid-template-columns: minmax(0,1fr); }
   .commandBar { grid-template-columns: minmax(120px, .7fr) minmax(220px, 1.3fr) auto; }
   .askInoLead span { font-size: 0; }
   .askInoLead { width: 34px; padding: 0; justify-content: center; }
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .premiumSidebar, .commandBar, .glassDialog, .sideDrawer { background: var(--surface-elevated); }
+}
+
+@media (prefers-contrast: more) {
+  .premiumSidebar, .commandBar, .glassDialog, .sideDrawer { backdrop-filter: none; background: var(--surface-elevated); border-color: var(--border-emphasis); }
 }
 
 @media (max-width: 860px) {

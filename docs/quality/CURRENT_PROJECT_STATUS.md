@@ -2,6 +2,21 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Application Shell, Navigation & Search Convergence — Phase 51H-B1
+
+Phase 51H-B1 is the first bounded runtime subphase of the Product IA v3 convergence.
+
+- BattleField History is now the dominant sidebar region. The fixed utility zone is labeled Today, Directory, Review Center, and Settings; `+ New BattleField` retains its safe handoff to the existing reviewed Intake flow.
+- Global Search remains deterministic and now presents canonical BattleFields, People, Companies, and existing Opportunities before preserved compatibility result groups. Exact BattleField results use the persisted BattleField ID. Opportunity results never choose first/latest: one exact BattleField may open directly; zero or multiple mappings route to Review Center.
+- Warm Minimal Glass foundation tokens, semantic pastel roles, opaque-by-default widget roles, controlled glass fallbacks, high-contrast fallback, overlay focus containment, background isolation, Escape close, and focus restoration are implemented.
+- Existing page-state routes and page implementations remain rendered. `dashboard`, `leads`, and `battlefields` are compatibility keys carrying the canonical shell labels Today, Directory, and Review Center.
+- This phase does **not** claim that the current Dashboard body is the target Today experience or that All Leads is the target mixed Directory. Phase 51H-B2 remains responsible for the typed exact-BattleField Today read model and action surface; Phase 51H-B3 remains responsible for the typed People/Companies Directory projection and UI.
+- No schema, migration, SQLite data, persistence authority, Timeline authority, Opportunity write, lifecycle transition, AI execution, provider call, external mutation, or legacy route deletion was introduced. `frontend/src/pages/legacy-pages.tsx`, `WebAdress`, and provider routing remain unchanged.
+- Responsive/manual browser QA covered 1440×900, 1366×768, 1280×800, and 390×844, English/LTR and Persian/RTL, deterministic search, exact BattleField handoff, mobile History, and overlay keyboard behavior with no browser console warning/error.
+- AWS Bedrock remains reserved/pending. All existing safety, confirmation, Content Quality, compatibility, and data-authority rules continue.
+
+The recommended next product phase is Phase 51H-B2 — Today exact-BattleField read model and routing. Phase 51H-B3 follows for Unified Directory typed projection/UI. Neither should be combined with Entity Context, Intake convergence, Digital Transformation persistence, or AI Composer work.
+
 ## BattleField-Centric Product IA & Visual System v3 — Phase 51H-A
 
 Phase 51H-A completes architecture and documentation only.

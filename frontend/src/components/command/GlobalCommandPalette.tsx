@@ -45,7 +45,7 @@ export function GlobalCommandPalette({ initialQuery, onAction }: { initialQuery:
   return <section className="globalCommandPalette">
     <div className="paletteSearchBox">
       <Search size={18} />
-      <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search local CRM…" />
+      <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search BattleFields, people, companies, and opportunities…" />
     </div>
     {error && <div className="commandError">{error}</div>}
     <GlobalSearchResults groups={data?.groups || []} loading={loading} query={query} onAction={onAction} />

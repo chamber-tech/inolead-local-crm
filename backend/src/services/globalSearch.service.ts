@@ -29,8 +29,10 @@ export type GlobalSearchGroup = {
 };
 
 const groupLabels: Record<string, string> = {
-  leads: "Leads",
+  battlefields: "BattleFields",
+  people: "People",
   companies: "Companies",
+  opportunities: "Opportunities",
   conversations: "Conversations",
   meetings: "Meetings",
   artifacts: "Proposals / Artifacts",
@@ -44,8 +46,10 @@ export function globalSearch(query: string) {
   const q = normalize(query);
   const like = `%${q}%`;
   const groups = [
+    searchBattlefields(q, like),
     searchLeads(q, like),
     searchCompanies(q, like),
+    searchOpportunities(q, like),
     searchConversations(q, like),
     searchMeetings(q, like),
     searchArtifacts(q, like),
@@ -55,6 +59,32 @@ export function globalSearch(query: string) {
     searchSettings(q)
   ].filter((group) => group.results.length);
   return { query: q, groups, total: groups.reduce((sum, group) => sum + group.total, 0), generatedAt: new Date().toISOString() };
+}
+
+function searchBattlefields(q: string, like: string): GlobalSearchGroup {
+  if (!tableExists("battlefields") || !q) return group("battlefields", []);
+  const rows = db.prepare(`SELECT b.id, b.lifecycle_stage AS lifecycleStage, b.language, b.pinned,
+    b.updated_at AS updatedAt, l.name AS leadName, c.name AS companyName, o.title AS opportunityTitle
+    FROM battlefields b
+    JOIN leads l ON l.id=b.lead_id
+    JOIN companies c ON c.id=b.company_id
+    JOIN opportunities o ON o.id=b.opportunity_id
+    WHERE lower(l.name) LIKE ? OR lower(c.name) LIKE ? OR lower(o.title) LIKE ?
+      OR lower(b.lifecycle_stage) LIKE ?
+    ORDER BY b.pinned DESC,
+      CASE WHEN lower(o.title)=? THEN 0 WHEN lower(l.name)=? THEN 1 WHEN lower(c.name)=? THEN 2 ELSE 3 END,
+      b.updated_at DESC, b.id DESC LIMIT 8`)
+    .all(like, like, like, like, q, q, q) as any[];
+  return group("battlefields", rows.map((row) => ({
+    id: `battlefield-${row.id}`,
+    type: "battlefield",
+    title: compact([row.leadName, row.companyName, row.opportunityTitle]),
+    subtitle: compact([row.lifecycleStage, row.language]),
+    preview: row.pinned ? "Pinned BattleField" : "Persisted Lead + Company + Opportunity workspace",
+    freshness: clean(row.updatedAt),
+    score: scoreFor(q, [row.opportunityTitle, row.leadName, row.companyName, row.lifecycleStage]),
+    actions: [openEntity("Open BattleField", "battlefieldWorkspace", "battlefield", row.id)]
+  })));
 }
 
 export function searchSuggestions() {
@@ -82,7 +112,7 @@ function searchLeads(q: string, like: string): GlobalSearchGroup {
     ORDER BY CASE WHEN lower(name)=? THEN 0 WHEN lower(name) LIKE ? THEN 1 ELSE 2 END,
       priority_score DESC, updated_at DESC LIMIT 8`)
     .all(like, like, like, like, like, like, like, like, q, `${q}%`) as any[] : [];
-  return group("leads", rows.map((row) => ({
+  return group("people", rows.map((row) => ({
     id: `lead-${row.id}`,
     type: "lead",
     title: clean(row.name) || "Unnamed lead",
@@ -96,6 +126,41 @@ function searchLeads(q: string, like: string): GlobalSearchGroup {
       { type: "copy_summary", label: "Copy summary", summary: compact([row.name, row.jobTitle, row.company, row.status]) }
     ]
   })));
+}
+
+function searchOpportunities(q: string, like: string): GlobalSearchGroup {
+  if (!tableExists("opportunities") || !q) return group("opportunities", []);
+  const hasBattlefields = tableExists("battlefields");
+  const battlefieldSelect = hasBattlefields
+    ? "COUNT(b.id) AS battlefieldCount, MIN(b.id) AS battlefieldId"
+    : "0 AS battlefieldCount, NULL AS battlefieldId";
+  const battlefieldJoin = hasBattlefields ? "LEFT JOIN battlefields b ON b.opportunity_id=o.id" : "";
+  const rows = db.prepare(`SELECT o.id, o.title, o.description, o.stage, o.status,
+    o.updated_at AS updatedAt, c.name AS companyName, ${battlefieldSelect}
+    FROM opportunities o
+    LEFT JOIN companies c ON c.id=o.company_id
+    ${battlefieldJoin}
+    WHERE lower(o.title) LIKE ? OR lower(o.description) LIKE ? OR lower(o.stage) LIKE ?
+      OR lower(o.status) LIKE ? OR lower(COALESCE(c.name, '')) LIKE ?
+    GROUP BY o.id
+    ORDER BY CASE WHEN lower(o.title)=? THEN 0 WHEN lower(o.title) LIKE ? THEN 1 ELSE 2 END,
+      o.updated_at DESC, o.id DESC LIMIT 8`)
+    .all(like, like, like, like, like, q, `${q}%`) as any[];
+  return group("opportunities", rows.map((row) => {
+    const exactBattlefield = Number(row.battlefieldCount) === 1 && Number(row.battlefieldId) > 0;
+    return {
+      id: `opportunity-${row.id}`,
+      type: "opportunity",
+      title: clean(row.title),
+      subtitle: compact([row.companyName, row.stage, row.status]),
+      preview: truncate(clean(row.description), 170),
+      freshness: clean(row.updatedAt),
+      score: scoreFor(q, [row.title, row.companyName, row.stage]),
+      actions: [exactBattlefield
+        ? openEntity("Open BattleField", "battlefieldWorkspace", "battlefield", Number(row.battlefieldId))
+        : openEntity("Open Review Center", "battlefields", "opportunity", row.id)]
+    };
+  }));
 }
 
 function searchCompanies(q: string, like: string): GlobalSearchGroup {

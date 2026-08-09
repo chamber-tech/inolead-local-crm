@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Building2, Crosshair, Gauge, Inbox, Settings, Users } from "lucide-react";
+import { CalendarCheck2, ContactRound, ShieldCheck, Settings } from "lucide-react";
 import type { Lang } from "../types/lead";
 import type { CommandAction } from "../types/command";
 import type { ProposalStudioTarget } from "../pages/ProposalStudioPage";
@@ -57,11 +57,9 @@ export default function App() {
   }, [page, selectedBattlefieldId]);
 
   const nav = [
-    ["dashboard", t.nav.dashboard, Gauge],
-    ["leads", t.nav.leads, Users],
-    ["companies", lang === "fa" ? "شرکت‌ها" : "Companies", Building2],
-    ["battlefields", lang === "fa" ? "بازبینی BattleFields" : "BattleFields Review", Crosshair],
-    ["automation", lang === "fa" ? "ورود لید" : "Lead Intake", Inbox],
+    ["dashboard", lang === "fa" ? "امروز" : "Today", CalendarCheck2],
+    ["leads", lang === "fa" ? "دایرکتوری" : "Directory", ContactRound],
+    ["battlefields", lang === "fa" ? "مرکز بازبینی" : "Review Center", ShieldCheck],
     ["settings", t.nav.settings, Settings]
   ] as const;
   const openLead = (id: number) => { setSelectedId(id); setPage("profile"); };
@@ -75,6 +73,7 @@ export default function App() {
       navigator.clipboard?.writeText(action.summary);
       return;
     }
+    if (action.entityType === "battlefield" && action.entityId) return openBattlefieldWorkspace(action.entityId);
     if (action.entityType === "lead" && action.entityId) return openLead(action.entityId);
     if (action.entityType === "company" && action.entityId) return openCompany(action.entityId);
     if (action.page === "profile" && action.entityId) return openLead(action.entityId);
@@ -87,7 +86,8 @@ export default function App() {
     archived: t.nav.archived,
     emails: t.nav.emails,
     audit: lang === "fa" ? "ممیزی" : "Audit",
-    logs: t.nav.logs
+    logs: t.nav.logs,
+    companies: lang === "fa" ? "شرکت‌ها" : "Companies"
   };
   const pageTitle = page === "profile" ? (lang === "fa" ? "پروفایل لید" : "Lead Profile")
     : page === "companyProfile" ? (lang === "fa" ? "پروفایل شرکت" : "Company Profile")
@@ -98,7 +98,7 @@ export default function App() {
     page={page}
     nav={nav.map(([key, label, icon]) => ({ key, label, icon }))}
     title={pageTitle}
-    searchPlaceholder={t.search}
+    searchPlaceholder={lang === "fa" ? "جست‌وجوی BattleField، افراد، شرکت‌ها و فرصت‌ها…" : "Search BattleFields, people, companies, and opportunities…"}
     lang={lang}
     selectedBattlefieldId={selectedBattlefieldId}
     languageLabel={lang === "fa" ? "FA" : "EN"}

@@ -1,18 +1,21 @@
 .glassPanel,
 .glass-panel {
-  background: var(--bg-glass);
-  border: 1px solid var(--border-glass);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-soft);
-  backdrop-filter: var(--blur-glass);
 }
 .glassPanel { padding: var(--space-4); }
+.glassPanel.widget-hero { padding: var(--space-6); }
+.glassPanel.widget-wide { padding: var(--space-5); }
+.glassPanel.widget-compact { padding: var(--space-3); }
+.glassPanel.widget-inline { padding: var(--space-2); box-shadow: none; }
 .glassPanel.importance-critical { padding: var(--space-6); box-shadow: var(--shadow-float); }
 .glassPanel.importance-high { padding: var(--space-5); }
 .glassPanel.importance-low { padding: var(--space-3); box-shadow: none; background: var(--bg-glass-muted); }
 .glassPanel.importance-hidden { display: none; }
 
-.floatingWidget { min-width: 0; }
+.floatingWidget { min-width: 0; background: var(--surface-glass); backdrop-filter: var(--blur-glass); }
 .widgetHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
 .widgetHeader h2 { margin-top: 2px; font-size: var(--text-lg); }
 .widgetActions, .actionBar, .heroActionControls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
