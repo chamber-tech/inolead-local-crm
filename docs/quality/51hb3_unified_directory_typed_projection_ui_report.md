@@ -1,7 +1,7 @@
 # Phase 51H-B3 — Unified Directory Typed Projection & UI
 
-**Phase ID:** 51H-B3  
-**Date:** 2026-08-10  
+**Phase ID:** 51H-B3
+**Date:** 2026-08-10
 **Final status:** PASS
 
 ## Objective and scope
