@@ -2,6 +2,22 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Unified Directory Typed Projection & UI — Phase 51H-B3
+
+Phase 51H-B3 replaces the canonical `leads` presentation with a compact mixed People + Companies Directory backed by the dedicated read-only `GET /api/directory` contract.
+
+- Leads and Companies remain separate persistence authorities. The mixed result is one deterministic presentation union with bounded pagination of at most 50 rows; no generic entity model, schema, migration, index, backfill, or SQLite mutation was added.
+- A Person's primary Company is displayed only from explicit `leads.primary_company_id`. Legacy `leads.company` text is not used to infer identity. Company `industry` is labeled and typed as legacy CRM free text, not reviewed classification.
+- Search and sorting are deterministic. Empty queries use latest exact BattleField communication activity, null-last, then label, kind, and ID. Queries prioritize exact label and label prefix before other matching fields, then the same activity and stable tie-breakers.
+- Related BattleFields use only persisted IDs. Up to three exact identities are presented while total and active counts remain truthful; active means the stored `closed_at` marker is empty. No first/latest BattleField selection exists.
+- Intelligence is availability-only: P3 for People and Company B3/InoFit for Companies. No report prose is parsed, clipped, ranked, or presented as structured intelligence.
+- Data Quality comes from exact open Review Center audit or Mapping records. Missing optional review sources return `unknown` plus an availability warning rather than an inferred substitute.
+- `leads` is the canonical Directory page-state key. The preserved `companies` compatibility key opens the same Directory in Companies mode. Person and Company profiles retain `profile` and `companyProfile`; exact BattleFields open the existing workspace; review references open Review Center; New BattleField uses the existing reviewed Intake/Automation handoff.
+- Loading, searching, filtering, paging, and opening Directory perform no AI/provider call, mutation, Stage transition, Opportunity write, external action, enrichment, or draft generation. The old All Leads and Companies source files remain preserved but are no longer rendered as the canonical Directory body.
+- AWS Bedrock remains reserved/pending. `frontend/src/pages/legacy-pages.tsx`, `WebAdress`, Content Quality authority, Timeline authority, and all provider and confirmation rules remain unchanged.
+
+The recommended next product phase is Phase 51H-C, scoped only after a fresh architecture review of shared Entity Context and Intake-in-BattleField boundaries. Digital Transformation persistence and AI Composer remain separate tracks and must not be folded into that phase implicitly.
+
 ## Today Exact-BattleField Read Model & Routing — Phase 51H-B2
 
 Phase 51H-B2 implements the canonical Today action surface behind the preserved `dashboard` page-state key.

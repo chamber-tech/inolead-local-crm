@@ -15,9 +15,8 @@ import {
 
 const TodayPage = lazy(() => import("../pages/TodayPage").then(m => ({ default: m.TodayPage })));
 const LeadProfilePage = lazy(() => import("../pages/LeadProfilePage").then(m => ({ default: m.LeadProfilePage })));
-const CompaniesPage = lazy(() => import("../pages/CompaniesPage").then(m => ({ default: m.CompaniesPage })));
 const CompanyProfilePage = lazy(() => import("../pages/CompanyProfilePage").then(m => ({ default: m.CompanyProfilePage })));
-const AllLeadsPage = lazy(() => import("../pages/AllLeadsPage").then(m => ({ default: m.AllLeadsPage })));
+const DirectoryPage = lazy(() => import("../pages/DirectoryPage").then(m => ({ default: m.DirectoryPage })));
 const LeadAutomationPage = lazy(() => import("../pages/LeadAutomationPage").then(m => ({ default: m.LeadAutomationPage })));
 const ConversationWorkspacePage = lazy(() => import("../pages/ConversationWorkspacePage").then(m => ({ default: m.ConversationWorkspacePage })));
 const MeetingsWorkspacePage = lazy(() => import("../pages/MeetingsWorkspacePage").then(m => ({ default: m.MeetingsWorkspacePage })));
@@ -40,6 +39,7 @@ export default function App() {
   });
   const [battlefieldFocus, setBattlefieldFocus] = useState<Extract<TodayDestination, { kind: "battlefield" }>["focus"]>();
   const [reviewFocus, setReviewFocus] = useState<{ kind: "mapping" | "audit"; id: number } | null>(null);
+  const [directoryMode, setDirectoryMode] = useState<"all" | "people" | "companies">(() => localStorage.getItem("inolead-page") === "companies" ? "companies" : "all");
   const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
@@ -78,6 +78,14 @@ export default function App() {
     setReviewFocus({ kind: destination.reviewKind, id: destination.reviewId });
     setPage("battlefields");
   };
+  const openDirectoryReview = (item: { kind: "mapping" | "audit"; id: number }) => { setReviewFocus(item); setPage("battlefields"); };
+  const navigate = (next: string) => {
+    if (next === "automation") return openAutomation(null);
+    if (next === "proposals") return openProposal(null);
+    if (next === "leads") setDirectoryMode("all");
+    if (next === "companies") setDirectoryMode("companies");
+    setPage(next);
+  };
   const handleCommandAction = (action: CommandAction) => {
     if (action.type === "copy_summary" && action.summary) {
       navigator.clipboard?.writeText(action.summary);
@@ -113,7 +121,7 @@ export default function App() {
     selectedBattlefieldId={selectedBattlefieldId}
     languageLabel={lang === "fa" ? "FA" : "EN"}
     languageTitle={lang === "fa" ? "Switch to English" : "Switch to Persian"}
-    onNavigate={(next) => next === "automation" ? openAutomation(null) : next === "proposals" ? openProposal(null) : setPage(next)}
+    onNavigate={navigate}
     onOpenBattlefield={openBattlefieldWorkspace}
     onNewBattlefield={() => openAutomation(null)}
     onToggleLanguage={() => setLang(lang === "fa" ? "en" : "fa")}
@@ -123,8 +131,7 @@ export default function App() {
         {page === "dashboard" && <TodayPage lang={lang} onOpen={openTodayDestination} />}
         {page === "add" && <AddLead t={t} onOpen={openLead} />}
         {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} initialLeadId={automationTarget?.leadId} />}
-        {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
-        {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
+        {(page === "leads" || page === "companies") && <DirectoryPage lang={lang} initialMode={page === "companies" ? "companies" : directoryMode} onOpenPerson={openLead} onOpenCompany={(id)=>openCompany(id)} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} onNewBattlefield={()=>openAutomation(null)} />}
         {page === "battlefields" && <BattleFieldsPage lang={lang} initialReview={reviewFocus} onReviewConsumed={() => setReviewFocus(null)} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} onOpenWorkspace={openBattlefieldWorkspace} />}
         {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} initialFocus={battlefieldFocus} onFocusConsumed={() => setBattlefieldFocus(undefined)} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
