@@ -3,6 +3,9 @@
 .bfChatIdentity { min-width: 0; }
 .bfChatIdentity strong, .bfChatIdentity span { display: block; overflow-wrap: anywhere; }
 .bfChatIdentity strong { font-size: 14px; }
+.bfIdentityLink { appearance: none; border: 0; background: transparent; padding: 0; color: inherit; font: inherit; font-weight: 700; text-align: start; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+.bfIdentityLink:hover, .bfIdentityLink:focus-visible { text-decoration-color: currentColor; }
+.bfIdentityLink.secondary { font-weight: 500; }
 .bfChatIdentity span { margin-top: 3px; color: var(--text-muted); font-size: 10px; }
 .bfChatState, .bfChatHeaderActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bfChatState > span:not(.uiChip), .bfChatState > button { min-height: 27px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 8px; }

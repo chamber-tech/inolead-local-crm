@@ -15,6 +15,7 @@
     "test:battlefields:workspace": "tsx --test src/tests/battlefieldWorkspace.test.ts",
     "test:today": "tsx --test src/tests/today.test.ts",
     "test:directory": "tsx --test src/tests/directory.test.ts",
+    "test:entity-context": "tsx --test src/tests/entityContext.test.ts",
     "validate:battlefields:legacy-copy": "tsx src/scripts/validateBattlefieldsLegacyCopy.ts",
     "ai:smoke": "tsx src/scripts/aiProviderSmoke.ts"
   },

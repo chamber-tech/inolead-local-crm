@@ -6,6 +6,10 @@ This is the authoritative handoff document for the current local InoLead codebas
 
 ## Architecture v2 Supersession Notice
 
+Phase 51H-C1 implements the shared Person and Company Entity Context architecture as a typed, bounded, read-only projection. Person authority remains `leads`; Company authority remains `companies`; Person-to-Company identity uses only explicit `leads.primary_company_id`; and Company `industry` remains labeled legacy CRM free text. Communication summaries originate only from exact persisted BattleFields and `communication_events`; Opportunities, BattleFields, Artifacts, evidence, P3, B3, InoFit, and data-quality context retain their existing authorities. No parallel Timeline, Artifact, quality, or entity authority is introduced.
+
+The same Entity Context container now renders as a large right Drawer, expanded workspace overlay, mobile full-screen surface, and the direct `profile` / `companyProfile` compatibility page. Person-to-Company and Company-to-Person traversal stays within one bounded context stack. Opening and closing Context from Directory or an exact BattleField preserves the underlying selection, safe local composer draft, and focus origin; engagement actions open only exact stored BattleField IDs. The former profile source files are preserved for compatibility history but are no longer the rendered canonical bodies. C1 adds no schema, migration, SQLite write, AI/provider execution, Stage transition, Timeline write, external action, route deletion, or Intake change. New BattleField/Intake convergence remains Phase 51H-C2 work.
+
 Phase 51H-B3 implements the canonical Unified Directory presentation behind the existing `leads` page-state key. A dedicated `GET /api/directory` read contract returns one bounded, deterministic People + Companies union while `leads` and `companies` remain separate persistence authorities. The preserved `companies` compatibility key opens the same Directory in Companies mode; `profile`, `companyProfile`, exact BattleField workspace, Review Center, and reviewed Intake/Automation destinations remain their existing routes.
 
 Person-to-Company identity in Directory comes only from explicit `leads.primary_company_id`; legacy `leads.company` text is never used as a relationship fallback. Company `industry` remains legacy CRM free text and is not presented as reviewed classification. P3, Company B3, and Company InoFit are exposed only as structured availability states. Related BattleFields use exact persisted IDs, with bounded detail and truthful total/active counts; no first/latest selection or entity-only inference is introduced. Directory quality uses exact Review Center records and reports unavailable optional sources rather than guessing.
@@ -399,7 +403,7 @@ The app uses page-state routing, not a browser router.
 
 Phase 51H-A defines a future route-transition contract without implementing it: `dashboard` becomes the compatibility key/alias for Today; `leads` and `companies` become compatibility routes for Directory filters; `profile` and `companyProfile` become direct compatibility containers for Person/Company Context; `automation` becomes compatibility for New BattleField/Intake; `conversations`, `meetings`, and `proposals` later adapt to exact BattleField context; `battlefields` evolves into Review Center; and `battlefieldWorkspace` plus `settings` remain canonical. Audit, emails, logs, and archived routes remain compatible until replacement parity, QA, and separately approved redirect/removal phases. No route has been redirected or deleted in 51H-A.
 
-The list below describes current implemented routes. Phase 51G-UI implements the three-zone System/History/bottom sidebar and removes Conversations, Meetings, and Proposals from primary navigation. Their current page-state routes and pages remain available for compatibility and may later be adapted or redirected; they have not been deleted or redirected. Audit remains available through its current compatibility surface until a later Settings convergence phase.
+The list below describes current implemented routes. Phase 51G-UI implements the three-zone System/History/bottom sidebar and removes Conversations, Meetings, and Proposals from primary navigation. Phase 51H-C1 adapts `profile` and `companyProfile` to render the shared Entity Context as a full page while preserving those page-state keys. Other current page-state routes and pages remain available for compatibility and may later be adapted or redirected; they have not been deleted or redirected. Audit remains available through its current compatibility surface until a later Settings convergence phase.
 
 - Dashboard (`dashboard`)
   - Purpose: decision/action command center.
@@ -427,22 +431,22 @@ The list below describes current implemented routes. Phase 51G-UI implements the
   - Safety: identity integrity is verified before rendering; typing and Global Ask focus do not call AI; Stage suggestion is read-only; viewing, filtering, searching, paging, opening context, and refresh are read-only.
   - Compatibility: `battlefields` remains the operator/review surface. Legacy Conversation, Meeting, and Proposal routes remain active even though they are no longer primary sidebar destinations.
 - Lead Profile (`profile`)
-  - Purpose: complete lead intelligence profile.
-  - Data source: `/leads/:id`, decision brief, source evidence, related company/brief/audit data.
-  - Components: `LeadProfileHeader`, `LeadDecisionBrief`, `LeadProfileSections`, `P3Carousel`, quality/evidence views.
+  - Purpose: direct-route compatibility container for the shared read-only Person Context.
+  - Data source: `/entity-context/person/:id`, a bounded projection rooted in `leads` with explicit primary-Company linkage and exact related BattleFields.
+  - Components: shared `EntityContextPage` and Person Context sections; the former Lead Profile source remains preserved but is no longer rendered as the route body.
   - AI on load: no.
-  - Safety: P3 remains lead-level; B3 shown through company context where available.
+  - Safety: P3 remains Lead-level; communication summary is not a second Timeline; exact BattleField actions never infer first/latest identity.
 - Companies (`companies`)
   - Purpose: account list and company intelligence overview.
   - Data source: `/companies`.
   - Components: company list and action cards.
   - AI on load: no.
 - Company Profile (`companyProfile`)
-  - Purpose: account intelligence, relationship map, B3/InoFit, contact discovery, evidence, audit.
-  - Data source: `/companies/:id`, company evidence/timeline/briefs/audit.
-  - Components: `CompanyHero`, `CompanyPanels`, `CompanyEntryBrief`.
+  - Purpose: direct-route compatibility container for the shared read-only Company Context.
+  - Data source: `/entity-context/company/:id`, a bounded projection rooted in `companies` with People, Opportunities, exact BattleFields, Artifacts, evidence, B3, InoFit, and data quality.
+  - Components: shared `EntityContextPage` and Company Context sections; the former Company Profile source remains preserved but is no longer rendered as the route body.
   - AI on load: no.
-  - Safety: company B3 and Company InoFit are explicit actions.
+  - Safety: stored B3 and Company InoFit are read-only; legacy industry text is labeled; future Digital Transformation context is not inferred.
 - Lead Automation (`automation`)
   - Purpose: review-first PDF/existing-lead automation studio.
   - Data source: automation APIs and leads APIs.
@@ -750,9 +754,11 @@ Phase 51G-UI implements the chat-first BattleField shell and navigation converge
 
 Phase 51H-A defines the documentation-only BattleField-Centric Product IA and Visual System v3. It locks BattleField Workspace, Today, Directory, Review Center, and Settings as canonical surfaces; treats Person/Company profiles as contextual overlays with direct-route compatibility; moves Intake into New BattleField/Composer capability; classifies current Dashboard and All Leads elements; and defines Warm Minimal Glass, semantic pastels, widget hierarchy, overlays, responsive behavior, RTL/LTR, accessibility, and staged route deprecation. It changes no runtime source, route, migration, schema, database, prompt, provider, AI behavior, or integration.
 
-Phase 51H-B1 implements the bounded shell, navigation, and deterministic search convergence. Phase 51H-B2 implements Today as a typed, bounded, deterministic read-only projection and exact routing launchpad. The `dashboard` compatibility key remains, while the legacy Dashboard reporting body is displaced from the canonical surface. Today adds no persistence authority, schema, AI, Stage transition, or external action. Phase 51H-B3 remains responsible for the mixed People/Companies Directory presentation.
+Phase 51H-B1 implements the bounded shell, navigation, and deterministic search convergence. Phase 51H-B2 implements Today as a typed, bounded, deterministic read-only projection and exact routing launchpad. Phase 51H-B3 implements the mixed People/Companies Directory presentation while preserving separate persistence authorities. The `dashboard`, `leads`, and `companies` compatibility keys remain; these convergence slices add no persistence authority, schema, implicit AI, Stage transition, or external action.
 
-The recommended next product-convergence phase is Phase 51H-B3 — Unified Directory Typed Projection & UI. Phase 51H-C follows for Entity Context and Intake-in-BattleField, split into reviewable subphases. The previously approved Phase 51G-BI Digital Transformation data foundation remains a separate backend sequence and must preserve every authority and legacy digest. Explicit AI Composer and Decision Presentation execution remain separately deferred. Do not combine these tracks into one large rewrite.
+Phase 51H-C1 implements shared Person/Company Entity Context as typed, bounded, read-only backend projections and one responsive frontend container used by overlays and direct compatibility routes. Exact identity, existing data authorities, state restoration, keyboard isolation, mixed-direction content, and explicit no-execution behavior are preserved. No schema, migration, authoritative database write, AI/provider call, external execution, or route deletion occurs.
+
+The recommended next product-convergence phase is Phase 51H-C2 — New BattleField/Intake Overlay and Composer `+` Adapters. It must preserve the reviewed Intake pipeline, exact identity validation, duplicate safety, resumable drafts, explicit AI triggers, and compatibility route. The previously approved Phase 51G-BI Digital Transformation data foundation remains a separate backend sequence and must preserve every authority and legacy digest. Explicit AI Composer and Decision Presentation execution remain separately deferred. Do not combine these tracks into one large rewrite.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

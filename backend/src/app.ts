@@ -25,6 +25,7 @@ import { notificationsRouter } from "./routes/notifications.routes";
 import { aiProvidersRouter } from "./routes/aiProviders.routes";
 import { battlefieldsRouter } from "./routes/battlefields.routes";
 import { directoryRouter } from "./routes/directory.routes";
+import { entityContextRouter } from "./routes/entityContext.routes";
 
 export function createApp() {
   const app = express();
@@ -60,6 +61,7 @@ export function createApp() {
   app.use("/api", aiProvidersRouter);
   app.use("/api", battlefieldsRouter);
   app.use("/api", directoryRouter);
+  app.use("/api", entityContextRouter);
   app.use(apiErrorHandler);
   return app;
 }

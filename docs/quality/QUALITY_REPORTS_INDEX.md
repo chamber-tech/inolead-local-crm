@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51H-C1 | `51hc1_shared_person_company_context_report.md` | Shared Person & Company Context Architecture and Runtime Convergence |
 | 51H-B3 | `51hb3_unified_directory_typed_projection_ui_report.md` | Unified Directory Typed Projection & UI |
 | 51H-B2 | `51hb2_today_exact_battlefield_read_model_routing_report.md` | Today Exact-BattleField Read Model, Routing & Action Command Center |
 | 51H-B1 | `51hb1_application_shell_navigation_search_convergence_report.md` | Application Shell, Navigation & Search Convergence |

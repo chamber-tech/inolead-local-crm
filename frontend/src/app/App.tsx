@@ -5,6 +5,8 @@ import type { CommandAction } from "../types/command";
 import type { ProposalStudioTarget } from "../pages/ProposalStudioPage";
 import type { TodayDestination } from "../types/today";
 import { AppShell } from "../components/layout";
+import { EntityContextHost, EntityContextPage } from "../components/entity-context";
+import type { EntityContextReviewItem, EntityContextTarget } from "../types/entityContext";
 import {
   AddLead,
   copy,
@@ -14,8 +16,6 @@ import {
 } from "../pages/legacy-pages";
 
 const TodayPage = lazy(() => import("../pages/TodayPage").then(m => ({ default: m.TodayPage })));
-const LeadProfilePage = lazy(() => import("../pages/LeadProfilePage").then(m => ({ default: m.LeadProfilePage })));
-const CompanyProfilePage = lazy(() => import("../pages/CompanyProfilePage").then(m => ({ default: m.CompanyProfilePage })));
 const DirectoryPage = lazy(() => import("../pages/DirectoryPage").then(m => ({ default: m.DirectoryPage })));
 const LeadAutomationPage = lazy(() => import("../pages/LeadAutomationPage").then(m => ({ default: m.LeadAutomationPage })));
 const ConversationWorkspacePage = lazy(() => import("../pages/ConversationWorkspacePage").then(m => ({ default: m.ConversationWorkspacePage })));
@@ -40,7 +40,7 @@ export default function App() {
   const [battlefieldFocus, setBattlefieldFocus] = useState<Extract<TodayDestination, { kind: "battlefield" }>["focus"]>();
   const [reviewFocus, setReviewFocus] = useState<{ kind: "mapping" | "audit"; id: number } | null>(null);
   const [directoryMode, setDirectoryMode] = useState<"all" | "people" | "companies">(() => localStorage.getItem("inolead-page") === "companies" ? "companies" : "all");
-  const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
+  const [entityContextStack, setEntityContextStack] = useState<EntityContextTarget[]>([]);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
 
@@ -66,7 +66,9 @@ export default function App() {
     ["settings", t.nav.settings, Settings]
   ] as const;
   const openLead = (id: number) => { setSelectedId(id); setPage("profile"); };
-  const openCompany = (id: number, discovery = false) => { setSelectedCompanyId(id); setOpenCompanyDiscovery(discovery); setPage("companyProfile"); };
+  const openCompany = (id: number, _discovery = false) => { setSelectedCompanyId(id); setPage("companyProfile"); };
+  const openPersonContext = (id: number) => setEntityContextStack([{ kind: "person", id }]);
+  const openCompanyContext = (id: number) => setEntityContextStack([{ kind: "company", id }]);
   const openConversation = (leadId: number, intent: "reply" | "followUp" | "viewConversation" = "viewConversation") => { setConversationTarget({ leadId, intent }); setPage("conversations"); };
   const openAutomation = (leadId?: number | null) => { setAutomationTarget({ leadId }); setPage("automation"); };
   const openProposal = (target?: ProposalStudioTarget | null) => { setProposalTarget(target || null); setPage("proposals"); };
@@ -79,6 +81,8 @@ export default function App() {
     setPage("battlefields");
   };
   const openDirectoryReview = (item: { kind: "mapping" | "audit"; id: number }) => { setReviewFocus(item); setPage("battlefields"); };
+  const openContextReview = (item: EntityContextReviewItem) => { setEntityContextStack([]); openDirectoryReview(item); };
+  const openContextBattlefield = (id: number) => { setEntityContextStack([]); openBattlefieldWorkspace(id); };
   const navigate = (next: string) => {
     if (next === "automation") return openAutomation(null);
     if (next === "proposals") return openProposal(null);
@@ -131,9 +135,9 @@ export default function App() {
         {page === "dashboard" && <TodayPage lang={lang} onOpen={openTodayDestination} />}
         {page === "add" && <AddLead t={t} onOpen={openLead} />}
         {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} initialLeadId={automationTarget?.leadId} />}
-        {(page === "leads" || page === "companies") && <DirectoryPage lang={lang} initialMode={page === "companies" ? "companies" : directoryMode} onOpenPerson={openLead} onOpenCompany={(id)=>openCompany(id)} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} onNewBattlefield={()=>openAutomation(null)} />}
+        {(page === "leads" || page === "companies") && <DirectoryPage lang={lang} initialMode={page === "companies" ? "companies" : directoryMode} onOpenPerson={openPersonContext} onOpenCompany={openCompanyContext} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} onNewBattlefield={()=>openAutomation(null)} />}
         {page === "battlefields" && <BattleFieldsPage lang={lang} initialReview={reviewFocus} onReviewConsumed={() => setReviewFocus(null)} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} onOpenWorkspace={openBattlefieldWorkspace} />}
-        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} initialFocus={battlefieldFocus} onFocusConsumed={() => setBattlefieldFocus(undefined)} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
+        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} initialFocus={battlefieldFocus} onFocusConsumed={() => setBattlefieldFocus(undefined)} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openPersonContext} onOpenCompany={openCompanyContext} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
         {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} />}
         {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} initialLeadId={conversationTarget?.leadId} initialIntent={conversationTarget?.intent} />}
@@ -142,8 +146,9 @@ export default function App() {
         {page === "settings" && <SettingsHealthPage onNavigate={setPage} />}
         {page === "audit" && <AuditReprocessingPage onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "logs" && <SyncLogs t={t} />}
-        {page === "profile" && selectedId && <LeadProfilePage id={selectedId} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenAutomation={openAutomation} />}
-        {page === "companyProfile" && selectedCompanyId && <CompanyProfilePage id={selectedCompanyId} onOpenLead={openLead} onNavigate={setPage} initialDiscovery={openCompanyDiscovery} />}
+        {page === "profile" && selectedId && <EntityContextPage target={{ kind: "person", id: selectedId }} lang={lang} onTarget={(target) => target.kind === "person" ? openLead(target.id) : openCompany(target.id)} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} />}
+        {page === "companyProfile" && selectedCompanyId && <EntityContextPage target={{ kind: "company", id: selectedCompanyId }} lang={lang} onTarget={(target) => target.kind === "person" ? openLead(target.id) : openCompany(target.id)} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} />}
         </Suspense>
+        <EntityContextHost stack={entityContextStack} lang={lang} onStack={setEntityContextStack} onClose={() => setEntityContextStack([])} onOpenBattlefield={openContextBattlefield} onOpenReview={openContextReview} />
   </AppShell>;
 }

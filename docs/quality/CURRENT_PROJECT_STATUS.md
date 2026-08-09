@@ -2,6 +2,22 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Shared Person & Company Context — Phase 51H-C1
+
+Phase 51H-C1 implements one shared, typed, bounded, read-only Entity Context architecture for People and Companies.
+
+- New `GET /api/entity-context/person/:id` and `GET /api/entity-context/company/:id` contracts project existing authorities without introducing a generic entity table or a second Timeline, Artifact, evidence, or quality authority.
+- Person authority remains `leads`; primary Company identity comes only from `leads.primary_company_id`. Company authority remains `companies`; `companies.industry` is explicitly presented as legacy CRM free text, not reviewed classification.
+- Communication summaries use only exact persisted BattleFields and `communication_events`. Related engagement actions carry exact stored BattleField IDs; zero and multiple mappings remain truthful and no first/latest selection is inferred.
+- Opportunities, Artifacts/Versions, Content Quality, P3, B3, InoFit, evidence, Mapping/audit quality, and relationship context remain bounded projections of their existing sources. Content Quality remains non-Boolean.
+- The same responsive Context implementation renders as a desktop right Drawer, expanded workspace overlay, mobile full-screen surface, and direct `profile` / `companyProfile` compatibility page. Person-to-Company and Company-to-Person traversal stays in one bounded local stack.
+- Directory search/filter state and BattleField identity, Timeline position, safe local composer draft, and focus origin are preserved when Context opens and closes. Engagement controls remain in the exact BattleField, not in Entity Context.
+- The former Lead Profile and Company Profile source files remain preserved for compatibility history but are no longer rendered as canonical or direct-route bodies. No route was deleted or redirected.
+- Loading, traversing, expanding, searching within source-backed sections, and opening Context perform no AI/provider call, enrichment, draft generation, mutation, Stage transition, Timeline write, Opportunity update, or external action.
+- No schema, migration, SQLite data, provider routing, Content Quality authority, external integration, or `WebAdress` changed. AWS Bedrock remains reserved/pending, and `.env.local` was not inspected.
+
+The recommended next product phase is Phase 51H-C2 — New BattleField/Intake Overlay and Composer `+` Adapters. It must begin with a fresh source review and preserve the existing reviewed Intake pipeline, exact identity and duplicate checks, resumable drafts, explicit AI execution, and `automation` compatibility route. Digital Transformation persistence and explicit AI Composer/Decision Presentation execution remain separate tracks.
+
 ## Unified Directory Typed Projection & UI — Phase 51H-B3
 
 Phase 51H-B3 replaces the canonical `leads` presentation with a compact mixed People + Companies Directory backed by the dedicated read-only `GET /api/directory` contract.
