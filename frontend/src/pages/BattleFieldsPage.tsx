@@ -26,8 +26,10 @@ const stages = ["Preparing", "Ready for Outreach", "Outreach Drafted", "Sent", "
   "Meeting Proposed", "Meeting Scheduled", "Meeting Held", "Follow-up", "Proposal Drafted", "Proposal Sent",
   "Negotiation", "Won", "Lost", "Nurture"];
 
-export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, onOpenConversation, onOpenWorkspace }: {
+export function BattleFieldsPage({ lang, initialReview, onReviewConsumed, onOpenLead, onOpenCompany, onNavigate, onOpenConversation, onOpenWorkspace }: {
   lang: Lang;
+  initialReview?: { kind: "mapping" | "audit"; id: number } | null;
+  onReviewConsumed?: () => void;
   onOpenLead: (id: number) => void;
   onOpenCompany: (id: number) => void;
   onNavigate: (page: string) => void;
@@ -58,6 +60,7 @@ export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, 
   const [mappingOffset, setMappingOffset] = useState(0);
   const [mappingStatus, setMappingStatus] = useState<MappingStatus>("open");
   const [filters, setFilters] = useState({ search: "", stage: "", pinned: "", reviewRequired: "" });
+  const [focusedReview, setFocusedReview] = useState<{ kind: "mapping" | "audit"; id: number } | null>(null);
 
   const loadSummary = useCallback(async () => setSummary(await battlefieldsApi.summary()), []);
   const loadBattlefields = useCallback(async () => {
@@ -93,6 +96,19 @@ export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, 
   }, [labels.loadError, loadBattlefields, loadMapping, loadOperations, loadSummary]);
 
   useEffect(() => { void refreshAll(); }, [refreshAll]);
+  useEffect(() => {
+    if (!initialReview) return;
+    setFocusedReview(initialReview);
+    if (initialReview.kind === "mapping") {
+      setTab("mapping");
+      void battlefieldsApi.mappingIssue(initialReview.id).then((issue) => {
+        setSelectedIssue(issue); setSelectedCandidate(null); setConflict(null);
+      }).catch((error) => setBanner({ tone: "error", text: messageOf(error, labels.loadError) }));
+    } else {
+      setTab("overview");
+    }
+    onReviewConsumed?.();
+  }, [initialReview, labels.loadError, onReviewConsumed]);
 
   async function openBattlefield(id: number) {
     setDetailLoading(true);
@@ -214,6 +230,7 @@ export function BattleFieldsPage({ lang, onOpenLead, onOpenCompany, onNavigate, 
     </header>
 
     {banner && <div className={`bfBanner ${banner.tone}`} role="status">{banner.tone === "success" ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}<span>{banner.text}</span></div>}
+    {focusedReview?.kind === "audit" && <div className="bfBanner warning" role="status"><FileWarning size={17} /><span>{labels.auditFocus} #{focusedReview.id}</span><button onClick={() => onNavigate("audit")}>{labels.openAuditCompatibility}</button></div>}
 
     <nav className="bfSegmentedNav" aria-label={labels.sections}>
       {tabs.map(({ key, label, icon: Icon }) => <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)} aria-current={tab === key ? "page" : undefined}><Icon size={15} />{label}</button>)}
@@ -434,6 +451,7 @@ function copyFor(lang: Lang) {
     noData: fa ? "داده‌ای موجود نیست" : "No operator data", noDataText: fa ? "اتصال Backend را بررسی و دوباره تازه‌سازی کنید." : "Check the Backend connection and refresh explicitly.",
     noBattlefields: fa ? "BattleFieldی پیدا نشد" : "No BattleFields found", noBattlefieldsText: fa ? "فیلترها را تغییر دهید؛ هیچ تولید خودکاری اجرا نمی‌شود." : "Adjust filters. No enrichment or generation runs automatically.",
     noMappingIssues: fa ? "موردی در این صف نیست" : "No issues in this queue", noMappingIssuesText: fa ? "وضعیت دیگری را انتخاب کنید یا دستی تازه‌سازی کنید." : "Choose another status or refresh explicitly.",
+    auditFocus: fa ? "یافته دقیق کیفیت داده از Today" : "Exact data-quality finding from Today", openAuditCompatibility: fa ? "باز کردن نمای ممیزی" : "Open Audit compatibility view",
     battlefieldDetail: fa ? "جزئیات BattleField" : "BattleField detail", readOnlyDetail: fa ? "نمای خواندنی؛ باز شدن این پنل AI اجرا نمی‌کند." : "Read-only detail. Opening this drawer does not run AI.", mappingDetail: fa ? "جزئیات نگاشت" : "Mapping detail",
     openWorkspace: fa ? "باز کردن Workspace" : "Open Workspace", workspace: fa ? "Workspace" : "Workspace", details: fa ? "جزئیات" : "Details",
     affectedRecord: fa ? "رکورد تحت‌تأثیر" : "Affected record", reason: fa ? "دلیل" : "Reason", sourceContext: fa ? "زمینه منبع" : "Source context", lastChanged: fa ? "آخرین تغییر" : "Last changed", currentAssignment: fa ? "نگاشت فعلی" : "Current assignment",

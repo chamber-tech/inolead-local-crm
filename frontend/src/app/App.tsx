@@ -3,6 +3,7 @@ import { CalendarCheck2, ContactRound, ShieldCheck, Settings } from "lucide-reac
 import type { Lang } from "../types/lead";
 import type { CommandAction } from "../types/command";
 import type { ProposalStudioTarget } from "../pages/ProposalStudioPage";
+import type { TodayDestination } from "../types/today";
 import { AppShell } from "../components/layout";
 import {
   AddLead,
@@ -12,7 +13,7 @@ import {
   SyncLogs
 } from "../pages/legacy-pages";
 
-const DashboardPage = lazy(() => import("../pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
+const TodayPage = lazy(() => import("../pages/TodayPage").then(m => ({ default: m.TodayPage })));
 const LeadProfilePage = lazy(() => import("../pages/LeadProfilePage").then(m => ({ default: m.LeadProfilePage })));
 const CompaniesPage = lazy(() => import("../pages/CompaniesPage").then(m => ({ default: m.CompaniesPage })));
 const CompanyProfilePage = lazy(() => import("../pages/CompanyProfilePage").then(m => ({ default: m.CompanyProfilePage })));
@@ -37,6 +38,8 @@ export default function App() {
     const value = Number(localStorage.getItem("inolead-battlefield-id"));
     return Number.isInteger(value) && value > 0 ? value : null;
   });
+  const [battlefieldFocus, setBattlefieldFocus] = useState<Extract<TodayDestination, { kind: "battlefield" }>["focus"]>();
+  const [reviewFocus, setReviewFocus] = useState<{ kind: "mapping" | "audit"; id: number } | null>(null);
   const [openCompanyDiscovery, setOpenCompanyDiscovery] = useState(false);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
@@ -67,7 +70,14 @@ export default function App() {
   const openConversation = (leadId: number, intent: "reply" | "followUp" | "viewConversation" = "viewConversation") => { setConversationTarget({ leadId, intent }); setPage("conversations"); };
   const openAutomation = (leadId?: number | null) => { setAutomationTarget({ leadId }); setPage("automation"); };
   const openProposal = (target?: ProposalStudioTarget | null) => { setProposalTarget(target || null); setPage("proposals"); };
-  const openBattlefieldWorkspace = (id: number) => { setSelectedBattlefieldId(id); setPage("battlefieldWorkspace"); };
+  const openBattlefieldWorkspace = (id: number, focus?: Extract<TodayDestination, { kind: "battlefield" }>["focus"]) => {
+    setSelectedBattlefieldId(id); setBattlefieldFocus(focus); setPage("battlefieldWorkspace");
+  };
+  const openTodayDestination = (destination: TodayDestination) => {
+    if (destination.kind === "battlefield") return openBattlefieldWorkspace(destination.battlefieldId, destination.focus);
+    setReviewFocus({ kind: destination.reviewKind, id: destination.reviewId });
+    setPage("battlefields");
+  };
   const handleCommandAction = (action: CommandAction) => {
     if (action.type === "copy_summary" && action.summary) {
       navigator.clipboard?.writeText(action.summary);
@@ -110,13 +120,13 @@ export default function App() {
     onCommandAction={handleCommandAction}
   >
         <Suspense fallback={<div className="page-fallback" />}>
-        {page === "dashboard" && <DashboardPage t={t} lang={lang} onOpen={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onNavigate={setPage} />}
+        {page === "dashboard" && <TodayPage lang={lang} onOpen={openTodayDestination} />}
         {page === "add" && <AddLead t={t} onOpen={openLead} />}
         {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} initialLeadId={automationTarget?.leadId} />}
         {page === "leads" && <AllLeadsPage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} />}
         {page === "companies" && <CompaniesPage onOpen={(id) => openCompany(id)} onFindContacts={(id) => openCompany(id, true)} />}
-        {page === "battlefields" && <BattleFieldsPage lang={lang} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} onOpenWorkspace={openBattlefieldWorkspace} />}
-        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
+        {page === "battlefields" && <BattleFieldsPage lang={lang} initialReview={reviewFocus} onReviewConsumed={() => setReviewFocus(null)} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} onOpenWorkspace={openBattlefieldWorkspace} />}
+        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} initialFocus={battlefieldFocus} onFocusConsumed={() => setBattlefieldFocus(undefined)} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
         {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} />}
         {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} initialLeadId={conversationTarget?.leadId} initialIntent={conversationTarget?.intent} />}

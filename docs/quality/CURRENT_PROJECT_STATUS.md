@@ -2,6 +2,22 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Today Exact-BattleField Read Model & Routing — Phase 51H-B2
+
+Phase 51H-B2 implements the canonical Today action surface behind the preserved `dashboard` page-state key.
+
+- `GET /api/today` returns a typed, bounded, deterministic, read-only presentation with Needs Attention, Upcoming, and Review sections plus availability warnings for partial secondary-source failures.
+- Implemented categories are inbound replies requiring response, deterministic follow-ups due after the stored latest outbound event, meeting preparation, Artifact review, blocked Content Quality, failed local Action Requests, Mapping review, data quality, and stored upcoming meeting commitments. Stalled BattleFields are explicitly deferred because no approved deterministic inactivity rule exists.
+- Every engagement item joins through an exact persisted BattleField and routes with its exact ID. Mapping and data-quality items without an exact BattleField route to Review Center with the exact stored issue/finding reference. No first/latest, Lead-only, Company-only, title, or Opportunity-name inference is used.
+- Optional Timeline/event, Meeting, Artifact, and Action Request focus is source-backed. When a source is outside the currently loaded Timeline page, the exact BattleField still opens and the UI states that focus is unavailable instead of pretending it occurred.
+- The first item under documented urgency/time/stable-ID ordering becomes the deterministic hero. Today adds no score, task table, queue authority, AI ranking, or automatic generation.
+- The former Dashboard reporting body, KPI strips, revenue/funnel/map panels, AI Workforce, Automation Coverage, and generic Trust presentation are not rendered in canonical Today. Existing source and compatibility routes remain preserved.
+- Loading or refreshing Today performs no mutation, retry, Mapping resolution, Stage transition, Opportunity Stage synchronization, communication event creation, or external action. Content Quality remains the non-Boolean `passed` / `warning` / `blocked` / `not_checked` authority.
+- Responsive synthetic browser QA passed at 1440×900, 1366×768, 1280×800, 1024×768, and 390×844 in English/LTR and Persian/RTL. Exact BattleField/event and Mapping Review routing, empty and partial states, keyboard/touch sizing, no overflow, and an empty warning/error console were verified.
+- No schema, migration, SQLite data, provider route, AI execution, external mutation, Directory implementation, Entity Context implementation, Intake refactor, or Digital Transformation persistence was introduced. `legacy-pages.tsx`, `WebAdress`, and AWS reserved/pending status remain unchanged.
+
+The recommended next product phase is Phase 51H-B3 — Unified Directory Typed Projection & UI. It must preserve separate Lead and Company authorities, exact BattleField handoff, bounded deterministic queries, compatibility routes, and the same no-implicit-execution rules. Do not begin Phase 51H-C, Digital Transformation persistence, or AI Composer work as part of B3.
+
 ## Application Shell, Navigation & Search Convergence — Phase 51H-B1
 
 Phase 51H-B1 is the first bounded runtime subphase of the Product IA v3 convergence.

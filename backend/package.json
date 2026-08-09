@@ -13,6 +13,7 @@
     "test:battlefields:commands": "tsx --test src/tests/battlefieldsCommands.test.ts",
     "test:battlefields:review": "tsx --test src/tests/battlefieldsReview.test.ts",
     "test:battlefields:workspace": "tsx --test src/tests/battlefieldWorkspace.test.ts",
+    "test:today": "tsx --test src/tests/today.test.ts",
     "validate:battlefields:legacy-copy": "tsx src/scripts/validateBattlefieldsLegacyCopy.ts",
     "ai:smoke": "tsx src/scripts/aiProviderSmoke.ts"
   },

@@ -1,6 +1,6 @@
 # InoLead Product Information Architecture & Visual System v3
 
-Status: approved target architecture as of Phase 51H-A. This document is the target UI/UX authority. It does not prove that the described runtime convergence is implemented.
+Status: approved target architecture as of Phase 51H-A, with implementation-state clarifications through Phase 51H-B2. This document remains the target UI/UX authority; source and quality reports prove individual runtime slices.
 
 ## 1. Purpose and Authority
 
@@ -144,7 +144,7 @@ Every item must explain why it appears, what is unresolved, the exact BattleFiel
 | Trust & Evidence Center | MOVE | Evidence moves close to Person/Company/BattleField context, Decision Presentation, and Review Center. |
 | Current decision/action queues | KEEP IN TODAY, transformed | Reuse deterministic criteria where valid, but route to exact BattleFields instead of legacy module pages. |
 
-The current Dashboard backend already computes useful deterministic categories, including response, draft review, follow-up, missing intelligence, quality, meeting preparation, proposal review, and integration warnings. Later implementation must add or validate exact BattleField focus; it must not blindly port reporting components.
+Phase 51H-B2 implements a dedicated bounded Today projection for stored replies, follow-ups, meeting preparation, Artifact review, blocked Content Quality, failed local actions, Mapping/data-quality review, and upcoming stored meetings. It uses exact persisted BattleField IDs or exact Review Center references, deterministic urgency/time/stable-ID ordering, and source-backed optional focus. The legacy Dashboard source remains compatible but its reporting body is no longer the canonical Today presentation. Stalled BattleFields remain deferred until an approved deterministic rule exists.
 
 ## 8. Directory — People and Companies
 
@@ -628,8 +628,8 @@ Motion is restrained: Drawer/Sheet transitions, selection movement, subtle expan
 
 No runtime work is authorized by this document. Recommended sequence:
 
-1. **51H-A — Product IA & Visual System v3:** this documentation phase.
-2. **51H-B — Application Shell + Today + Directory Convergence:** implement in reviewable subphases: B1 shell/navigation/search adapters, B2 Today exact-BattleField read model and routing, B3 Directory typed projection/UI.
+1. **51H-A — Product IA & Visual System v3:** documentation complete.
+2. **51H-B — Application Shell + Today + Directory Convergence:** B1 shell/navigation/search and B2 Today exact-BattleField read model/routing are implemented; B3 Directory typed projection/UI remains next.
 3. **51H-C — Entity Context + Intake-in-BattleField Convergence:** implement in subphases: C1 shared Person/Company Context containers and state restoration, C2 New BattleField/intake overlay and Composer `+` adapters.
 4. **51G-BI — Digital Transformation Data Foundation Implementation.**
 5. **51G-C — Transformation Intelligence.**
@@ -640,4 +640,4 @@ No runtime work is authorized by this document. Recommended sequence:
 
 ## 31. Implementation-State Boundary
 
-Phase 51H-A changes documentation only. It does not implement Today, Directory, Context overlays, navigation convergence, route aliases/redirects, intake handoff, Composer AI, new search groups, token changes, CSS, frontend components, backend read models, migrations, or database writes. BattleFields v3 remains target architecture until later source and quality reports mark individual capabilities complete.
+Phase 51H-A changed documentation only. Phase 51H-B1 later implemented the bounded shell/navigation/search slice, and Phase 51H-B2 implements canonical Today with a typed backend read model, deterministic hero and sections, exact BattleField/Review Center routing, and source-backed focus adapters. Directory, shared Entity Context, Intake convergence, Composer AI, Digital Transformation runtime, migrations, database writes, route deletion, and external execution remain unimplemented by B2. BattleFields v3 remains target architecture except for capabilities explicitly proven by current source and quality reports.

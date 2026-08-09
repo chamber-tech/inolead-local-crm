@@ -4,8 +4,12 @@ import { decisionBriefsRepo } from "../db/repositories/decisionBriefs.repo";
 import { refreshCommandCenterBriefs } from "../services/briefs/briefRefresh.service";
 import { db } from "../db";
 import { getDashboardOperations } from "../services/dashboardOperations.service";
+import { createTodayService } from "../services/today.service";
 
 export const dashboardRouter = Router();
+const todayService = createTodayService(db);
+
+dashboardRouter.get("/today", (_req, res) => res.json(todayService.getToday()));
 dashboardRouter.get("/dashboard", (_req, res) => res.json(dashboard()));
 dashboardRouter.get("/dashboard/command-center", (_req, res) => {
   const daily = refreshCommandCenterBriefs();

@@ -11,9 +11,11 @@ import { messageOf } from "../utils/errors";
 import type { ProposalStudioTarget } from "./ProposalStudioPage";
 import "../styles/battlefield-workspace.css";
 
-export function BattleFieldWorkspacePage({ battlefieldId, lang, onBack, onOpenWorkspace, onOpenLead, onOpenCompany,
+export function BattleFieldWorkspacePage({ battlefieldId, initialFocus, onFocusConsumed, lang, onBack, onOpenWorkspace, onOpenLead, onOpenCompany,
   onOpenConversation, onOpenMeetings, onOpenArtifact }: {
   battlefieldId: number; lang: Lang; onBack: () => void; onOpenWorkspace: (id: number) => void;
+  initialFocus?: { kind: "event" | "meeting" | "artifact" | "action_request"; id: number };
+  onFocusConsumed?: () => void;
   onOpenLead: (id: number) => void; onOpenCompany: (id: number) => void;
   onOpenConversation: (leadId: number, intent?: "reply" | "followUp" | "viewConversation") => void;
   onOpenMeetings: () => void; onOpenArtifact: (target: ProposalStudioTarget) => void;
@@ -28,6 +30,7 @@ export function BattleFieldWorkspacePage({ battlefieldId, lang, onBack, onOpenWo
   const [replyOpen, setReplyOpen] = useState(false); const [replyBody, setReplyBody] = useState(""); const [replyChannel, setReplyChannel] = useState("email");
   const [emailEvent, setEmailEvent] = useState<WorkspaceTimelineItem | null>(null); const [emailConfirmed, setEmailConfirmed] = useState(false);
   const [busy, setBusy] = useState(false); const stream = useRef<HTMLDivElement>(null);
+  const [focusedEventId, setFocusedEventId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -42,6 +45,22 @@ export function BattleFieldWorkspacePage({ battlefieldId, lang, onBack, onOpenWo
     requestAnimationFrame(() => { node.scrollTop = Number(sessionStorage.getItem(key) || 0); });
     return () => sessionStorage.setItem(key, String(node.scrollTop));
   }, [battlefieldId, workspace?.battlefield.id]);
+  useEffect(() => {
+    if (!workspace || !initialFocus) return;
+    let eventId = initialFocus.kind === "event" ? initialFocus.id : null;
+    if (initialFocus.kind === "meeting") eventId = workspace.meetings.find((item) => item.id === initialFocus.id)?.sourceEventId || null;
+    if (initialFocus.kind === "artifact") eventId = workspace.artifacts.find((item) => item.id === initialFocus.id)?.sourceEventId || null;
+    if (initialFocus.kind === "action_request") eventId = workspace.timeline.items.find((item) => item.actionRequest?.id === initialFocus.id)?.id || null;
+    const item = eventId ? workspace.timeline.items.find((value) => value.id === eventId) : undefined;
+    if (item) {
+      setFocusedEventId(item.id); setSelectedEvent(item);
+      requestAnimationFrame(() => stream.current?.querySelector<HTMLElement>(`[data-event-id="${item.id}"]`)?.scrollIntoView({ block: "center" }));
+    } else {
+      setContextOpen(true);
+      setNotice(fa ? `BattleField دقیق باز شد؛ ${initialFocus.kind} #${initialFocus.id} در Context قابل بررسی است.` : `The exact BattleField is open; ${initialFocus.kind} #${initialFocus.id} is available in context.`);
+    }
+    onFocusConsumed?.();
+  }, [workspace, initialFocus, fa, onFocusConsumed]);
 
   async function changeCategory(next: WorkspaceTimelineCategory) {
     if (!workspace || timelineLoading || next === category) return;
@@ -103,7 +122,7 @@ export function BattleFieldWorkspacePage({ battlefieldId, lang, onBack, onOpenWo
     {error && <div className="bfNotice error" role="alert">{error}</div>}{notice && <div className="bfNotice" role="status">{notice}</div>}
     <section className="bfChatSurface">
       <div className="bfStreamToolbar"><span><History size={14} />{page.total} {fa ? "رویداد ذخیره‌شده" : "stored events"}</span><nav aria-label={fa ? "فیلتر Timeline" : "Timeline filters"}>{timelineCategories.map((item) => <button className={category === item ? "active" : ""} key={item} onClick={() => void changeCategory(item)} disabled={timelineLoading}>{labels[item]}</button>)}</nav></div>
-      <div className="bfStreamScroll" ref={stream}><BattleFieldStream items={workspace.timeline.items} lang={lang} leadName={workspace.battlefield.lead.label} loading={timelineLoading} onInspect={setSelectedEvent} onCopy={(item) => void copyMessage(item)} onMarkSent={markSent} onEmail={requestEmail} onReply={() => setReplyOpen(true)} onMeeting={onOpenMeetings} onArtifact={openArtifact} /></div>
+      <div className="bfStreamScroll" ref={stream}><BattleFieldStream items={workspace.timeline.items} focusedEventId={focusedEventId} lang={lang} leadName={workspace.battlefield.lead.label} loading={timelineLoading} onInspect={setSelectedEvent} onCopy={(item) => void copyMessage(item)} onMarkSent={markSent} onEmail={requestEmail} onReply={() => setReplyOpen(true)} onMeeting={onOpenMeetings} onArtifact={openArtifact} /></div>
       {page.total > page.limit && <div className="bfPager"><button disabled={timelineLoading || page.offset === 0} onClick={() => void changePage(Math.max(0, page.offset - page.limit))}>{fa ? "قبلی" : "Previous"}</button><span>{page.offset + 1}–{Math.min(page.offset + workspace.timeline.items.length, page.total)} / {page.total}</span><button disabled={timelineLoading || !page.hasMore} onClick={() => void changePage(page.offset + page.limit)}>{fa ? "بعدی" : "Next"}</button></div>}
       <BattleFieldComposer lang={lang} onRecordReply={() => setReplyOpen(true)} />
     </section>

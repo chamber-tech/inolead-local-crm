@@ -1,10 +1,14 @@
 # InoLead Master Project Context
 
-Last updated: 2026-08-08
+Last updated: 2026-08-10
 
 This is the authoritative handoff document for the current local InoLead codebase. A new AI/Codex/developer should start here, then inspect the latest source and the latest `docs/quality/*.md` report before making changes. This document is based on the current repository source and the existing quality reports, not on memory or earlier continuation prompts.
 
 ## Architecture v2 Supersession Notice
+
+Phase 51H-B2 replaces the compatibility Dashboard body behind the existing `dashboard` page-state key with the canonical Today action surface. `GET /api/today` now projects bounded, deterministic, read-only Needs Attention, Upcoming, and Review sections from current BattleFields, `communication_events`, Meetings, existing Artifact and Content Quality authorities, Action Requests, Mapping Issues, and audit findings. Engagement items carry an exact persisted BattleField ID; Mapping and data-quality items without one route to Review Center with their exact review reference. Optional event, meeting, Artifact, and Action Request focus is source-backed. No first/latest or entity-only BattleField inference is allowed.
+
+Today owns no task or queue state, uses no AI, performs no mutation, and does not synchronize `opportunities.stage`. The deterministic hero is the first ordered Today item. The legacy Dashboard source and compatibility route remain present, but its reporting body is no longer rendered as canonical Today. Stalled BattleFields remain deferred because no approved deterministic inactivity contract currently exists. Directory remains the current compatibility presentation until Phase 51H-B3.
 
 Phase 51H-B1 implements the first bounded Product IA v3 runtime slice: Warm Minimal Glass foundation tokens, opaque-by-default widget roles, controlled-glass fallbacks, keyboard-contained overlays, a BattleField-History-first shell, and deterministic global-search adapters for BattleFields, People, Companies, and existing Opportunities. BattleField results open only an exact persisted BattleField ID. Opportunity results open an exact BattleField only when precisely one mapping exists; otherwise they route to Review Center without first/latest inference. The `dashboard`, `leads`, and `battlefields` page-state keys now carry the canonical shell labels Today, Directory, and Review Center, while all compatibility routes and pages remain rendered. The current Dashboard and All Leads page bodies remain compatibility presentations: Phase 51H-B2 must implement the typed Today read model and Phase 51H-B3 must implement the typed mixed Directory projection before either replacement can be claimed complete.
 
@@ -740,7 +744,9 @@ Phase 51G-UI implements the chat-first BattleField shell and navigation converge
 
 Phase 51H-A defines the documentation-only BattleField-Centric Product IA and Visual System v3. It locks BattleField Workspace, Today, Directory, Review Center, and Settings as canonical surfaces; treats Person/Company profiles as contextual overlays with direct-route compatibility; moves Intake into New BattleField/Composer capability; classifies current Dashboard and All Leads elements; and defines Warm Minimal Glass, semantic pastels, widget hierarchy, overlays, responsive behavior, RTL/LTR, accessibility, and staged route deprecation. It changes no runtime source, route, migration, schema, database, prompt, provider, AI behavior, or integration.
 
-The recommended product-convergence sequence is Phase 51H-B (Application Shell + Today + Directory, split into reviewable subphases) followed by Phase 51H-C (Entity Context + Intake-in-BattleField, also split). The previously approved Phase 51G-BI Digital Transformation data foundation remains a separate backend sequence and must preserve every authority and legacy digest. Explicit AI Composer and Decision Presentation execution remain separately deferred. Do not combine these tracks into one large rewrite.
+Phase 51H-B1 implements the bounded shell, navigation, and deterministic search convergence. Phase 51H-B2 implements Today as a typed, bounded, deterministic read-only projection and exact routing launchpad. The `dashboard` compatibility key remains, while the legacy Dashboard reporting body is displaced from the canonical surface. Today adds no persistence authority, schema, AI, Stage transition, or external action. Phase 51H-B3 remains responsible for the mixed People/Companies Directory presentation.
+
+The recommended next product-convergence phase is Phase 51H-B3 — Unified Directory Typed Projection & UI. Phase 51H-C follows for Entity Context and Intake-in-BattleField, split into reviewable subphases. The previously approved Phase 51G-BI Digital Transformation data foundation remains a separate backend sequence and must preserve every authority and legacy digest. Explicit AI Composer and Decision Presentation execution remain separately deferred. Do not combine these tracks into one large rewrite.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 
