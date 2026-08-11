@@ -59,6 +59,7 @@
 .bfComposer { width: min(850px, calc(100% - 26px)); margin: 0 auto 10px; padding-top: 7px; background: linear-gradient(transparent,rgba(255,255,255,.92) 20%); }
 .bfComposerInput { min-height: 52px; padding: 7px; display: grid; grid-template-columns: 38px minmax(0,1fr) 38px; align-items: end; gap: 5px; border: 1px solid var(--border-strong); border-radius: 16px; background: rgba(255,255,255,.96); box-shadow: 0 12px 34px rgba(17,17,17,.1); }
 .bfComposerInput button { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; border-radius: 11px; }
+.bfComposerLauncher{position:relative}.bfComposerLauncher>div{position:absolute;z-index:20;inset-inline-start:0;bottom:45px;width:210px;padding:6px;display:grid;gap:3px;border:1px solid var(--border-strong);border-radius:10px;background:rgba(255,255,255,.98);box-shadow:var(--shadow-float)}.bfComposerLauncher>div button{width:100%;height:34px;padding:0 9px;display:flex;align-items:center;justify-content:flex-start;gap:8px;border:0;background:transparent;font-size:10px}.bfComposerLauncher>div button:hover{background:rgba(0,166,255,.06)}
 .bfComposerInput textarea { min-height: 38px; max-height: 130px; padding: 9px 4px; resize: vertical; border: 0; outline: 0; background: transparent; font: inherit; font-size: 11px; line-height: 1.5; }
 .bfComposerSend { color: #fff; background: var(--text-main) !important; }
 .bfComposerSend:disabled { opacity: .28; }

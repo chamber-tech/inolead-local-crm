@@ -2,6 +2,21 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## New BattleField Intake Overlay & Composer Adapters — Phase 51H-C2
+
+Phase 51H-C2 implements the canonical, responsive New BattleField flow while preserving the existing `automation` compatibility page and reviewed Intake pipeline.
+
+- Shell and Directory `+ New BattleField` actions now open one shared expanded workspace overlay; the BattleField Composer `+` opens a bounded launcher for New BattleField, one PDF, multiple PDFs, Existing Lead, Manual Person, and saved Intake drafts.
+- The flow requires an exact Lead, Company, and existing persisted Opportunity or an explicitly reviewed new Opportunity. It never selects a first/latest/title-matched Opportunity. An exact existing Triple reuses its BattleField; a different Opportunity creates a different BattleField.
+- Final creation is a strong-confirmation, transactional, idempotent local command. Manual Person, minimal Company, new Opportunity, missing `opportunity_leads` link, and BattleField create/reuse occur in one transaction. Retry with the same reviewed payload returns the exact prior result.
+- Selecting a BattleField Company does not change an existing Lead's `primary_company_id`. Duplicate People are bounded candidates and require explicit separate-record review; a normalized Company duplicate must be selected rather than silently recreated.
+- PDF selection and duplicate checking do not run AI. Single-PDF analysis requires an explicit Analyze action. Existing batch processing retains its explicit upload/start/per-item review/apply boundaries and may continue from an applied exact Lead.
+- Intake draft snapshots reuse `automation_runs` JSON-backed draft persistence without storing browser `File` objects. Resuming restores state and runs no AI or mutation.
+- The overlay uses shared focus containment, background isolation, body-scroll lock, focus restoration, Escape close, unsaved-change protection, desktop expanded layout, and mobile full-screen behavior. Opening it closes Entity Context first and leaves the underlying Directory or BattleField mounted.
+- No schema or migration was added. No provider routing, Stage authority, Content Quality authority, external integration, `WebAdress`, or legacy route was changed. AWS Bedrock remains reserved/pending.
+
+Phase 51H-C2 stops before AI Composer, Decision Presentation execution, or Digital Transformation runtime. The next phase must be chosen through a sequencing review among the already approved Phase 51G-BI, explicit AI Composer, and Decision Presentation tracks; C2 does not select one automatically.
+
 ## Shared Person & Company Context — Phase 51H-C1
 
 Phase 51H-C1 implements one shared, typed, bounded, read-only Entity Context architecture for People and Companies.

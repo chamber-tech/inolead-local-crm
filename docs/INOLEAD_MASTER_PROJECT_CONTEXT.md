@@ -1,5 +1,13 @@
 # InoLead Master Project Context
 
+## Phase 51H-C2 — Canonical New BattleField Intake
+
+Phase 51H-C2 implements the New BattleField expanded overlay and BattleField Composer `+` adapters. Shell and Directory launch the shared canonical flow; the Composer launcher exposes New BattleField, one PDF, multiple PDFs, Existing Lead, Manual Person, and Intake drafts. The preserved `automation` page remains active as a compatibility surface and is not redirected or deleted.
+
+The final local command validates the exact persisted `Lead + Company + Opportunity` identity, uses `opportunity_id` rather than title matching, creates any explicitly reviewed manual records and missing Lead–Opportunity link inside one SQLite transaction, and uses the existing unique BattleField-command audit key for durable replay protection. The exact existing Triple is reused. A different Opportunity produces a different BattleField. Existing Lead `primary_company_id` is not changed merely because another Company is selected for this engagement.
+
+PDF selection and duplicate checking do not run AI. Single-PDF research requires explicit Analyze; batch processing retains explicit start and item-level apply. Draft snapshots reuse `automation_runs` without persisting browser File objects. No schema/migration, implicit AI, Stage synchronization, Content Quality change, external execution, provider call, route deletion, or Digital Transformation runtime is introduced. Runtime truth and detailed validation are recorded in `docs/quality/51hc2_new_battlefield_intake_overlay_composer_adapters_report.md`.
+
 Last updated: 2026-08-10
 
 This is the authoritative handoff document for the current local InoLead codebase. A new AI/Codex/developer should start here, then inspect the latest source and the latest `docs/quality/*.md` report before making changes. This document is based on the current repository source and the existing quality reports, not on memory or earlier continuation prompts.
@@ -403,7 +411,7 @@ The app uses page-state routing, not a browser router.
 
 Phase 51H-A defines a future route-transition contract without implementing it: `dashboard` becomes the compatibility key/alias for Today; `leads` and `companies` become compatibility routes for Directory filters; `profile` and `companyProfile` become direct compatibility containers for Person/Company Context; `automation` becomes compatibility for New BattleField/Intake; `conversations`, `meetings`, and `proposals` later adapt to exact BattleField context; `battlefields` evolves into Review Center; and `battlefieldWorkspace` plus `settings` remain canonical. Audit, emails, logs, and archived routes remain compatible until replacement parity, QA, and separately approved redirect/removal phases. No route has been redirected or deleted in 51H-A.
 
-The list below describes current implemented routes. Phase 51G-UI implements the three-zone System/History/bottom sidebar and removes Conversations, Meetings, and Proposals from primary navigation. Phase 51H-C1 adapts `profile` and `companyProfile` to render the shared Entity Context as a full page while preserving those page-state keys. Other current page-state routes and pages remain available for compatibility and may later be adapted or redirected; they have not been deleted or redirected. Audit remains available through its current compatibility surface until a later Settings convergence phase.
+The list below describes current implemented routes. Phase 51G-UI implements the three-zone System/History/bottom sidebar and removes Conversations, Meetings, and Proposals from primary navigation. Phase 51H-C1 adapts `profile` and `companyProfile` to render the shared Entity Context as a full page while preserving those page-state keys. Phase 51H-C2 adds the canonical New BattleField overlay without redirecting or deleting the `automation` page-state compatibility route. Other current page-state routes and pages remain available for compatibility and may later be adapted or redirected; they have not been deleted or redirected. Audit remains available through its current compatibility surface until a later Settings convergence phase.
 
 - Dashboard (`dashboard`)
   - Purpose: decision/action command center.
@@ -758,7 +766,9 @@ Phase 51H-B1 implements the bounded shell, navigation, and deterministic search 
 
 Phase 51H-C1 implements shared Person/Company Entity Context as typed, bounded, read-only backend projections and one responsive frontend container used by overlays and direct compatibility routes. Exact identity, existing data authorities, state restoration, keyboard isolation, mixed-direction content, and explicit no-execution behavior are preserved. No schema, migration, authoritative database write, AI/provider call, external execution, or route deletion occurs.
 
-The recommended next product-convergence phase is Phase 51H-C2 — New BattleField/Intake Overlay and Composer `+` Adapters. It must preserve the reviewed Intake pipeline, exact identity validation, duplicate safety, resumable drafts, explicit AI triggers, and compatibility route. The previously approved Phase 51G-BI Digital Transformation data foundation remains a separate backend sequence and must preserve every authority and legacy digest. Explicit AI Composer and Decision Presentation execution remain separately deferred. Do not combine these tracks into one large rewrite.
+Phase 51H-C2 implements canonical New BattleField intake with a shared expanded/mobile overlay, Composer launch adapters, exact persisted identity selection, explicit new Opportunity creation, bounded duplicate review, JSON-backed draft resume, and a strongly confirmed atomic/idempotent commit. Existing Intake/Automation remains active for compatibility. No schema migration, implicit AI, automatic Stage change, provider call, external mutation, route deletion, or Digital Transformation runtime is added.
+
+Phase 51H-C2 is complete. Stop and perform a sequencing review before choosing among Phase 51G-BI Digital Transformation data foundation, explicit AI Composer, and Decision Presentation execution. Preserve each track as a separate bounded phase and do not combine them into one large rewrite.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

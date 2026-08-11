@@ -10,7 +10,7 @@ const MAX_FILES = 20;
 const MAX_BYTES = 20 * 1024 * 1024;
 const STORAGE_KEY = "inolead.activePdfBatchId";
 
-export function PdfUploadCard({ onOpenLead }: { onOpenLead: (id: number) => void }) {
+export function PdfUploadCard({ onOpenLead, onContinueToBattlefield }: { onOpenLead: (id: number) => void; onContinueToBattlefield?: (id:number) => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [batch, setBatch] = useState<PdfBatch | null>(null);
   const [error, setError] = useState("");
@@ -146,8 +146,8 @@ export function PdfUploadCard({ onOpenLead }: { onOpenLead: (id: number) => void
           {batch.status === "draft" && <button onClick={() => void removeItem(item.id)} disabled={busy === item.id}>Remove</button>}
           {item.status === "failed" && <><button onClick={() => void itemAction(item, "retry")} disabled={busy === item.id}><RotateCcw size={14} /> Retry</button><button onClick={() => void itemAction(item, "skip")} disabled={busy === item.id}>Skip</button></>}
           {item.status === "needs_review" && <button className="primary" onClick={() => openReview(item)}>Review & apply</button>}
-          {item.status === "applied" && item.appliedLeadId && <button onClick={() => onOpenLead(item.appliedLeadId!)}>Open saved lead</button>}
-          {item.duplicateRemoved && item.duplicates?.[0]?.leadId && <button onClick={() => onOpenLead(item.duplicates![0].leadId)}>Open existing lead</button>}
+          {item.status === "applied" && item.appliedLeadId && <><button onClick={() => onOpenLead(item.appliedLeadId!)}>Open saved lead</button>{onContinueToBattlefield&&<button className="primary" onClick={()=>onContinueToBattlefield(item.appliedLeadId!)}>Continue to BattleField</button>}</>}
+          {item.duplicateRemoved && item.duplicates?.[0]?.leadId && <><button onClick={() => onOpenLead(item.duplicates![0].leadId)}>Open existing lead</button>{onContinueToBattlefield&&<button className="primary" onClick={()=>onContinueToBattlefield(item.duplicates![0].leadId)}>Use existing Lead</button>}</>}
           {item.status === "processing" && <span className="automationInlineStatus"><LoaderCircle className="spin" size={14} /> Processing sequentially</span>}
         </div>
       </div>)}</div>

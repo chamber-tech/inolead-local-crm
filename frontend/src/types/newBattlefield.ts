@@ -1,0 +1,11 @@
+export type IntakeSource = "blank" | "existing_lead" | "manual_person" | "single_pdf" | "multiple_pdfs" | "drafts";
+export type IntakeLead = { mode:"existing";id:number } | { mode:"create";name:string;jobTitle:string;email:string;phone:string;linkedinUrl:string;location:string;duplicateResolution?:"create_separate" };
+export type IntakeCompany = { mode:"existing";id:number } | { mode:"create";name:string;website:string;domain:string;country:string;industry:string };
+export type IntakeOpportunity = { mode:"existing";id:number } | { mode:"create";title:string;description:string };
+export type NewBattlefieldInput = { lead:IntakeLead;company:IntakeCompany;opportunity:IntakeOpportunity;language:"English"|"Persian"|"Arabic"|"Bilingual" };
+export type IntakeLeadOption={id:number;name:string;jobTitle:string;email:string;company:string;primaryCompanyId:number|null};
+export type IntakeCompanyOption={id:number;name:string;domain:string;website:string;country:string;industry:string};
+export type IntakeOpportunityOption={id:number;companyId:number;title:string;description:string;stage:string;status:string;leadLinked:number|boolean;existingBattlefieldId:number|null};
+export type IntakeOptions={leads:IntakeLeadOption[];companies:IntakeCompanyOption[];opportunities:IntakeOpportunityOption[]};
+export type IntakePreview={leadCandidates:Array<{id:number;label:string;detail:string}>;companyCandidates:Array<{id:number;label:string;detail:string}>;existingBattlefield:null|{id:number};linkRequired:boolean;outcome:"create"|"reuse"};
+export type NewBattlefieldResult={battlefield:{id:number;leadId:number;companyId:number;opportunityId:number};created:boolean;reused:boolean;linkedLead:boolean;createdLead:boolean;createdCompany:boolean;createdOpportunity:boolean;replayed:boolean};

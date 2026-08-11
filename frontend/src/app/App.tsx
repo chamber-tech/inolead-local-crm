@@ -6,6 +6,8 @@ import type { ProposalStudioTarget } from "../pages/ProposalStudioPage";
 import type { TodayDestination } from "../types/today";
 import { AppShell } from "../components/layout";
 import { EntityContextHost, EntityContextPage } from "../components/entity-context";
+import { NewBattlefieldOverlay } from "../components/new-battlefield";
+import type { IntakeSource } from "../types/newBattlefield";
 import type { EntityContextReviewItem, EntityContextTarget } from "../types/entityContext";
 import {
   AddLead,
@@ -41,6 +43,7 @@ export default function App() {
   const [reviewFocus, setReviewFocus] = useState<{ kind: "mapping" | "audit"; id: number } | null>(null);
   const [directoryMode, setDirectoryMode] = useState<"all" | "people" | "companies">(() => localStorage.getItem("inolead-page") === "companies" ? "companies" : "all");
   const [entityContextStack, setEntityContextStack] = useState<EntityContextTarget[]>([]);
+  const [newBattlefieldEntry, setNewBattlefieldEntry] = useState<{ source?: IntakeSource; leadId?: number } | null>(null);
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("inolead-lang") as Lang) || "fa");
   const t = copy[lang];
 
@@ -71,6 +74,10 @@ export default function App() {
   const openCompanyContext = (id: number) => setEntityContextStack([{ kind: "company", id }]);
   const openConversation = (leadId: number, intent: "reply" | "followUp" | "viewConversation" = "viewConversation") => { setConversationTarget({ leadId, intent }); setPage("conversations"); };
   const openAutomation = (leadId?: number | null) => { setAutomationTarget({ leadId }); setPage("automation"); };
+  const openNewBattlefield = (source: IntakeSource = "blank", leadId?: number) => {
+    setEntityContextStack([]);
+    setNewBattlefieldEntry({ source, leadId });
+  };
   const openProposal = (target?: ProposalStudioTarget | null) => { setProposalTarget(target || null); setPage("proposals"); };
   const openBattlefieldWorkspace = (id: number, focus?: Extract<TodayDestination, { kind: "battlefield" }>["focus"]) => {
     setSelectedBattlefieldId(id); setBattlefieldFocus(focus); setPage("battlefieldWorkspace");
@@ -127,7 +134,7 @@ export default function App() {
     languageTitle={lang === "fa" ? "Switch to English" : "Switch to Persian"}
     onNavigate={navigate}
     onOpenBattlefield={openBattlefieldWorkspace}
-    onNewBattlefield={() => openAutomation(null)}
+    onNewBattlefield={() => openNewBattlefield("blank")}
     onToggleLanguage={() => setLang(lang === "fa" ? "en" : "fa")}
     onCommandAction={handleCommandAction}
   >
@@ -135,9 +142,9 @@ export default function App() {
         {page === "dashboard" && <TodayPage lang={lang} onOpen={openTodayDestination} />}
         {page === "add" && <AddLead t={t} onOpen={openLead} />}
         {page === "automation" && <LeadAutomationPage onOpenLead={openLead} onNavigate={setPage} initialLeadId={automationTarget?.leadId} />}
-        {(page === "leads" || page === "companies") && <DirectoryPage lang={lang} initialMode={page === "companies" ? "companies" : directoryMode} onOpenPerson={openPersonContext} onOpenCompany={openCompanyContext} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} onNewBattlefield={()=>openAutomation(null)} />}
+        {(page === "leads" || page === "companies") && <DirectoryPage lang={lang} initialMode={page === "companies" ? "companies" : directoryMode} onOpenPerson={openPersonContext} onOpenCompany={openCompanyContext} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} onNewBattlefield={()=>openNewBattlefield("blank")} />}
         {page === "battlefields" && <BattleFieldsPage lang={lang} initialReview={reviewFocus} onReviewConsumed={() => setReviewFocus(null)} onOpenLead={openLead} onOpenCompany={(id) => openCompany(id)} onNavigate={setPage} onOpenConversation={openConversation} onOpenWorkspace={openBattlefieldWorkspace} />}
-        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} initialFocus={battlefieldFocus} onFocusConsumed={() => setBattlefieldFocus(undefined)} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openPersonContext} onOpenCompany={openCompanyContext} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} />}
+        {page === "battlefieldWorkspace" && selectedBattlefieldId && <BattleFieldWorkspacePage battlefieldId={selectedBattlefieldId} initialFocus={battlefieldFocus} onFocusConsumed={() => setBattlefieldFocus(undefined)} lang={lang} onBack={() => setPage("battlefields")} onOpenWorkspace={openBattlefieldWorkspace} onOpenLead={openPersonContext} onOpenCompany={openCompanyContext} onOpenConversation={openConversation} onOpenMeetings={() => setPage("meetings")} onOpenArtifact={openProposal} onNewBattlefield={openNewBattlefield} />}
         {page === "archived" && <LeadList t={t} title={t.pages.archiveTitle} subtitle={t.pages.archiveSub} view="archived" onOpen={openLead} />}
         {page === "meetings" && <MeetingsWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} />}
         {page === "conversations" && <ConversationWorkspacePage onOpenLead={openLead} onOpenCompany={(id)=>openCompany(id)} onNavigate={setPage} onOpenProposals={openProposal} initialLeadId={conversationTarget?.leadId} initialIntent={conversationTarget?.intent} />}
@@ -150,5 +157,6 @@ export default function App() {
         {page === "companyProfile" && selectedCompanyId && <EntityContextPage target={{ kind: "company", id: selectedCompanyId }} lang={lang} onTarget={(target) => target.kind === "person" ? openLead(target.id) : openCompany(target.id)} onOpenBattlefield={openBattlefieldWorkspace} onOpenReview={openDirectoryReview} />}
         </Suspense>
         <EntityContextHost stack={entityContextStack} lang={lang} onStack={setEntityContextStack} onClose={() => setEntityContextStack([])} onOpenBattlefield={openContextBattlefield} onOpenReview={openContextReview} />
+        <NewBattlefieldOverlay entry={newBattlefieldEntry} lang={lang} onClose={()=>setNewBattlefieldEntry(null)} onCreated={(id)=>{setNewBattlefieldEntry(null);openBattlefieldWorkspace(id);}} />
   </AppShell>;
 }

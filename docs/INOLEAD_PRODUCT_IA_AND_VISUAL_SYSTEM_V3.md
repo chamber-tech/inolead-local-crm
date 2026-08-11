@@ -1,6 +1,6 @@
 # InoLead Product Information Architecture & Visual System v3
 
-Status: approved target architecture as of Phase 51H-A, with implementation-state clarifications through Phase 51H-C1. This document remains the target UI/UX authority; source and quality reports prove individual runtime slices.
+Status: approved target architecture as of Phase 51H-A, with implementation-state clarifications through Phase 51H-C2. This document remains the target UI/UX authority; source and quality reports prove individual runtime slices.
 
 ## 1. Purpose and Authority
 
@@ -299,6 +299,8 @@ PDF selection/upload does not automatically run AI, save a Lead, create a Compan
 ### 11.2 Batch and Draft Behavior
 
 Multi-PDF import uses an Expanded Workspace Overlay on desktop and full-screen flow on mobile. It supports multiple files, per-file progress, editable identity review, duplicate resolution, and explicit application. Resumable drafts are visible inside New BattleField and the Composer `+` menu; draft support does not justify a top-level page.
+
+Phase 51H-C2 implements this canonical overlay and Composer launcher. The runtime now supports exact existing Lead and Company selectors, exact existing Opportunity selection or explicit new Opportunity review, an atomic strongly confirmed create/link/reuse command, manual Person and minimal Company adapters, explicit single-PDF duplicate-check/Analyze separation, continuation from the existing reviewed multi-PDF batch, and JSON-backed draft resume. The `automation` page remains active for compatibility. AI Composer, Decision Presentation execution, and Digital Transformation runtime are not part of C2.
 
 ## 12. Review Center
 
@@ -634,7 +636,7 @@ No runtime work is authorized by this document. Recommended sequence:
 
 1. **51H-A — Product IA & Visual System v3:** documentation complete.
 2. **51H-B — Application Shell + Today + Directory Convergence:** B1 shell/navigation/search, B2 Today exact-BattleField read model/routing, and B3 Directory typed projection/UI are implemented.
-3. **51H-C — Entity Context + Intake-in-BattleField Convergence:** C1 shared Person/Company Context containers and state restoration are implemented; C2 New BattleField/intake overlay and Composer `+` adapters remains next.
+3. **51H-C — Entity Context + Intake-in-BattleField Convergence:** C1 shared Person/Company Context and C2 New BattleField/intake overlay plus Composer `+` adapters are implemented.
 4. **51G-BI — Digital Transformation Data Foundation Implementation.**
 5. **51G-C — Transformation Intelligence.**
 6. **51G-D — Explicit AI Composer.**
@@ -644,4 +646,4 @@ No runtime work is authorized by this document. Recommended sequence:
 
 ## 31. Implementation-State Boundary
 
-Phase 51H-A changed documentation only. Phases 51H-B1 through 51H-B3 implement the bounded shell/navigation/search, canonical Today, and Unified Directory slices. Phase 51H-C1 implements typed, bounded, read-only shared Person and Company Context with exact BattleField handoff, same-stack Person/Company traversal, direct-route compatibility, state restoration, and responsive accessible overlay modes. Intake convergence, Composer AI, Digital Transformation runtime, migrations, database writes, route deletion, and external execution remain unimplemented by C1. BattleFields v3 remains target architecture except for capabilities explicitly proven by current source and quality reports.
+Phase 51H-A changed documentation only. Phases 51H-B1 through 51H-B3 implement the bounded shell/navigation/search, canonical Today, and Unified Directory slices. Phase 51H-C1 implements typed, bounded, read-only shared Person and Company Context. Phase 51H-C2 implements canonical New BattleField intake and Composer launch adapters with exact identity and explicit local confirmation. Composer AI, Decision Presentation execution, Digital Transformation runtime, route deletion, and external execution remain unimplemented. BattleFields v3 remains target architecture except for capabilities explicitly proven by current source and quality reports.

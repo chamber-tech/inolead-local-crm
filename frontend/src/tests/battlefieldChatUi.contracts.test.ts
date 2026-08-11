@@ -33,7 +33,7 @@ test("primary navigation converges while legacy routes remain available", () => 
     assert.equal(navBlock.includes(`["${canonical}"`), true);
   }
   assert.equal(navBlock.includes("automation"), false);
-  assert.equal(app.includes("onNewBattlefield={() => openAutomation(null)}"), true);
+  assert.equal(app.includes("onNewBattlefield={() => openNewBattlefield(\"blank\")}"), true);
   assert.equal(app.includes('"Today"'), true);
   assert.equal(app.includes('"Directory"'), true);
   assert.equal(app.includes('"Review Center"'), true);

@@ -130,6 +130,14 @@ export type AutomationDraftSnapshot = {
   savedLead?: Lead | null;
   overwriteConfirmed?: boolean;
   reviewStatus?: "draft" | "reviewing" | "ready_to_save" | "saved";
+  newBattlefield?: {
+    source: string;
+    step: string;
+    lead?: unknown;
+    company?: unknown;
+    opportunity?: unknown;
+    language?: string;
+  };
 };
 
 export type AutomationRunRecord = {

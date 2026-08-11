@@ -317,7 +317,7 @@ function safeDraftSnapshot(value: unknown) {
   const allowed = [
     "inputMode", "currentStep", "selectedLeadId", "selectedOpportunityId", "fileName",
     "fileSize", "duplicate", "sourceLead", "research", "b3", "fit", "outreach",
-    "manualLead", "savedLead", "overwriteConfirmed", "reviewStatus"
+    "manualLead", "savedLead", "overwriteConfirmed", "reviewStatus", "newBattlefield"
   ];
   return Object.fromEntries(allowed.map((key) => [key, source[key]]).filter(([, item]) => item !== undefined));
 }
