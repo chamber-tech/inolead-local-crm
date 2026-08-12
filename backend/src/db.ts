@@ -11,6 +11,7 @@ import { migrateSalesArtifacts } from "./db/salesArtifactsMigration";
 import { migrateNotificationStates } from "./db/notificationStatesMigration";
 import { migrateBattlefieldsFoundation } from "./db/battlefieldsMigration";
 import { migrateBattlefieldsCommandSafety } from "./db/battlefieldsCommandSafetyMigration";
+import { migrateDigitalTransformationDataFoundation } from "./db/digitalTransformationDataFoundationMigration";
 
 fs.mkdirSync(path.dirname(config.databasePath), { recursive: true });
 
@@ -204,6 +205,7 @@ export function migrate() {
   migrateBattlefieldsFoundation(db);
   migrateBattlefieldsCommandSafety(db);
   migrateNotificationStates(db);
+  migrateDigitalTransformationDataFoundation(db);
 }
 
 export function getSetting(key: string, fallback = "") {

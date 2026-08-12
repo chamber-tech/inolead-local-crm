@@ -1,5 +1,13 @@
 # InoLead Master Project Context
 
+## Phase 51G-BI — Digital Transformation Data Foundation
+
+Phase 51G-BI implements migration `2026-08-08-digital-transformation-data-foundation-v1` after the current notification-state migration. The migration is guarded, additive, transactional, idempotent, second-run safe, and no-backfill. It creates the approved versioned Commercial Strategy, Capability Library, Industry Classification/Playbook, Company Transformation Map, Initiative/Claim/Evidence, promotion, InoFit Version, Artifact Version provenance, and Communication Event provenance structures. Existing `companies`, `opportunities`, `opportunity_leads`, `inofit_offers`, Artifact tables, `communication_events`, `source_evidence`, `content_quality_checks`, and BattleFields remain authoritative.
+
+The deterministic seed creates only Capability Library version 1 in `draft` with the 12 approved stable keys. It creates zero active Capability versions, Industries, Playbooks, Strategies, Company classifications, Maps, Initiatives, promotion links, InoFit versions, or Artifact/Event provenance. Existing InoFit rows remain readable with a null current-version pointer; no history is fabricated. Disposable in-memory validation proves first/second execution, one migration marker, unchanged legacy field fingerprints, clean foreign keys, DB-enforced active-version and one-to-one provenance constraints, reviewed-unknown classification, bounded Evidence snapshot survival, and transaction rollback on failure. No authoritative runtime SQLite database was opened for validation.
+
+This phase adds persistence capability only. It adds no Digital Transformation route, UI, AI generation, Decision Presentation authority, provider change, external integration, historical adoption, or runtime write service. Detailed evidence is recorded in `docs/quality/51gbi_digital_transformation_additive_migration_implementation_report.md`.
+
 ## Phase 51H-C2 — Canonical New BattleField Intake
 
 Phase 51H-C2 implements the New BattleField expanded overlay and BattleField Composer `+` adapters. Shell and Directory launch the shared canonical flow; the Composer launcher exposes New BattleField, one PDF, multiple PDFs, Existing Lead, Manual Person, and Intake drafts. The preserved `automation` page remains active as a compatibility surface and is not redirected or deleted.
@@ -8,7 +16,7 @@ The final local command validates the exact persisted `Lead + Company + Opportun
 
 PDF selection and duplicate checking do not run AI. Single-PDF research requires explicit Analyze; batch processing retains explicit start and item-level apply. Draft snapshots reuse `automation_runs` without persisting browser File objects. No schema/migration, implicit AI, Stage synchronization, Content Quality change, external execution, provider call, route deletion, or Digital Transformation runtime is introduced. Runtime truth and detailed validation are recorded in `docs/quality/51hc2_new_battlefield_intake_overlay_composer_adapters_report.md`.
 
-Last updated: 2026-08-10
+Last updated: 2026-08-12
 
 This is the authoritative handoff document for the current local InoLead codebase. A new AI/Codex/developer should start here, then inspect the latest source and the latest `docs/quality/*.md` report before making changes. This document is based on the current repository source and the existing quality reports, not on memory or earlier continuation prompts.
 
@@ -250,6 +258,12 @@ Additive/current migration files:
   - creates command-capability activation, immutable Action Request attempts, and local command audit persistence
   - adds typed actor/source/expected-state provenance to existing `action_requests`
   - enables reads only by default; all controlled writes are disabled and external executors cannot be enabled in Phase 51D
+- `backend/src/db/digitalTransformationDataFoundationMigration.ts`
+  - migration id: `2026-08-08-digital-transformation-data-foundation-v1`
+  - registered after notification states
+  - creates the approved additive Digital Transformation persistence foundation and two nullable/CAS InoFit extension fields
+  - seeds one non-active draft Capability Library version with exactly 12 approved definitions
+  - performs no Industry/Playbook seed, historical adoption, InoFit backfill, Opportunity/BattleField creation, or provenance fabrication
 
 Legacy tables must remain readable:
 
@@ -768,7 +782,7 @@ Phase 51H-C1 implements shared Person/Company Entity Context as typed, bounded, 
 
 Phase 51H-C2 implements canonical New BattleField intake with a shared expanded/mobile overlay, Composer launch adapters, exact persisted identity selection, explicit new Opportunity creation, bounded duplicate review, JSON-backed draft resume, and a strongly confirmed atomic/idempotent commit. Existing Intake/Automation remains active for compatibility. No schema migration, implicit AI, automatic Stage change, provider call, external mutation, route deletion, or Digital Transformation runtime is added.
 
-Phase 51H-C2 is complete. Stop and perform a sequencing review before choosing among Phase 51G-BI Digital Transformation data foundation, explicit AI Composer, and Decision Presentation execution. Preserve each track as a separate bounded phase and do not combine them into one large rewrite.
+Phase 51G-BI subsequently implements and validates the approved additive Digital Transformation persistence foundation using disposable in-memory fixtures only. It creates no runtime API/UI/generation behavior and performs no historical adoption. The next bounded phase should be selected from the updated current status; Phase 51G-C remains the likely governed knowledge/runtime continuation and must not be combined with AI Composer or Decision Presentation.
 
 The older roadmap below is preserved as historical context. Its Phase 15 through Phase 20 work has since been represented by archived quality reports and does not override the v2 roadmap:
 

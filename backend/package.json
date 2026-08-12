@@ -17,6 +17,7 @@
     "test:directory": "tsx --test src/tests/directory.test.ts",
     "test:entity-context": "tsx --test src/tests/entityContext.test.ts",
     "test:new-battlefield-intake": "tsx --test src/tests/newBattlefieldIntake.test.ts",
+    "test:digital-transformation-data-foundation": "tsx --test src/tests/digitalTransformationDataFoundation.test.ts",
     "validate:battlefields:legacy-copy": "tsx src/scripts/validateBattlefieldsLegacyCopy.ts",
     "ai:smoke": "tsx src/scripts/aiProviderSmoke.ts"
   },

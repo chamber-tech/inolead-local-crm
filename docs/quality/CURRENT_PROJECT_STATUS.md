@@ -2,6 +2,20 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Digital Transformation Additive Data Foundation — Phase 51G-BI
+
+Phase 51G-BI implements the approved Phase 51G-B persistence contract through migration `2026-08-08-digital-transformation-data-foundation-v1`.
+
+- The migration is registered after the current notification-state migration and is guarded, additive, transactional, idempotent, second-run safe, and no-backfill.
+- It creates versioned Opportunity Commercial Strategy, Capability Library, Industry taxonomy and reviewed classification, Industry Playbooks, Company Transformation Maps, Initiatives, typed Claims/Evidence links, explicit Initiative promotion provenance, InoFit versions, Artifact Version provenance, and Communication Event provenance.
+- Existing Company, Opportunity, Lead-to-Opportunity, BattleField, Timeline, Artifact, Evidence, InoFit, and Content Quality authorities remain unchanged. No parallel Opportunity, Proposal, Timeline, Evidence, Company, Decision Presentation, or quality authority was introduced.
+- The only deterministic seed is Capability Library version 1 in `draft` with exactly 12 approved stable Capability keys. Zero active Capability versions, Industries, Playbooks, Strategies, classifications, Maps, Initiatives, promotion links, InoFit versions, or Artifact/Event provenance are seeded.
+- Existing InoFit rows receive nullable `current_version_id` and CAS `version_row_version` fields but are not rewritten or fabricated into version history.
+- Disposable in-memory current-schema fixtures prove first/second execution, one migration marker, identical seed IDs/counts, unchanged selected-field legacy fingerprints, unchanged `companies.industry`, Opportunities, `opportunity_leads`, BattleFields, InoFit materialization, Artifacts, Communication Events, and Content Quality, plus clean foreign keys and transactional failure rollback.
+- No authoritative runtime SQLite database was opened, copied, or migrated. No frontend, route, AI/provider, prompt, external integration, Stage, `WebAdress`, or legacy-page behavior changed. AWS Bedrock remains reserved/pending.
+
+Phase 51G-BI establishes persistence capability only. It does not implement Digital Transformation generation, governance commands, runtime repositories/routes, UI, Proposal/Outreach behavior, AI Composer, or Decision Presentation. The recommended next bounded phase is Phase 51G-C — governed Transformation Intelligence/runtime contracts over these authorities, beginning with a fresh source and command-safety review and preserving explicit generation/review boundaries.
+
 ## New BattleField Intake Overlay & Composer Adapters — Phase 51H-C2
 
 Phase 51H-C2 implements the canonical, responsive New BattleField flow while preserving the existing `automation` compatibility page and reviewed Intake pipeline.
