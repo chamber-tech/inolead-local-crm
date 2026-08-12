@@ -1,6 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
+import {
+  DIGITAL_TRANSFORMATION_CAPABILITY_SEMANTIC_CORRECTIONS,
+  semanticCorrectionJson
+} from "../db/digitalTransformationCapabilitySemanticCorrection";
+import {
+  DIGITAL_TRANSFORMATION_CORRECTIVE_TRIGGER_NAMES,
+  type DigitalTransformationEnforcementMode
+} from "../db/digitalTransformationCorrectiveGuardContract";
 
 const migrationId = "2026-08-08-digital-transformation-data-foundation-v1";
 
@@ -42,6 +50,9 @@ export type DigitalTransformationPostApplicationAuditResult = {
     missingTables: string[];
     inofitColumnsPresent: boolean;
     structuralInvariants: Record<string, boolean>;
+    relationEnforcement: Record<string, DigitalTransformationEnforcementMode>;
+    strategyReviewFirstProtection: boolean;
+    strategyCurrentRequiresReviewed: boolean;
   };
   capabilitySeed: {
     libraryVersionCount: number;
@@ -52,6 +63,7 @@ export type DigitalTransformationPostApplicationAuditResult = {
     capabilityKeys: string[];
     semanticJsonValidCount: number;
     semanticJsonNonEmptyCount: number;
+    semanticExactMatchCount: number;
   };
   zeroBackfill: Record<string, number>;
   inofitCompatibility: {
@@ -111,6 +123,15 @@ function inspect(database: Database.Database, integrityOverride?: string) {
     ? new Set(tableColumns(database, "inofit_offers")) : new Set<string>();
   const inofitColumnsPresent = inofitColumns.has("current_version_id") && inofitColumns.has("version_row_version");
   const structuralInvariants = inspectStructuralInvariants(database, existingTables);
+  const correctiveTriggers = new Set(listNames(database, "trigger"));
+  const relationEnforcement = inspectRelationEnforcement(database, correctiveTriggers);
+  structuralInvariants.strategyOpportunityExact = relationEnforcement.promotionStrategyOpportunity !== "missing";
+  structuralInvariants.mapCapabilityLibraryExact = relationEnforcement.initiativeCapabilityMapLibrary !== "missing";
+  structuralInvariants.sameCompanyPromotion = relationEnforcement.promotionOpportunityCompany !== "missing" &&
+    relationEnforcement.promotionMapCompany !== "missing";
+  const strategyReviewFirstProtection = correctiveTriggers.has(DIGITAL_TRANSFORMATION_CORRECTIVE_TRIGGER_NAMES.strategyVersionInsert);
+  const strategyCurrentRequiresReviewed = correctiveTriggers.has(DIGITAL_TRANSFORMATION_CORRECTIVE_TRIGGER_NAMES.strategyAuthorityInsert) &&
+    correctiveTriggers.has(DIGITAL_TRANSFORMATION_CORRECTIVE_TRIGGER_NAMES.strategyAuthorityUpdate);
   const capabilitySeed = inspectCapabilitySeed(database, existingTables);
   const zeroBackfill = Object.fromEntries(zeroBackfillTables.map((table) =>
     [table, existingTables.has(table) ? scalar(database, `SELECT COUNT(*) FROM ${quote(table)}`) : -1]));
@@ -137,14 +158,16 @@ function inspect(database: Database.Database, integrityOverride?: string) {
   const seedValid = capabilitySeed.libraryVersionCount === 1 && capabilitySeed.versionOneDraftCount === 1 &&
     capabilitySeed.activeVersionCount === 0 && capabilitySeed.definitionCount === 12 &&
     capabilitySeed.exactKeySetMatch && capabilitySeed.semanticJsonValidCount === 12 &&
-    capabilitySeed.semanticJsonNonEmptyCount === 12;
+    capabilitySeed.semanticJsonNonEmptyCount === 12 && capabilitySeed.semanticExactMatchCount === 12;
   const pointersLegacyCompatible = inofitCompatibility.nonNullCurrentVersionRows === 0 && inofitCompatibility.nonZeroVersionRows === 0;
   const authorityValid = Object.values(authoritySanity).every((count) => count === 0);
   const checks = {
     markerExactlyOnce: markerCount === 1,
     allTablesPresent: missingTables.length === 0,
     inofitColumnsPresent,
-    structuralInvariantsPresent: Object.values(structuralInvariants).every(Boolean),
+    structuralInvariantsPresent: Object.values(structuralInvariants).every(Boolean) &&
+      Object.values(relationEnforcement).every((mode) => mode !== "missing") &&
+      strategyReviewFirstProtection && strategyCurrentRequiresReviewed,
     capabilitySeedValid: seedValid,
     prohibitedBackfillAbsent: noBackfill,
     inofitPointersLegacyCompatible: pointersLegacyCompatible,
@@ -171,7 +194,8 @@ function inspect(database: Database.Database, integrityOverride?: string) {
     access: { readOnly: true as const, fileMustExist: true as const, queryOnly: true as const, foreignKeysEnabled: true as const },
     marker: { count: markerCount, valid: markerCount === 1, errorCode: markerErrorCode },
     schema: { expectedTableCount: expectedTables.length, presentTableCount: expectedTables.length - missingTables.length,
-      missingTables, inofitColumnsPresent, structuralInvariants },
+      missingTables, inofitColumnsPresent, structuralInvariants, relationEnforcement,
+      strategyReviewFirstProtection, strategyCurrentRequiresReviewed },
     capabilitySeed,
     zeroBackfill,
     inofitCompatibility,
@@ -188,12 +212,14 @@ function inspect(database: Database.Database, integrityOverride?: string) {
 function inspectCapabilitySeed(database: Database.Database, tables: Set<string>) {
   if (!tables.has("capability_library_versions") || !tables.has("capability_definitions")) return {
     libraryVersionCount: 0, versionOneDraftCount: 0, activeVersionCount: 0, definitionCount: 0,
-    exactKeySetMatch: false, capabilityKeys: [], semanticJsonValidCount: 0, semanticJsonNonEmptyCount: 0
+    exactKeySetMatch: false, capabilityKeys: [], semanticJsonValidCount: 0, semanticJsonNonEmptyCount: 0,
+    semanticExactMatchCount: 0
   };
   const rows = database.prepare(`SELECT capability_key,relevance_signals_json,
     appropriate_outcomes_json,evidence_sensitive_claims_json FROM capability_definitions ORDER BY capability_key`).all() as Array<Record<string, unknown>>;
   let semanticJsonValidCount = 0;
   let semanticJsonNonEmptyCount = 0;
+  let semanticExactMatchCount = 0;
   for (const row of rows) {
     const arrays: unknown[] = [];
     let valid = true;
@@ -206,6 +232,15 @@ function inspectCapabilitySeed(database: Database.Database, tables: Set<string>)
     }
     if (valid) semanticJsonValidCount += 1;
     if (valid && arrays.every((value) => (value as unknown[]).length > 0)) semanticJsonNonEmptyCount += 1;
+    const correction = DIGITAL_TRANSFORMATION_CAPABILITY_SEMANTIC_CORRECTIONS.find((item) => item.key === String(row.capability_key));
+    if (valid && correction) {
+      const expected = semanticCorrectionJson(correction);
+      if (jsonEquivalent(String(row.relevance_signals_json), expected.relevanceSignalsJson) &&
+          jsonEquivalent(String(row.appropriate_outcomes_json), expected.appropriateOutcomesJson) &&
+          jsonEquivalent(String(row.evidence_sensitive_claims_json), expected.evidenceSensitiveClaimsJson)) {
+        semanticExactMatchCount += 1;
+      }
+    }
   }
   const capabilityKeys = rows.map((row) => String(row.capability_key));
   return {
@@ -216,7 +251,28 @@ function inspectCapabilitySeed(database: Database.Database, tables: Set<string>)
     exactKeySetMatch: JSON.stringify(capabilityKeys) === JSON.stringify(expectedCapabilityKeys),
     capabilityKeys,
     semanticJsonValidCount,
-    semanticJsonNonEmptyCount
+    semanticJsonNonEmptyCount,
+    semanticExactMatchCount
+  };
+}
+
+function inspectRelationEnforcement(database: Database.Database, triggers: Set<string>) {
+  const t = DIGITAL_TRANSFORMATION_CORRECTIVE_TRIGGER_NAMES;
+  const mode = (native: boolean, insertName: string, updateName: string): DigitalTransformationEnforcementMode =>
+    native ? "native_fk" : triggers.has(insertName) && triggers.has(updateName) ? "corrective_trigger" : "missing";
+  return {
+    promotionStrategyOpportunity: mode(hasCompositeForeignKey(database,"transformation_initiative_opportunity_links",["strategy_version_id","opportunity_id"],"opportunity_commercial_strategy_versions",["id","opportunity_id"]),t.promotionInsert,t.promotionUpdate),
+    promotionOpportunityCompany: mode(hasCompositeForeignKey(database,"transformation_initiative_opportunity_links",["opportunity_id","company_id"],"opportunities",["id","company_id"]),t.promotionInsert,t.promotionUpdate),
+    promotionMapCompany: mode(hasCompositeForeignKey(database,"transformation_initiative_opportunity_links",["map_version_id","company_id"],"company_transformation_map_versions",["id","company_id"]),t.promotionInsert,t.promotionUpdate),
+    initiativeCapabilityMapLibrary: mode(hasCompositeForeignKey(database,"transformation_initiative_capabilities",["map_version_id","capability_library_version_id"],"company_transformation_map_versions",["id","capability_library_version_id"]),t.initiativeCapabilityInsert,t.initiativeCapabilityUpdate),
+    inofitStrategyOpportunity: mode(hasCompositeForeignKey(database,"inofit_offer_versions",["strategy_version_id","opportunity_id"],"opportunity_commercial_strategy_versions",["id","opportunity_id"]),t.inofitVersionInsert,t.inofitVersionUpdate),
+    inofitPlaybookLibrary: mode(hasCompositeForeignKey(database,"inofit_offer_versions",["playbook_version_id","capability_library_version_id"],"industry_playbook_versions",["id","capability_library_version_id"]),t.inofitVersionInsert,t.inofitVersionUpdate),
+    inofitInitiativeMap: mode(hasCompositeForeignKey(database,"inofit_offer_versions",["initiative_id","map_version_id"],"transformation_initiatives",["id","map_version_id"]),t.inofitVersionInsert,t.inofitVersionUpdate),
+    artifactStrategyOpportunity: mode(hasCompositeForeignKey(database,"artifact_version_transformation_provenance",["strategy_version_id","opportunity_id"],"opportunity_commercial_strategy_versions",["id","opportunity_id"]),t.artifactProvenanceInsert,t.artifactProvenanceUpdate),
+    artifactPlaybookLibrary: mode(hasCompositeForeignKey(database,"artifact_version_transformation_provenance",["playbook_version_id","capability_library_version_id"],"industry_playbook_versions",["id","capability_library_version_id"]),t.artifactProvenanceInsert,t.artifactProvenanceUpdate),
+    eventStrategyOpportunity: mode(hasCompositeForeignKey(database,"communication_event_transformation_provenance",["strategy_version_id","opportunity_id"],"opportunity_commercial_strategy_versions",["id","opportunity_id"]),t.eventProvenanceInsert,t.eventProvenanceUpdate),
+    eventPlaybookLibrary: mode(hasCompositeForeignKey(database,"communication_event_transformation_provenance",["playbook_version_id","capability_library_version_id"],"industry_playbook_versions",["id","capability_library_version_id"]),t.eventProvenanceInsert,t.eventProvenanceUpdate),
+    eventInitiativeMap: mode(hasCompositeForeignKey(database,"communication_event_transformation_provenance",["selected_initiative_id","map_version_id"],"transformation_initiatives",["id","map_version_id"]),t.eventProvenanceInsert,t.eventProvenanceUpdate)
   };
 }
 
@@ -307,9 +363,11 @@ function ensureSafeSource(sourcePath: string, repositoryRoot: string) {
     "SOURCE_IN_TRACKED_LOCATION", "A database inside a tracked source location is refused.");
 }
 
-function listNames(database: Database.Database, type: "table" | "index") {
+function listNames(database: Database.Database, type: "table" | "index" | "trigger") {
   return (database.prepare("SELECT name FROM sqlite_master WHERE type=? ORDER BY name").all(type) as Array<{ name: string }>).map((row) => row.name);
 }
+
+function jsonEquivalent(left:string,right:string) { try { return JSON.stringify(JSON.parse(left))===JSON.stringify(JSON.parse(right)); } catch { return false; } }
 
 function tableColumns(database: Database.Database, table: string) {
   return (database.prepare(`PRAGMA table_info(${quote(table)})`).all() as Array<{ name: string }>).map((row) => row.name);

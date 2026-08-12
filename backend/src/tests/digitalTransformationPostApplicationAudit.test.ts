@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import Database from "better-sqlite3";
 import { migrateDigitalTransformationDataFoundation } from "../db/digitalTransformationDataFoundationMigration";
+import { migrateDigitalTransformationDataFoundationCorrective } from "../db/digitalTransformationDataFoundationCorrectiveMigration";
 import {
   auditDigitalTransformationPostApplication,
   DigitalTransformationPostApplicationAuditError,
@@ -186,6 +187,7 @@ test("known historical FK debt is warning-only while BI-table FK debt fails", ()
   try {
     mutate(biDebt.source,(database)=>{
       database.pragma("foreign_keys=OFF");
+      database.exec("DROP TRIGGER trg_dt_corrective_strategy_authority_insert_guard");
       database.prepare("INSERT INTO opportunity_commercial_strategies(opportunity_id,current_version_id) VALUES(1,999999)").run();
     });
     const result=auditDigitalTransformationPostApplication({sourceDb:biDebt.source,repositoryRoot});
@@ -238,7 +240,7 @@ function createFixture(){
     INSERT INTO artifact_exports VALUES(1,1);
     INSERT INTO content_quality_checks VALUES(1,'warning');
     INSERT INTO action_requests VALUES(1,1);
-  `);migrateDigitalTransformationDataFoundation(database);database.close();
+  `);migrateDigitalTransformationDataFoundation(database);migrateDigitalTransformationDataFoundationCorrective(database);database.close();
   return {source,cleanup:()=>fs.rmSync(root,{recursive:true,force:true})};
 }
 

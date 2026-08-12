@@ -2,6 +2,24 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Corrective Remediation Real-Copy Validation — Phase 51G-BI-R1
+
+Phase 51G-BI-R1 status is **PASS — READY_FOR_AUTHORITATIVE_APPLY**.
+
+- New migration ID: `2026-08-13-digital-transformation-data-foundation-corrective-v1`.
+- Original migration `2026-08-08-digital-transformation-data-foundation-v1` is frozen and unchanged.
+- The corrective migration is **not registered in normal startup** and was **not applied to the authoritative database**.
+- It uses additive indexes and exact named compatibility triggers instead of rebuilding tables. It deletes no row and changes only the three approved semantic arrays on the exact 12 migration-owned Capability definitions when all are empty.
+- Non-empty divergent semantic content and any runtime-owned Digital Transformation data cause atomic review-required refusal.
+- Review-first Strategy guards prevent omitted old-schema defaults from silently creating reviewed authority and require exact reviewed Strategy Version ownership before a current pointer may be stored.
+- Old-applied and fresh-corrected disposable fixtures, mismatch guards, rollback, and second-run no-op tests pass.
+- Real online-backup COPY validation returned `PASS_WITH_PREEXISTING_FK_DEBT` after both runs. All authority digests matched; 36 approved semantic deltas occurred; no other Capability field changed; zero prohibited backfill and legacy-compatible InoFit pointers/CAS remained; integrity was `ok` twice.
+- FK debt remained exactly 15 before, after first, and after second runs: five each in `b3_analysis`, `inofit_offers_legacy`, and `p3_analysis`. Newly introduced debt was zero.
+- The disposable copy was removed. Source main hash/size/mtime and WAL were unchanged; an existing SHM coordination sidecar changed under the narrow approved warning-only policy.
+- No frontend, route, AI/provider, external integration, Stage, Content Quality, `WebAdress`, or compatibility behavior changed. AWS Bedrock remains reserved/pending.
+
+The authoritative BI-PA state remains **FAIL** until Phase 51G-BI-R2 is explicitly approved and successfully applies and re-audits the correction. Normal application startup remains not approved. Phase 51G-C remains blocked. The only recommended next phase is Phase 51G-BI-R2 — Explicit Authoritative Corrective Apply + Repeat Post-Application Audit.
+
 ## Digital Transformation Post-Application Read-Only Audit — Phase 51G-BI-PA
 
 Phase 51G-BI-PA is complete as a read-only audit implementation, but the authoritative database audit result is **FAIL**.

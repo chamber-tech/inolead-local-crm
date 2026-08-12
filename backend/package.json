@@ -19,6 +19,9 @@
     "test:new-battlefield-intake": "tsx --test src/tests/newBattlefieldIntake.test.ts",
     "test:digital-transformation-data-foundation": "tsx --test src/tests/digitalTransformationDataFoundation.test.ts",
     "test:digital-transformation:post-application-audit": "tsx --test src/tests/digitalTransformationPostApplicationAudit.test.ts",
+    "test:digital-transformation:corrective-remediation": "tsx --test src/tests/digitalTransformationCorrectiveRemediation.test.ts",
+    "test:digital-transformation:corrective-legacy-validation": "tsx --test src/tests/digitalTransformationCorrectiveLegacyCopyValidation.test.ts",
+    "validate:digital-transformation:corrective-legacy-copy": "tsx src/scripts/validateDigitalTransformationCorrectiveLegacyCopy.ts",
     "audit:digital-transformation:post-application": "tsx src/scripts/auditDigitalTransformationPostApplication.ts",
     "validate:battlefields:legacy-copy": "tsx src/scripts/validateBattlefieldsLegacyCopy.ts",
     "ai:smoke": "tsx src/scripts/aiProviderSmoke.ts"
