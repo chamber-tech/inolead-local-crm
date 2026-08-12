@@ -22,6 +22,7 @@
     "test:digital-transformation:corrective-remediation": "tsx --test src/tests/digitalTransformationCorrectiveRemediation.test.ts",
     "test:digital-transformation:corrective-legacy-validation": "tsx --test src/tests/digitalTransformationCorrectiveLegacyCopyValidation.test.ts",
     "test:digital-transformation:corrective-authoritative-apply": "tsx --test src/tests/digitalTransformationCorrectiveAuthoritativeApply.test.ts",
+    "test:digital-transformation:startup-registration": "tsx --test src/tests/digitalTransformationStartupRegistration.test.ts",
     "apply:digital-transformation:corrective-authoritative": "tsx src/scripts/applyDigitalTransformationCorrectiveAuthoritative.ts",
     "validate:digital-transformation:corrective-legacy-copy": "tsx src/scripts/validateDigitalTransformationCorrectiveLegacyCopy.ts",
     "audit:digital-transformation:post-application": "tsx src/scripts/auditDigitalTransformationPostApplication.ts",

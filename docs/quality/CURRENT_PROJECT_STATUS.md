@@ -2,21 +2,21 @@
 
 This file is the current operational documentation entry point for InoLead.
 
-## Authoritative Corrective Apply Gate — Phase 51G-BI-R2 Step 1
+## Authoritative Corrective Apply and Startup Registration — Phase 51G-BI-R2
 
-Status: **AWAITING_EXPLICIT_AUTHORITATIVE_APPLY**.
+Status: **PASS_WITH_PREEXISTING_FK_DEBT**.
 
-- Dedicated backend-only apply tooling is complete and imports neither the global database nor global migration runner.
-- Mutation requires the exact approved source and exact confirmation token `APPLY_51G_BI_R2_TO_AUTHORITATIVE_DB`.
-- Read-only preconditions enforce original/corrective markers, all schema and Capability conditions, zero runtime BI rows, null/zero InoFit state, `ok` integrity, and the exact historical FK baseline of 15.
-- The workflow creates an SQLite online recovery backup outside the repository, rehearses and audits the copy, rechecks concurrent changes, applies the validated corrective function, and proves the exact post-apply delta.
-- Failed rehearsal or concurrent change causes zero source mutation and removes the copy. Post-commit verification failure never auto-restores and retains the recovery backup for manual review. Successful verification removes it.
-- Disposable apply-wrapper tests pass, including already-applied no-op and retained-backup failure behavior.
-- Fresh real-copy rehearsal returned `PASS_WITH_PREEXISTING_FK_DEBT`; all authority digests matched, the allowed semantic delta was exactly 36, integrity was `ok`, FK debt stayed 15 with zero new debt, and the copy was removed.
-- The authoritative apply command was **not executed**. Authoritative mutation count is zero.
-- Corrective migration remains absent from normal startup registration. The app was not started.
+- The human operator explicitly ran the guarded authoritative command. It returned `applied: true`, authoritative mutation count 1, original marker 1, corrective marker 1, successful rehearsal and post-apply audit, preserved authority/non-semantic digests, exactly 36 approved semantic deltas, and 12/12 exact semantic matches.
+- The SQLite online recovery backup was created outside the repository and removed only after complete verification.
+- Two independent Step-2 read-only authoritative audits returned `PASS_WITH_PREEXISTING_FK_DEBT`. All 20 tables and required relation enforcement are present; runtime Digital Transformation rows are zero; InoFit current-pointer and CAS violations are zero; SQLite integrity is `ok`.
+- The Step-2 invocation took the verified `ALREADY_APPLIED` path with `applied: false` and authoritative mutation count zero.
+- Corrective migration `2026-08-13-digital-transformation-data-foundation-corrective-v1` is registered exactly once immediately after original migration `2026-08-08-digital-transformation-data-foundation-v1`. Disposable registration tests cover current already-applied, fresh corrected, old-applied, and unsafe refusal behavior.
+- The original issued migration and corrective migration semantics remain unchanged. Future repairs to applied databases must use a new guarded additive migration ID, never edits to an already-issued migration.
+- Historical FK debt remains exactly 15: five each in `b3_analysis`, `inofit_offers_legacy`, and `p3_analysis`. BI-related and newly introduced FK debt remain zero.
+- The original BI-PA audit remains historically `FAIL`; R2 remediation supersedes its operational block without rewriting that result. The pre-original-application preservation proof remains unavailable because the marker predated BI-V.
+- Normal startup is **APPROVED**. Phase 51G-C is **UNBLOCKED**, but not implemented.
 
-The authoritative BI-PA state therefore remains FAIL, normal startup remains blocked, and Phase 51G-C remains blocked. The next action is the explicit human-operated R2 apply command followed by its built-in repeat audit; do not claim R2 PASS before that succeeds.
+The next recommended bounded phase is Phase 51G-C — Governed Transformation Intelligence Runtime Foundation, beginning with a fresh source and command-safety review.
 
 ## Corrective Remediation Real-Copy Validation — Phase 51G-BI-R1
 
@@ -34,7 +34,7 @@ Phase 51G-BI-R1 status is **PASS — READY_FOR_AUTHORITATIVE_APPLY**.
 - The disposable copy was removed. Source main hash/size/mtime and WAL were unchanged; an existing SHM coordination sidecar changed under the narrow approved warning-only policy.
 - No frontend, route, AI/provider, external integration, Stage, Content Quality, `WebAdress`, or compatibility behavior changed. AWS Bedrock remains reserved/pending.
 
-The authoritative BI-PA state remains **FAIL** until Phase 51G-BI-R2 is explicitly approved and successfully applies and re-audits the correction. Normal application startup remains not approved. Phase 51G-C remains blocked. The only recommended next phase is Phase 51G-BI-R2 — Explicit Authoritative Corrective Apply + Repeat Post-Application Audit.
+At R1 completion, the authoritative BI-PA state still remained **FAIL**, normal startup was not approved, and Phase 51G-C was blocked pending R2. The finalized R2 section above now supersedes that operational block while preserving this historical R1 status.
 
 ## Digital Transformation Post-Application Read-Only Audit — Phase 51G-BI-PA
 
@@ -52,7 +52,7 @@ Phase 51G-BI-PA is complete as a read-only audit implementation, but the authori
 
 The pre-application preservation proof is unavailable because the authoritative database already carried the BI migration marker before Phase 51G-BI-V began.
 
-Normal application startup is not approved by this audit. The next recommended phase is a separately scoped guarded, additive corrective remediation phase for the already-applied schema and Capability seed, followed by a repeat of Phase 51G-BI-PA. Do not begin Phase 51G-C until that repeat audit passes.
+At the time of this audit, normal application startup was not approved and corrective remediation plus a repeat audit were required before Phase 51G-C. Finalized R2 now supersedes that operational block without changing BI-PA's historical `FAIL` result.
 
 ## Digital Transformation Additive Data Foundation — Phase 51G-BI
 

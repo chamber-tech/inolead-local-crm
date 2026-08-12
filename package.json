@@ -28,6 +28,7 @@
     "test:digital-transformation:corrective-remediation": "npm run test:digital-transformation:corrective-remediation --workspace backend",
     "test:digital-transformation:corrective-legacy-validation": "npm run test:digital-transformation:corrective-legacy-validation --workspace backend",
     "test:digital-transformation:corrective-authoritative-apply": "npm run test:digital-transformation:corrective-authoritative-apply --workspace backend",
+    "test:digital-transformation:startup-registration": "npm run test:digital-transformation:startup-registration --workspace backend",
     "apply:digital-transformation:corrective-authoritative": "npm run apply:digital-transformation:corrective-authoritative --workspace backend --",
     "validate:digital-transformation:corrective-legacy-copy": "npm run validate:digital-transformation:corrective-legacy-copy --workspace backend --",
     "audit:digital-transformation:post-application": "npm run audit:digital-transformation:post-application --workspace backend --",
