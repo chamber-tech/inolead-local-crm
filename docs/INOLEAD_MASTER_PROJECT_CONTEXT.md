@@ -1,5 +1,15 @@
 # InoLead Master Project Context
 
+## Phase 51G-BI-PA — Post-Application Read-Only Integrity Audit
+
+Phase 51G-BI-PA adds a backend-only, sanitized, strictly read-only auditor for the explicitly approved authoritative SQLite database. The audit opens only the supplied file with `fileMustExist`, read-only mode, `query_only`, and foreign-key enforcement; it neither imports the runtime database nor starts the application or invokes a migration. Phase 51G-BI-V remains precondition-blocked because the authoritative database already contained marker `2026-08-08-digital-transformation-data-foundation-v1` before that validation began.
+
+The real audit result is **FAIL**, despite the marker being present exactly once, all 20 BI tables and both InoFit compatibility columns being present, prohibited backfill counts being zero, legacy-compatible InoFit pointers being intact, authority sanity aggregates being clean, SQLite integrity being `ok`, and no BI-related foreign-key debt being found. The already-applied schema lacks the corrected composite Strategy Version–Opportunity, Map Version–Capability Library, and same-Company promotion relations. Its 12 deterministic Capability definitions contain structurally valid JSON arrays, but all three semantic arrays are empty for every definition. The current 15 foreign-key violations remain confined to the known historical tables `b3_analysis`, `inofit_offers_legacy`, and `p3_analysis`, five per table.
+
+The pre-application preservation proof is unavailable because the authoritative database already carried the BI migration marker before Phase 51G-BI-V began.
+
+This phase performs no schema or data repair and does not approve normal application startup against the audited database. A separately scoped guarded, additive corrective remediation phase must reconcile the already-applied pre-corrective schema and seed, preserve existing records, and then repeat this read-only audit before Phase 51G-C can begin. Detailed evidence is recorded in `docs/quality/51gbipa_digital_transformation_post_application_read_only_audit_report.md`.
+
 ## Phase 51G-BI — Digital Transformation Data Foundation
 
 Phase 51G-BI implements migration `2026-08-08-digital-transformation-data-foundation-v1` after the current notification-state migration. The migration is guarded, additive, transactional, idempotent, second-run safe, and no-backfill. It creates the approved versioned Commercial Strategy, Capability Library, Industry Classification/Playbook, Company Transformation Map, Initiative/Claim/Evidence, promotion, InoFit Version, Artifact Version provenance, and Communication Event provenance structures. Existing `companies`, `opportunities`, `opportunity_leads`, `inofit_offers`, Artifact tables, `communication_events`, `source_evidence`, `content_quality_checks`, and BattleFields remain authoritative.

@@ -2,6 +2,24 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Digital Transformation Post-Application Read-Only Audit — Phase 51G-BI-PA
+
+Phase 51G-BI-PA is complete as a read-only audit implementation, but the authoritative database audit result is **FAIL**.
+
+- The authoritative database was opened only through the explicit source argument in read-only, file-must-exist, `query_only`, foreign-key-enabled mode. The application was not started and no migration function was called.
+- Migration marker `2026-08-08-digital-transformation-data-foundation-v1` exists exactly once. All 20 BI tables and both InoFit extension columns are present.
+- The applied database is missing three corrected structural contracts: Strategy Version–Opportunity exact relation, Map Version–Capability Library exact relation, and same-Company Initiative promotion relation.
+- The deterministic Capability seed has one draft version, zero active versions, 12 exact keys, and structurally valid JSON, but the semantic arrays are empty for all 12 definitions; the corrected non-empty semantic seed is therefore not present.
+- All 18 prohibited migration-time backfill tables are empty. All 271 existing InoFit rows retain null current-version pointers and zero version CAS values.
+- Current-authority sanity aggregates are zero and `PRAGMA integrity_check` is `ok`.
+- Foreign-key debt totals 15: `b3_analysis` 5, `inofit_offers_legacy` 5, and `p3_analysis` 5. No violation involves a BI table or BI-added relation.
+- No SQLite schema or data, runtime behavior, provider route, external integration, Stage authority, Content Quality authority, `WebAdress`, or legacy route was changed. AWS Bedrock remains reserved/pending.
+- Phase 51G-BI-V remains precondition-blocked because the authoritative database already carried the migration marker; it must not be rewritten as PASS.
+
+The pre-application preservation proof is unavailable because the authoritative database already carried the BI migration marker before Phase 51G-BI-V began.
+
+Normal application startup is not approved by this audit. The next recommended phase is a separately scoped guarded, additive corrective remediation phase for the already-applied schema and Capability seed, followed by a repeat of Phase 51G-BI-PA. Do not begin Phase 51G-C until that repeat audit passes.
+
 ## Digital Transformation Additive Data Foundation — Phase 51G-BI
 
 Phase 51G-BI implements the approved Phase 51G-B persistence contract through migration `2026-08-08-digital-transformation-data-foundation-v1`.

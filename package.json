@@ -24,6 +24,8 @@
     "test:entity-context": "npm run test:entity-context --workspace backend && tsx --test frontend/src/tests/entityContext.contracts.test.ts",
     "test:new-battlefield-intake": "npm run test:new-battlefield-intake --workspace backend && tsx --test frontend/src/tests/newBattlefieldIntake.contracts.test.ts",
     "test:digital-transformation-data-foundation": "npm run test:digital-transformation-data-foundation --workspace backend",
+    "test:digital-transformation:post-application-audit": "npm run test:digital-transformation:post-application-audit --workspace backend",
+    "audit:digital-transformation:post-application": "npm run audit:digital-transformation:post-application --workspace backend --",
     "validate:battlefields:legacy-copy": "npm run validate:battlefields:legacy-copy --workspace backend --",
     "validate:phase6": "npm run build --workspace backend && node scripts/validate-phase6.mjs",
     "ai:smoke": "npm run ai:smoke --workspace backend --",

@@ -1,6 +1,6 @@
 # InoLead Quality Reports Index
 
-Updated: 2026-08-12
+Updated: 2026-08-13
 
 This file is the navigation index for historical phase reports.
 
@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51G-BI-PA | `51gbipa_digital_transformation_post_application_read_only_audit_report.md` | Digital Transformation Post-Application Read-Only Integrity Audit |
 | 51G-BI | `51gbi_digital_transformation_additive_migration_implementation_report.md` | Digital Transformation Additive Migration Implementation & Disposable Validation |
 | 51H-C2 | `51hc2_new_battlefield_intake_overlay_composer_adapters_report.md` | New BattleField Intake Overlay & Composer Adapters |
 | 51H-C1 | `51hc1_shared_person_company_context_report.md` | Shared Person & Company Context Architecture and Runtime Convergence |
