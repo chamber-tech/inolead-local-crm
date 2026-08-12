@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51G-BI-R2 Step 1 | `51gbir2_digital_transformation_authoritative_corrective_apply_report.md` | Authoritative Corrective Apply Tooling, Final Rehearsal & Explicit Apply Gate |
 | 51G-BI-R1 | `51gbir1_digital_transformation_corrective_remediation_real_copy_validation_report.md` | Digital Transformation Corrective Remediation & Real-Copy Validation |
 | 51G-BI-PA | `51gbipa_digital_transformation_post_application_read_only_audit_report.md` | Digital Transformation Post-Application Read-Only Integrity Audit |
 | 51G-BI | `51gbi_digital_transformation_additive_migration_implementation_report.md` | Digital Transformation Additive Migration Implementation & Disposable Validation |

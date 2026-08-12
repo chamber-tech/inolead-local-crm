@@ -1,5 +1,11 @@
 # InoLead Master Project Context
 
+## Phase 51G-BI-R2 Step 1 — Authoritative Apply Gate
+
+Phase 51G-BI-R2 Step 1 implements dedicated authoritative corrective-apply tooling without applying it. The CLI requires the exact approved database path plus strong token `APPLY_51G_BI_R2_TO_AUTHORITATIVE_DB`; it performs a read-only baseline, creates an SQLite online recovery backup outside the repository, rehearses the exact R1 migration and audit on that copy, detects concurrent source changes, applies only through the supplied corrective function, and verifies post-apply audit, exact authority digests, the 36 allowed semantic deltas, integrity, and the known FK baseline. Successful verification removes the backup; post-commit verification failure retains it and never auto-restores. A valid already-applied state returns a zero-mutation result.
+
+Fresh disposable tests and a fresh real-copy rehearsal pass. The rehearsal returned `PASS_WITH_PREEXISTING_FK_DEBT`, with 12 exact semantic matches, unchanged authority digests, 15/15/15 historical FK debt, zero new debt, `ok` integrity, unchanged source main/WAL, and removed copy. The apply command was deliberately not executed, the authoritative mutation count remains zero, and corrective startup registration remains absent. Step 1 status is `AWAITING_EXPLICIT_AUTHORITATIVE_APPLY`; normal startup and Phase 51G-C remain blocked until the human-operated apply and repeat authoritative audit complete.
+
 ## Phase 51G-BI-R1 — Corrective Remediation and Real-Copy Validation
 
 Phase 51G-BI-R1 implements corrective migration `2026-08-13-digital-transformation-data-foundation-corrective-v1` without registering it in normal startup and without applying it to the authoritative database. The issued original migration `2026-08-08-digital-transformation-data-foundation-v1` is frozen and unchanged. The corrective path is guarded, additive, transactional, idempotent, no-delete, and no-table-rebuild; it repairs only the three approved semantic arrays of the exact 12 migration-owned draft Capability definitions and adds deterministic compatibility triggers for the cross-version and review-first invariants missing from the old-applied schema.

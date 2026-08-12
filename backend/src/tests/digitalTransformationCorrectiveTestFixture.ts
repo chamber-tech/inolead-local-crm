@@ -49,7 +49,11 @@ export function createCorrectiveFixture(options: { oldApplied?: boolean; histori
   if (options.oldApplied) makeOldAppliedDrift(database);
   if (options.historicalDebt) {
     database.pragma("foreign_keys=OFF");
-    database.exec("INSERT INTO p3_analysis VALUES(1,999901);INSERT INTO b3_analysis VALUES(1,999902);INSERT INTO inofit_offers_legacy VALUES(1,999903);");
+    for (let id=1; id<=5; id+=1) {
+      database.prepare("INSERT INTO p3_analysis VALUES(?,?)").run(id,999900+id);
+      database.prepare("INSERT INTO b3_analysis VALUES(?,?)").run(id,999910+id);
+      database.prepare("INSERT INTO inofit_offers_legacy VALUES(?,?)").run(id,999920+id);
+    }
     database.pragma("foreign_keys=ON");
   }
   database.close();

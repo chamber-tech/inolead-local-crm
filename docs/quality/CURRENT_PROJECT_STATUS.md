@@ -2,6 +2,22 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Authoritative Corrective Apply Gate — Phase 51G-BI-R2 Step 1
+
+Status: **AWAITING_EXPLICIT_AUTHORITATIVE_APPLY**.
+
+- Dedicated backend-only apply tooling is complete and imports neither the global database nor global migration runner.
+- Mutation requires the exact approved source and exact confirmation token `APPLY_51G_BI_R2_TO_AUTHORITATIVE_DB`.
+- Read-only preconditions enforce original/corrective markers, all schema and Capability conditions, zero runtime BI rows, null/zero InoFit state, `ok` integrity, and the exact historical FK baseline of 15.
+- The workflow creates an SQLite online recovery backup outside the repository, rehearses and audits the copy, rechecks concurrent changes, applies the validated corrective function, and proves the exact post-apply delta.
+- Failed rehearsal or concurrent change causes zero source mutation and removes the copy. Post-commit verification failure never auto-restores and retains the recovery backup for manual review. Successful verification removes it.
+- Disposable apply-wrapper tests pass, including already-applied no-op and retained-backup failure behavior.
+- Fresh real-copy rehearsal returned `PASS_WITH_PREEXISTING_FK_DEBT`; all authority digests matched, the allowed semantic delta was exactly 36, integrity was `ok`, FK debt stayed 15 with zero new debt, and the copy was removed.
+- The authoritative apply command was **not executed**. Authoritative mutation count is zero.
+- Corrective migration remains absent from normal startup registration. The app was not started.
+
+The authoritative BI-PA state therefore remains FAIL, normal startup remains blocked, and Phase 51G-C remains blocked. The next action is the explicit human-operated R2 apply command followed by its built-in repeat audit; do not claim R2 PASS before that succeeds.
+
 ## Corrective Remediation Real-Copy Validation — Phase 51G-BI-R1
 
 Phase 51G-BI-R1 status is **PASS — READY_FOR_AUTHORITATIVE_APPLY**.
