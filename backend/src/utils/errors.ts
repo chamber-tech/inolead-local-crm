@@ -1,17 +1,17 @@
 import type { ErrorRequestHandler } from "express";
 import { logSync } from "../db";
 
-export const apiErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+export function createApiErrorHandler(writeLog:typeof logSync=logSync):ErrorRequestHandler{return(error, _req, res, _next) => {
   const candidate = isErrorRecord(error) ? error : {};
   const explicitStatus = Number(candidate.status || 0);
-  const status = [400, 404, 409, 422].includes(explicitStatus)
+  const status = [400, 404, 409, 422, 500].includes(explicitStatus)
     ? explicitStatus
     : candidate.name === "ZodError" ? 422 : 400;
   const code = typeof candidate.code === "string" && candidate.code.trim()
     ? candidate.code.trim().slice(0, 80)
     : status === 422 ? "VALIDATION_ERROR" : "REQUEST_FAILED";
   const message = safeErrorMessage(error);
-  logSync("api.error", "error", message);
+  if (candidate.name !== "DigitalTransformationRuntimeError") writeLog("api.error", "error", message);
   res.status(status).json({
     ok: false,
     error: {
@@ -20,7 +20,8 @@ export const apiErrorHandler: ErrorRequestHandler = (error, _req, res, _next) =>
       details: status === 422 ? safeValidationIssues(candidate.issues) : undefined
     }
   });
-};
+};}
+export const apiErrorHandler=createApiErrorHandler();
 
 function isErrorRecord(value: unknown): value is Record<string, unknown> & { name?: unknown; message?: unknown; issues?: unknown } {
   return Boolean(value && typeof value === "object");

@@ -2,6 +2,27 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Governed Transformation Typed Read Runtime — Phase 51G-C1
+
+Status: **PASS**.
+
+- A backend-only, supplied-database read store, typed domain/presentation models, deterministic service, and exactly 12 approved GET routes now project the governed Digital Transformation authorities.
+- Capability, Industry, reviewed Classification, Playbook, Strategy, Map, Initiative, Claim/Evidence, planning, and exact BattleField context reads use existing authorities only.
+- Persistence JSON is parsed and type-validated in the backend. Raw `*_json`, provenance/provider/actor payloads, malformed source content, and `[object Object]` are not API output.
+- Exact Company, Opportunity, Map, current pointer, InoFit, Proposal provenance, and BattleField identity scoping is enforced. There is no first/latest/title/free-text inference.
+- Reviewed Industry identity always comes from `industry_taxonomy`, not the Classification Version row; reviewed null Industry remains distinct and valid.
+- Initiative arbitrary confidence persistence is not public API. Only Map confidence uses the approved bounded label/factors presentation.
+- BattleField context validates all five exact identity conditions: Lead exists, Company exists, Opportunity exists, Opportunity belongs to Company, and `opportunity_leads` contains the exact relation.
+- Current Opportunity InoFit reads retain their exact immutable Map and Initiative provenance, including a superseded historical Map after the Company current Map advances; impossible cross-scope chains fail safely.
+- Legitimate authority absence is typed 200 state; reviewed `unknown` is preserved; missing exact entities are 404; corrupted authoritative contracts are sanitized 500 errors.
+- List pagination defaults to 20 and is capped at 50 with deterministic ID tie-breakers.
+- Disposable tests prove zero database mutation, zero Communication Event/Action Request creation, no Stage/lifecycle write, and no AI/provider dependency. A real read-only smoke confirmed draft Capability v1, no active version, and empty governed runtime authorities.
+- No migration, schema, authoritative SQLite, frontend, AI/provider, Proposal/Outreach, Initiative promotion, InoFit adoption, Decision Presentation, `WebAdress`, or legacy compatibility behavior changed.
+
+Not implemented: governance mutation commands, AI generation, Transformation UI, Proposal/Outreach integration, Initiative promotion, and Decision Presentation. Phase 51G-C is not complete as a whole.
+
+The next recommended phase is Phase 51G-C2 — Governed Transformation Review & Publication Commands.
+
 ## Authoritative Corrective Apply and Startup Registration — Phase 51G-BI-R2
 
 Status: **PASS_WITH_PREEXISTING_FK_DEBT**.
