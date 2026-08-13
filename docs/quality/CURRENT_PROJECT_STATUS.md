@@ -2,6 +2,23 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Explicit Initiative Promotion & Governed Adoption Foundation — Phase 51G-C3
+
+Status: **PASS**.
+
+- Exactly one new backend mutation route, `POST /api/digital-transformation/initiatives/:initiativeId/promote`, implements explicit strong-confirmed Initiative promotion.
+- Promotion requires an exact candidate Initiative on the Company's exact current reviewed Map, exact Map aggregate CAS, no prior immutable promotion, and exact Company equality.
+- Existing-Opportunity mode requires the exact Opportunity and unchanged status plus its exact current reviewed `direct_customer` Strategy authority; it changes no Opportunity fields.
+- Create mode explicitly creates one normal same-Company Opportunity with `discovery` / `open`, reviewed Strategy Version 1 `direct_customer` from `explicit_promotion_creation`, and Strategy authority row version 1 as declared deterministic consequences of the same strong confirmation.
+- Optional Lead linking uses one exact existing Lead and `opportunity_leads`, preserves `leads.primary_company_id`, and rejects stale or differing existing relations rather than overwriting them.
+- Existing `transformation_initiative_opportunity_links` stores immutable provenance and existing `battlefield_command_audit` remains idempotency authority. Audit lookup is transaction-first; exact replay remains valid after later state changes.
+- Disposable tests prove complete rollback after create-mode Opportunity, Strategy, authority, and Lead-link work, with no orphan promotion or audit.
+- No schema/migration or authoritative SQLite mutation occurred. No BattleField, Communication Event, Action Request/attempt, InoFit Version, frontend, AI/provider call, external mutation, or existing Opportunity Stage/status/title change occurred.
+
+Still not implemented: Opportunity InoFit adoption/materialization, Company or Lead Entry InoFit version adoption, Proposal/Outreach provenance or generation, AI drafting, Transformation UI, and Decision Presentation. Phase 51G-C remains incomplete as a whole.
+
+The next recommended phase is Phase 51G-C4 — Opportunity InoFit Adoption & Version Materialization.
+
 ## Governed Transformation Review & Publication Commands — Phase 51G-C2
 
 Status: **PASS**.

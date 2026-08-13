@@ -1,5 +1,15 @@
 # InoLead Master Project Context
 
+## Phase 51G-C3 — Explicit Initiative Promotion & Governed Adoption Foundation
+
+Phase 51G-C3 implements exactly one backend mutation route: `POST /api/digital-transformation/initiatives/:initiativeId/promote`. The command requires strong explicit confirmation and promotes one exact candidate Initiative from the Company's exact current reviewed Transformation Map either to one explicitly identified same-Company existing Opportunity or to one explicitly confirmed new normal Opportunity. It never chooses by title, first/latest row, free text, score, or AI.
+
+Existing-Opportunity promotion requires an exact current reviewed `direct_customer` Commercial Strategy and changes no Opportunity field. Create mode atomically creates one Opportunity with `stage = discovery` and `status = open`, one reviewed Strategy Version 1 with source `explicit_promotion_creation`, and its current Strategy authority at row version 1; this deterministic consequence is authorized by an explicit `strategy.value = direct_customer` payload under the same strong confirmation. An optional exact Lead link uses `opportunity_leads`, never changes `leads.primary_company_id`, and never silently rewrites an existing relation.
+
+Immutable business provenance is recorded in existing `transformation_initiative_opportunity_links`; `initiative_id` remains the one-Initiative/one-promotion constraint, and `battlefield_command_audit` remains command idempotency authority. Audit lookup is the first authoritative operation inside the supplied-database transaction, so an exact retry replays the recorded receipt even after later state changes. Opportunity/Strategy/Lead-link creation, promotion provenance, and audit commit or roll back together.
+
+C3 adds no schema, migration, authoritative SQLite mutation during QA, frontend, provider/AI execution, BattleField, Action Request, Timeline event, InoFit Version, external action, or existing Opportunity Stage/status/title mutation. Phase 51G-C remains incomplete. Opportunity InoFit adoption/materialization is deferred to Phase 51G-C4.
+
 ## Phase 51G-C2 — Governed Transformation Review & Publication Commands
 
 Phase 51G-C2 implements the backend-only, explicitly confirmed governance command runtime over the existing Digital Transformation persistence. Exactly eight POST routes review immutable Opportunity Commercial Strategy and Company Industry Classification versions, publish/deprecate governed Capability Library and Industry Playbook versions, review Company Transformation Maps through deterministic Content Quality, and archive exact draft or superseded Map Versions.

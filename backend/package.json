@@ -25,6 +25,7 @@
     "test:digital-transformation:startup-registration": "tsx --test src/tests/digitalTransformationStartupRegistration.test.ts",
     "test:digital-transformation:runtime-read": "tsx --test src/tests/digitalTransformationRuntimeRead.test.ts",
     "test:digital-transformation:governance-commands": "tsx --test src/tests/digitalTransformationGovernanceCommands.test.ts",
+    "test:digital-transformation:initiative-promotion": "tsx --test src/tests/digitalTransformationInitiativePromotion.test.ts",
     "apply:digital-transformation:corrective-authoritative": "tsx src/scripts/applyDigitalTransformationCorrectiveAuthoritative.ts",
     "validate:digital-transformation:corrective-legacy-copy": "tsx src/scripts/validateDigitalTransformationCorrectiveLegacyCopy.ts",
     "audit:digital-transformation:post-application": "tsx src/scripts/auditDigitalTransformationPostApplication.ts",

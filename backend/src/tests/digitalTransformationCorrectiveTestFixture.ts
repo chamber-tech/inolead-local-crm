@@ -14,7 +14,7 @@ export function createCorrectiveFixture(options: { oldApplied?: boolean; histori
     CREATE TABLE leads(id INTEGER PRIMARY KEY,name TEXT,email TEXT,primary_company_id INTEGER);
     CREATE TABLE companies(id INTEGER PRIMARY KEY,name TEXT,industry TEXT,created_at TEXT,updated_at TEXT,UNIQUE(id));
     CREATE TABLE opportunities(id INTEGER PRIMARY KEY,company_id INTEGER REFERENCES companies(id),title TEXT,description TEXT,stage TEXT,status TEXT,estimated_value REAL,currency TEXT,confidence TEXT,created_at TEXT,updated_at TEXT,UNIQUE(id,company_id));
-    CREATE TABLE opportunity_leads(opportunity_id INTEGER REFERENCES opportunities(id),lead_id INTEGER REFERENCES leads(id),PRIMARY KEY(opportunity_id,lead_id));
+    CREATE TABLE opportunity_leads(opportunity_id INTEGER REFERENCES opportunities(id),lead_id INTEGER REFERENCES leads(id),relationship_role TEXT DEFAULT '',is_primary INTEGER DEFAULT 0,PRIMARY KEY(opportunity_id,lead_id));
     CREATE TABLE battlefields(id INTEGER PRIMARY KEY,lead_id INTEGER REFERENCES leads(id),company_id INTEGER REFERENCES companies(id),opportunity_id INTEGER REFERENCES opportunities(id),lifecycle_stage TEXT,pinned INTEGER,UNIQUE(lead_id,company_id,opportunity_id));
     CREATE TABLE communication_events(id INTEGER PRIMARY KEY,lead_id INTEGER REFERENCES leads(id),company_id INTEGER REFERENCES companies(id),body TEXT);
     CREATE TABLE source_evidence(id INTEGER PRIMARY KEY,company_id INTEGER REFERENCES companies(id),title TEXT,excerpt TEXT);
@@ -33,7 +33,7 @@ export function createCorrectiveFixture(options: { oldApplied?: boolean; histori
     INSERT INTO companies VALUES(2,'SECOND_PRIVATE_COMPANY','legacy','2026-01-01','2026-01-02');
     INSERT INTO opportunities VALUES(1,1,'PRIVATE_OPPORTUNITY','','discovery','open',NULL,'','','2026-01-01','2026-01-02');
     INSERT INTO opportunities VALUES(2,2,'SECOND_PRIVATE_OPPORTUNITY','','discovery','open',NULL,'','','2026-01-01','2026-01-02');
-    INSERT INTO opportunity_leads VALUES(1,1);
+    INSERT INTO opportunity_leads VALUES(1,1,'',0);
     INSERT INTO battlefields VALUES(1,1,1,1,'Preparing',0);
     INSERT INTO communication_events VALUES(1,1,1,'PRIVATE_MESSAGE');
     INSERT INTO source_evidence VALUES(1,1,'PRIVATE_EVIDENCE','PRIVATE_EXCERPT');
