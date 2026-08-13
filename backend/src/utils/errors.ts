@@ -11,7 +11,7 @@ export function createApiErrorHandler(writeLog:typeof logSync=logSync):ErrorRequ
     ? candidate.code.trim().slice(0, 80)
     : status === 422 ? "VALIDATION_ERROR" : "REQUEST_FAILED";
   const message = safeErrorMessage(error);
-  if (candidate.name !== "DigitalTransformationRuntimeError") writeLog("api.error", "error", message);
+  if (candidate.name !== "DigitalTransformationRuntimeError" && candidate.name !== "DigitalTransformationGovernanceError") writeLog("api.error", "error", message);
   res.status(status).json({
     ok: false,
     error: {

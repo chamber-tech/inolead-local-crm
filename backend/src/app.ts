@@ -28,6 +28,7 @@ import { directoryRouter } from "./routes/directory.routes";
 import { entityContextRouter } from "./routes/entityContext.routes";
 import { newBattlefieldIntakeRouter } from "./routes/newBattlefieldIntake.routes";
 import { createDigitalTransformationRouter } from "./routes/digitalTransformation.routes";
+import { createDigitalTransformationGovernanceRouter } from "./routes/digitalTransformationGovernance.routes";
 import { db } from "./db";
 
 export function createApp() {
@@ -67,6 +68,7 @@ export function createApp() {
   app.use("/api", entityContextRouter);
   app.use("/api", newBattlefieldIntakeRouter);
   app.use("/api", createDigitalTransformationRouter(db));
+  app.use("/api", createDigitalTransformationGovernanceRouter(db));
   app.use(apiErrorHandler);
   return app;
 }

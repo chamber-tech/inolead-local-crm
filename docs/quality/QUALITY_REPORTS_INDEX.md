@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51G-C2 | `51gc2_governed_transformation_review_publication_commands_report.md` | Governed Transformation Review & Publication Commands |
 | 51G-C1 | `51gc1_governed_transformation_typed_read_runtime_report.md` | Governed Transformation Intelligence Typed Read Runtime Foundation |
 | 51G-BI-R2 | `51gbir2_digital_transformation_authoritative_corrective_apply_report.md` | Authoritative Corrective Apply, Startup Registration & Final Sign-Off |
 | 51G-BI-R1 | `51gbir1_digital_transformation_corrective_remediation_real_copy_validation_report.md` | Digital Transformation Corrective Remediation & Real-Copy Validation |

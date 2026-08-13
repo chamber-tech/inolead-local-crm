@@ -1,5 +1,17 @@
 # InoLead Master Project Context
 
+## Phase 51G-C2 — Governed Transformation Review & Publication Commands
+
+Phase 51G-C2 implements the backend-only, explicitly confirmed governance command runtime over the existing Digital Transformation persistence. Exactly eight POST routes review immutable Opportunity Commercial Strategy and Company Industry Classification versions, publish/deprecate governed Capability Library and Industry Playbook versions, review Company Transformation Maps through deterministic Content Quality, and archive exact draft or superseded Map Versions.
+
+Every command uses a strict Zod envelope, the existing typed BattleField actor contract, exact one-click or strong confirmation, expected-state CAS, stable canonical idempotency, and `battlefield_command_audit`. Local domain mutation and final audit share one supplied-database SQLite transaction. Replay returns the recorded deterministic receipt; key reuse for a different canonical command returns `IDEMPOTENCY_CONFLICT`. Company/global governance creates no fake BattleField, Action Request, attempt, or Timeline event.
+
+The final C2 corrective pass makes the Audit lookup the first authoritative operation inside every command transaction. Matching retries replay before any current-state validation even after authority or lifecycle advances; blocked Map retries preserve external `MAP_QUALITY_BLOCKED` behavior without another quality check or audit. Capability and Playbook publication perform their exact target, lifecycle, CAS, active replacement, typed persistence, approved-key, Industry, Library, and relational validation inside the same governed transaction before mutation. Map Quality independently blocks broken/cross-Map Claim-to-Initiative relations and every existing Initiative Capability link with a missing or wrong-Map/wrong-Library Initiative or Capability Definition. Invalid governance route identifiers return sanitized `400 INVALID_IDENTIFIER`.
+
+Map review uses existing `content_quality_checks` as the sole quality authority. Exact source references, typed persistence, Initiative title/rationale, Claim types, bounded Evidence snapshots, and exact Map/Capability relationships are deterministic checks. A blocked review atomically records one blocked check and `MAP_REVIEW_BLOCKED` audit while leaving Map lifecycle and pointer unchanged. Passed or warning review records the check, supersedes the exact former reviewed Map, reviews the draft, and CAS-switches the aggregate pointer atomically.
+
+C2 adds no schema or migration and does not mutate the authoritative database during QA. It adds no frontend, AI/provider call, external mutation, Initiative promotion, InoFit adoption, Proposal/Outreach generation, Opportunity Stage change, BattleField lifecycle change, Action Request, or Timeline event. Phase 51G-C remains incomplete; the next bounded phase is 51G-C3 for Explicit Initiative Promotion & Governed Adoption Foundation.
+
 ## Phase 51G-C1 — Governed Transformation Intelligence Typed Read Runtime
 
 Phase 51G-C1 implements the first read-only runtime over the approved Digital Transformation persistence authorities. A dedicated supplied-database Store performs deterministic queries; a typed Service validates persistence JSON and assembles camelCase presentation contracts; and a dedicated Router exposes exactly the 12 approved GET endpoints for Capability Library, Industry/Playbooks, Company Classification/Maps, Opportunity Strategy/planning, and exact BattleField Transformation context.

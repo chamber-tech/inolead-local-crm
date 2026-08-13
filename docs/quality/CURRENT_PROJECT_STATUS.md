@@ -2,6 +2,25 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Governed Transformation Review & Publication Commands — Phase 51G-C2
+
+Status: **PASS**.
+
+- Exactly eight backend POST commands now implement explicit Commercial Strategy review, Industry Classification review, Capability publish/deprecate, Playbook publish/deprecate, deterministic Transformation Map review, and Map archive.
+- Strategy and Classification changes append immutable reviewed versions, CAS-switch their exact current pointers, increment authority `row_version` once, preserve reviewed `unknown`, and retain legacy Opportunity Stage and `companies.industry` unchanged.
+- Capability and Playbook publication/deprecation require strong confirmation, exact active replacement identity, typed persisted content, exact Industry/Library scope, and preserve all historical definitions and references.
+- Map review requires one-click confirmation and exact Company, aggregate, draft, Classification, Playbook, Library, Initiative, Claim, and Evidence scope. It uses existing `content_quality_checks` with `passed`, `warning`, or `blocked`; no Boolean quality authority was introduced.
+- Blocked Map review records exactly one blocked quality check and one `MAP_REVIEW_BLOCKED` command audit atomically while preserving the draft, prior reviewed Map, and current pointer. Replay adds no second record.
+- Successful Map review records quality, supersedes the exact prior current Map, reviews the exact draft, and CAS-switches the aggregate pointer atomically. Archive allows only exact draft or superseded versions and never guesses or moves the current pointer.
+- Every command uses the existing actor contract, exact confirmation, expected-state CAS, stable canonical idempotency, deterministic receipts, and `battlefield_command_audit` in one local transaction.
+- The final corrective pass rechecks idempotency as the first authoritative operation inside every command transaction, before current-state validation. Replay remains deterministic after later authority/lifecycle changes, including blocked Map replay with no duplicate Quality or audit.
+- Capability and Playbook publication validation now shares the mutation transaction. Map Quality explicitly blocks cross-Map or missing Claim-to-Initiative relations and broken existing Initiative Capability links, including missing Capability Definitions. Invalid path IDs return `400 INVALID_IDENTIFIER`.
+- No schema/migration or authoritative SQLite mutation occurred. No Action Request, attempt, Communication Event, fake BattleField, Opportunity Stage, BattleField lifecycle, frontend, AI/provider, or external integration changed.
+
+Still not implemented: Initiative promotion, Opportunity creation from Initiative, InoFit adoption/materialization, Proposal generation, Outreach generation, AI drafting, Transformation UI, and Decision Presentation. Phase 51G-C is not complete as a whole.
+
+The next recommended phase is Phase 51G-C3 — Explicit Initiative Promotion & Governed Adoption Foundation.
+
 ## Governed Transformation Typed Read Runtime — Phase 51G-C1
 
 Status: **PASS**.
