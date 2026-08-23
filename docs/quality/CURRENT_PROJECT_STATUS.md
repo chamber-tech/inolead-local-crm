@@ -2,6 +2,28 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Opportunity InoFit Adoption & Version Materialization — Phase 51G-C4
+
+Status: **PASS**.
+
+- Exactly one new backend route, `POST /api/digital-transformation/opportunities/:opportunityId/inofit/adopt`, adopts explicit human-reviewed content under one-click confirmation.
+- Adoption requires one exact immutable Promotion, exact Opportunity/Company/Initiative/Map chain, a reviewed or superseded source Map, exact Library/Playbook references, and the current reviewed `direct_customer` Strategy with CAS.
+- Existing `inofit_offers` remains current scoped authority and compatibility materialization; `inofit_offer_versions` is immutable history. Every adoption appends one Version, preserves its exact parent Version, switches the pointer, copies offer/confidence, and increments `version_row_version` once.
+- Parent state is now an enforced authority invariant: `current_version_id = NULL` is valid only with `version_row_version = 0`; a governed non-null current pointer requires a positive `version_row_version`. The counter remains optimistic-concurrency state and is not equated with `version_number`.
+- New parents and legacy unversioned parents both adopt Version 1. Legacy text is not fabricated as history. Existing governed parents append Version 2+ without modifying older Versions.
+- Before append, an existing governed current Version receives full exact parent, Opportunity, Company Map/lifecycle, Initiative, Strategy, Capability Library, Playbook, opportunity-scope source-Version, and parent-materialization validation. Corrupted history is rejected and never repaired through pointer movement.
+- Bounded Evidence snapshots come only from the exact Initiative's stored Claim/Evidence snapshots. Backend-owned provenance records exact Promotion, source/current Strategy, Map, Initiative, Library, Playbook, and command source.
+- The immutable Promotion's stored historical Strategy Version is validated against the exact Opportunity before it can enter new Version provenance.
+- Transaction-first idempotency replays before current-state validation, including after later pointer, Strategy, or Map changes. Forced post-Version failure proves complete rollback.
+- Legacy Opportunity InoFit upsert preserves governed parent materialization and returns `governedCurrentPreserved`; Account Automation and staged Lead persistence report `pending_confirmation` and do not claim an overwrite.
+- C1 planning immediately exposes the exact adopted Version/Initiative/Map and retains the historical Map after supersession while rejecting persisted scope/materialization drift.
+- Disposable behavioral tests cover pointer/CAS, cross-parent, cross-Opportunity, Initiative/Map, Strategy, Library/Playbook, source-Version, and Promotion historical-Strategy corruption. C1 and C4 agree on governed-current authority validity, and every rejection proves zero Version append, pointer/CAS movement, audit insertion, or silent repair.
+- No schema/migration or authoritative SQLite mutation occurred. No frontend, AI/provider, Action Request/attempt, Communication Event, BattleField, Opportunity Stage/status change, Proposal, Outreach, or external mutation occurred.
+
+Still not implemented: AI Opportunity InoFit drafting, Company/Lead Entry governed Version adoption, Proposal/Outreach generation and provenance runtime, Transformation UI, and Decision Presentation. Phase 51G-C remains incomplete.
+
+The next phase must be chosen after a fresh source and architecture review; C4 does not invent a numbering-only continuation.
+
 ## Explicit Initiative Promotion & Governed Adoption Foundation — Phase 51G-C3
 
 Status: **PASS**.

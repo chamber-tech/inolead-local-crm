@@ -32,6 +32,7 @@ export function createDigitalTransformationStore(database:Database.Database){
       LEFT JOIN industry_taxonomy i ON i.id=v.industry_id WHERE a.company_id=?`,companyId)||null,
     currentStrategy:(opportunityId:number)=>one(`SELECT a.opportunity_id authorityOpportunityId,a.current_version_id currentVersionId,v.* FROM opportunity_commercial_strategies a
       LEFT JOIN opportunity_commercial_strategy_versions v ON v.id=a.current_version_id WHERE a.opportunity_id=?`,opportunityId)||null,
+    strategyVersion:(id:number)=>one("SELECT id,opportunity_id opportunityId FROM opportunity_commercial_strategy_versions WHERE id=?",id)||null,
     mapAggregates:(companyId:number,page:number,size:number)=>({total:Number(one("SELECT COUNT(*) total FROM company_transformation_maps WHERE company_id=?",companyId)!.total),rows:all(`SELECT m.*,v.version_number currentVersionNumber,v.lifecycle currentStatus FROM company_transformation_maps m
       LEFT JOIN company_transformation_map_versions v ON v.id=m.current_reviewed_version_id WHERE m.company_id=? ORDER BY m.id DESC LIMIT ? OFFSET ?`,companyId,size,(page-1)*size)}),
     currentMapVersion:(companyId:number)=>one(`SELECT m.id authorityMapId,m.company_id authorityCompanyId,m.current_reviewed_version_id currentVersionId,v.* FROM company_transformation_maps m LEFT JOIN company_transformation_map_versions v ON v.id=m.current_reviewed_version_id WHERE m.company_id=? AND m.current_reviewed_version_id IS NOT NULL`,companyId)||null,
@@ -42,7 +43,7 @@ export function createDigitalTransformationStore(database:Database.Database){
     initiativeCapabilityIds:(id:number)=>all("SELECT capability_definition_id id FROM transformation_initiative_capabilities WHERE initiative_id=? ORDER BY capability_definition_id",id).map(r=>Number(r.id)),
     claims:(mapVersionId:number)=>all("SELECT * FROM transformation_claims WHERE map_version_id=? ORDER BY claim_key,id",mapVersionId),
     evidence:(claimId:number)=>all("SELECT * FROM transformation_claim_evidence WHERE claim_id=? ORDER BY id",claimId),
-    currentOpportunityInofit:(opportunityId:number)=>one(`SELECT p.id parentId,p.opportunity_id parentOpportunityId,p.current_version_id currentVersionId,v.* FROM inofit_offers p LEFT JOIN inofit_offer_versions v ON v.id=p.current_version_id
+    currentOpportunityInofit:(opportunityId:number)=>one(`SELECT p.id parentId,p.opportunity_id parentOpportunityId,p.offer parentOffer,p.confidence parentConfidence,p.current_version_id currentVersionId,p.version_row_version parentVersionRowVersion,v.* FROM inofit_offers p LEFT JOIN inofit_offer_versions v ON v.id=p.current_version_id
       WHERE p.scope_type='opportunity' AND p.opportunity_id=?`,opportunityId)||null,
     exactProposal:(opportunityId:number,inofitVersionId:number|null)=>{
       if(!inofitVersionId)return null;

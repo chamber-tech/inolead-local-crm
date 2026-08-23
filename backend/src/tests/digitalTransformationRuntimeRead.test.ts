@@ -131,7 +131,7 @@ function seeds(db:Database.Database){let industryDone=false,strategyDone=false,p
     INSERT INTO transformation_claims(id,map_version_id,initiative_id,claim_key,claim_type,statement) VALUES(3,1,NULL,'unknown','unknown','Unknown');
     INSERT INTO transformation_claim_evidence(id,claim_id,source_evidence_id,source_type_snapshot,title_snapshot,excerpt_snapshot,content_hash) VALUES(1,1,1,'company_site','Evidence','bounded snapshot','hash');`);planningDone=true;};
   const currentInofit=()=>{if(inofitDone)return;fullPlanning();db.exec(`INSERT INTO inofit_offers(id,scope_type,company_id,opportunity_id,offer,confidence,status,current_version_id,version_row_version) VALUES(2,'opportunity',1,1,'Offer','medium','active',NULL,0);
-    INSERT INTO inofit_offer_versions(id,inofit_offer_id,version_number,map_version_id,initiative_id,strategy_version_id,capability_library_version_id,playbook_version_id,opportunity_id) VALUES(1,2,1,1,2,1,1,1,1);
+    INSERT INTO inofit_offer_versions(id,inofit_offer_id,version_number,offer,confidence,map_version_id,initiative_id,strategy_version_id,capability_library_version_id,playbook_version_id,opportunity_id) VALUES(1,2,1,'Offer','medium',1,2,1,1,1,1);
     UPDATE inofit_offers SET current_version_id=1,version_row_version=1 WHERE id=2;`);inofitDone=true;};
   const advanceCurrentMap=()=>{if(mapAdvanced)return;currentInofit();db.exec(`UPDATE company_transformation_map_versions SET lifecycle='superseded' WHERE id=1;
     INSERT INTO company_transformation_map_versions(id,map_id,company_id,version_number,parent_version_id,lifecycle,industry_classification_version_id,playbook_version_id,capability_library_version_id) VALUES(2,1,1,2,1,'reviewed',1,1,1);

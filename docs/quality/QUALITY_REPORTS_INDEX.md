@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51G-C4 | `51gc4_opportunity_inofit_adoption_version_materialization_report.md` | Opportunity InoFit Adoption & Version Materialization |
 | 51G-C3 | `51gc3_explicit_initiative_promotion_governed_adoption_foundation_report.md` | Explicit Initiative Promotion & Governed Adoption Foundation |
 | 51G-C2 | `51gc2_governed_transformation_review_publication_commands_report.md` | Governed Transformation Review & Publication Commands |
 | 51G-C1 | `51gc1_governed_transformation_typed_read_runtime_report.md` | Governed Transformation Intelligence Typed Read Runtime Foundation |

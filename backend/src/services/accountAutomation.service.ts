@@ -133,10 +133,11 @@ export async function runAccountAutomationFromPdf(pdfText: string) {
       if (!opportunity) opportunity = opportunitiesRepo.create({ companyId, title, description: selected.whyFit || "", confidence: fit.confidence || "" });
       opportunityId = Number(opportunity.id);
       opportunitiesRepo.linkLead(opportunityId, leadId, "entry_contact", true);
-      inofitOffersRepo.upsertOpportunity(opportunityId, selected.firstScope || fit.inofitOffer || "", fit.confidence || "");
-      stages.push(stage("opportunity_inofit", reusedOpportunity ? "reused" : "generated", reusedOpportunity
-        ? "Reused a qualified open opportunity and refreshed its scoped InoFit."
-        : "Created a qualified opportunity and saved its scoped InoFit.", [], reusedOpportunity ? [] : [opportunityId], reusedOpportunity ? [opportunityId] : []));
+      const inofitWrite=inofitOffersRepo.upsertOpportunity(opportunityId, selected.firstScope || fit.inofitOffer || "", fit.confidence || "");
+      const governedReason="Governed Opportunity InoFit was preserved. Explicit reviewed adoption is required to create a new Version.";
+      stages.push(stage("opportunity_inofit",inofitWrite.governedCurrentPreserved?"pending_confirmation":reusedOpportunity?"reused":"generated",
+        inofitWrite.governedCurrentPreserved?governedReason:reusedOpportunity?"Reused a qualified open opportunity and refreshed its scoped InoFit.":"Created a qualified opportunity and saved its scoped InoFit.",
+        [],reusedOpportunity?[]:[opportunityId],reusedOpportunity?[opportunityId]:[]));
     } else {
       stages.push(stage("opportunity_inofit", "skipped", "Opportunity evidence or score was not sufficient."));
     }

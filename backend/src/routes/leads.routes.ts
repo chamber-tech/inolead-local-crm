@@ -173,9 +173,11 @@ function completeStagedAutomation(input: any, lead: any) {
       confidence: input.confidence || ""
     });
     opportunitiesRepo.linkLead(Number(opportunity.id), lead.id, "entry_contact", true);
-    inofitOffersRepo.upsertOpportunity(Number(opportunity.id), String(opportunityDraft.firstScope || input.inofitOffer || ""), input.confidence || "");
-    sourceEvidenceRepo.create({ scopeType: "opportunity", ...common, opportunityId: Number(opportunity.id), sourceType: "inofit_evidence", title: "Generated Opportunity InoFit", excerpt: String(opportunityDraft.firstScope || input.inofitOffer || ""), confidence: input.confidence || "" });
-    automationRunsRepo.progress(runId, { stage: "opportunity_inofit", status: "generated", reason: "Saved qualified opportunity and scoped InoFit.", warnings: [], created_entity_ids: [Number(opportunity.id)], reused_entity_ids: [] });
+    const inofitWrite=inofitOffersRepo.upsertOpportunity(Number(opportunity.id), String(opportunityDraft.firstScope || input.inofitOffer || ""), input.confidence || "");
+    if(!inofitWrite.governedCurrentPreserved)sourceEvidenceRepo.create({ scopeType: "opportunity", ...common, opportunityId: Number(opportunity.id), sourceType: "inofit_evidence", title: "Generated Opportunity InoFit", excerpt: String(opportunityDraft.firstScope || input.inofitOffer || ""), confidence: input.confidence || "" });
+    automationRunsRepo.progress(runId,{stage:"opportunity_inofit",status:inofitWrite.governedCurrentPreserved?"pending_confirmation":"generated",
+      reason:inofitWrite.governedCurrentPreserved?"Governed Opportunity InoFit was preserved. Explicit reviewed adoption is required to create a new Version.":"Saved qualified opportunity and scoped InoFit.",
+      warnings:[],created_entity_ids:inofitWrite.governedCurrentPreserved?[]:[Number(opportunity.id)],reused_entity_ids:inofitWrite.governedCurrentPreserved?[Number(opportunity.id)]:[]});
   } else {
     automationRunsRepo.progress(runId, { stage: "opportunity_inofit", status: "skipped", reason: "Opportunity evidence or score was not sufficient.", warnings: [], created_entity_ids: [], reused_entity_ids: [] });
   }

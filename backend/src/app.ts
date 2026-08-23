@@ -30,6 +30,7 @@ import { newBattlefieldIntakeRouter } from "./routes/newBattlefieldIntake.routes
 import { createDigitalTransformationRouter } from "./routes/digitalTransformation.routes";
 import { createDigitalTransformationGovernanceRouter } from "./routes/digitalTransformationGovernance.routes";
 import { createDigitalTransformationPromotionRouter } from "./routes/digitalTransformationPromotion.routes";
+import { createDigitalTransformationInoFitAdoptionRouter } from "./routes/digitalTransformationInoFitAdoption.routes";
 import { db } from "./db";
 
 export function createApp() {
@@ -71,6 +72,7 @@ export function createApp() {
   app.use("/api", createDigitalTransformationRouter(db));
   app.use("/api", createDigitalTransformationGovernanceRouter(db));
   app.use("/api", createDigitalTransformationPromotionRouter(db));
+  app.use("/api", createDigitalTransformationInoFitAdoptionRouter(db));
   app.use(apiErrorHandler);
   return app;
 }
