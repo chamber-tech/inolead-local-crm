@@ -2,6 +2,30 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Governed Transformation Proposal Artifact & Provenance Foundation — Phase 51G-D1
+
+Status: **PASS**.
+
+- Exactly one backend route, `POST /api/digital-transformation/opportunities/:opportunityId/proposals/adopt`, adopts explicit human-reviewed Proposal content under one-click confirmation. It performs no AI generation.
+- Existing `sales_artifacts`, `artifact_versions`, `artifact_exports`, `artifact_version_transformation_provenance`, and `artifact_version_transformation_initiatives` remain the only Proposal, Version, export, and Transformation provenance authorities. No schema or migration changed.
+- The command requires the exact current active governed Opportunity InoFit Version, valid parent pointer/CAS/materialization, current reviewed `direct_customer` Strategy with exact CAS, and exact Strategy equality between current authority and source InoFit.
+- The exact source Map comes from Opportunity InoFit and may be reviewed or superseded. Draft/archived Maps are rejected. Company, Opportunity, Initiative, Map, Capability Library, Playbook, and Strategy corruption is rejected without repair.
+- Included Initiative IDs are explicit, non-empty, and unique. The source selected Initiative is mandatory; every Initiative must be a candidate on the exact Map, and every additional Initiative requires immutable promotion to the same Opportunity.
+- Create mode creates one exact Company-scoped Proposal Artifact and optionally accepts one fully valid exact BattleField without guessing or creation. Existing mode preserves Artifact identity/scope and uses exact pointer/status CAS.
+- Legacy ungoverned Artifact history remains unchanged. D1 appends the first governed Version with the exact prior current Version as parent and does not fabricate historical provenance. Existing governed current Versions require exact equality between parent and current Version `content_json`, `markdown_content`, and `content_format`; drift is rejected without overwrite or repair.
+- Every new Version receives exactly one Transformation provenance row and relational included-Initiative rows. The Artifact becomes `draft_ready`; quality resets to `not_checked` with a null latest check pointer.
+- The single-current rule rejects a second current governed Proposal for the same Opportunity and current InoFit Version. Persisted ambiguity is a data-contract violation in both D1 and C1 planning.
+- `battlefield_command_audit` is transaction-first. Exact replay remains valid after later Artifact, InoFit, Strategy, or Map changes; changed canonical content conflicts. Forced post-provenance failure proves complete rollback.
+- Generic Artifact Version writers now reject manual content edits, outline/draft persistence, section regeneration, and rollback when any governed Transformation Proposal history exists. Null, unprovenanced, cross-Artifact, or provenance-mismatched current pointers cannot return to generic Versioning. Non-governed Artifact history remains compatible.
+- Existing governed Proposal provenance fully validates its historical Opportunity InoFit parent and Version, including exact Opportunity scope, Company, Map, Strategy, Library, Playbook, non-null included selected Initiative, and null `source_opportunity_inofit_version_id`. Empty or over-bounded persisted thesis snapshots are rejected without fabrication.
+- C1 planning immediately returns the exact adopted current Proposal Version. When Opportunity InoFit advances, the older Proposal remains historical but is no longer presented as current for the new InoFit.
+- Disposable tests pass 32/32. Corrective corruption fixtures cover parent Markdown/JSON/format drift, null/unprovenanced/cross-Artifact/mismatched-provenance pointers, sourced historical Opportunity InoFit, and empty thesis; every rejection proves zero repair. All required Transformation, BattleField, Intake, Entity Context, Directory, Today, and IA regressions pass. All mandatory project checks pass.
+- No authoritative SQLite database was opened or mutated. No frontend, provider/AI, Content Quality check, Communication Event, Action Request/attempt, BattleField, Opportunity Stage/status, export, send, or external mutation occurred.
+
+Still not implemented: AI Proposal drafting, governed Lead Entry InoFit adoption, Outreach generation/provenance, Decision Presentation, Transformation UI, Proposal export automation, or Timeline integration.
+
+The next recommended bounded phase is Phase 51G-D2 — Governed Lead Entry InoFit Adoption Foundation, beginning with a fresh source/contract review and remaining upstream of any Outreach implementation.
+
 ## Opportunity InoFit Adoption & Version Materialization — Phase 51G-C4
 
 Status: **PASS**.

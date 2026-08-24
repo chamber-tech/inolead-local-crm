@@ -27,6 +27,7 @@
     "test:digital-transformation:governance-commands": "tsx --test src/tests/digitalTransformationGovernanceCommands.test.ts",
     "test:digital-transformation:initiative-promotion": "tsx --test src/tests/digitalTransformationInitiativePromotion.test.ts",
     "test:digital-transformation:opportunity-inofit-adoption": "tsx --test src/tests/digitalTransformationOpportunityInoFitAdoption.test.ts",
+    "test:digital-transformation:proposal-adoption": "tsx --test src/tests/digitalTransformationProposalAdoption.test.ts",
     "apply:digital-transformation:corrective-authoritative": "tsx src/scripts/applyDigitalTransformationCorrectiveAuthoritative.ts",
     "validate:digital-transformation:corrective-legacy-copy": "tsx src/scripts/validateDigitalTransformationCorrectiveLegacyCopy.ts",
     "audit:digital-transformation:post-application": "tsx src/scripts/auditDigitalTransformationPostApplication.ts",

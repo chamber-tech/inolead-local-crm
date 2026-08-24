@@ -51,6 +51,9 @@ const select = `SELECT a.*, l.name AS lead_name, l.job_title AS lead_role,
   LEFT JOIN brand_assets b ON b.id=a.brand_asset_id`;
 
 export const salesArtifactsRepo = {
+  assertGenericVersioningAllowed(id: number) {
+    artifactVersioningStore.assertGenericVersioningAllowed(id);
+  },
   list() {
     return db.prepare(`${select} ORDER BY a.updated_at DESC, a.id DESC`).all().map(hydrate);
   },
@@ -93,6 +96,7 @@ export const salesArtifactsRepo = {
   updateVersioned(id: number, input: Partial<SalesArtifactInput>, options: ArtifactVersionOptions) {
     const current = this.get(id) as any;
     if (!current) throw new Error("Sales artifact not found.");
+    artifactVersioningStore.assertGenericVersioningAllowed(id);
     const merged = { ...current, ...input };
     const parentVersionId = options.parentVersionId === undefined
       ? current.currentVersionId || this.listVersions(id)[0]?.id || null

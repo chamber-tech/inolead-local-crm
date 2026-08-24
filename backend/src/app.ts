@@ -31,6 +31,7 @@ import { createDigitalTransformationRouter } from "./routes/digitalTransformatio
 import { createDigitalTransformationGovernanceRouter } from "./routes/digitalTransformationGovernance.routes";
 import { createDigitalTransformationPromotionRouter } from "./routes/digitalTransformationPromotion.routes";
 import { createDigitalTransformationInoFitAdoptionRouter } from "./routes/digitalTransformationInoFitAdoption.routes";
+import { createDigitalTransformationProposalAdoptionRouter } from "./routes/digitalTransformationProposalAdoption.routes";
 import { db } from "./db";
 
 export function createApp() {
@@ -73,6 +74,7 @@ export function createApp() {
   app.use("/api", createDigitalTransformationGovernanceRouter(db));
   app.use("/api", createDigitalTransformationPromotionRouter(db));
   app.use("/api", createDigitalTransformationInoFitAdoptionRouter(db));
+  app.use("/api", createDigitalTransformationProposalAdoptionRouter(db));
   app.use(apiErrorHandler);
   return app;
 }

@@ -63,6 +63,7 @@ export function createDigitalTransformationRuntimeService(database:Database.Data
       if(current.initiative_id!==null){const found=map.initiatives.find(i=>i.id===Number(current.initiative_id));if(!found)contract("Current Opportunity InoFit Initiative scope is invalid.");selectedInitiative=found;}
     }else if(mapRow)map=mapDetail(companyId,Number(mapRow.id));
     const proposal=store.exactProposal(opportunityId,opportunityInoFitVersion?.id||null);
+    if(proposal?.ambiguous)contract("Current Transformation Proposal authority is ambiguous.");
     return{opportunityId,companyId,strategy:strategy(opportunityId),industry:classification(companyId),map,selectedInitiative,opportunityInoFitVersion,proposalVersion:proposal?{artifactId:Number(proposal.artifactId),versionId:Number(proposal.versionId)}:null};
   }
   function battlefieldContext(id:number):BattleFieldTransformationContext{const battlefield=store.battlefield(id);if(!battlefield)missing("BATTLEFIELD_NOT_FOUND","BattleField was not found.");if(!battlefield!.identityValid)contract("BattleField identity is invalid.");return{battlefieldId:id,leadId:Number(battlefield!.leadId),...planning(Number(battlefield!.opportunityId))};}

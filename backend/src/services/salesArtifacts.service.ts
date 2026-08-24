@@ -63,6 +63,7 @@ export function createArtifact(input: any) {
 export function updateArtifact(id: number, input: any) {
   const artifact = requireArtifact(id);
   const contentChanged = input.markdownContent !== undefined || input.content !== undefined || input.outline !== undefined;
+  if (contentChanged) salesArtifactsRepo.assertGenericVersioningAllowed(id);
   const updated = contentChanged
     ? (salesArtifactsRepo.updateVersioned(id, input, {
         triggerReason: "manual_edit",
@@ -78,6 +79,7 @@ export function updateArtifact(id: number, input: any) {
 
 export function generateOutline(id: number, input: { userNotes?: string }) {
   const artifact = requireArtifact(id);
+  salesArtifactsRepo.assertGenericVersioningAllowed(id);
   const context = contextFor(artifact.leadId, artifact.companyId, artifact.meetingId, artifact.sourceEventId);
   const outline = buildOutline(artifact, context, input.userNotes || "");
   const updated = salesArtifactsRepo.updateVersioned(id,
@@ -92,6 +94,7 @@ export function generateOutline(id: number, input: { userNotes?: string }) {
 
 export async function generateDraft(id: number, input: { outlineConfirmed?: boolean; userNotes?: string }) {
   const artifact = requireArtifact(id);
+  salesArtifactsRepo.assertGenericVersioningAllowed(id);
   if (deckTypes.has(artifact.artifactType) && artifact.outline?.length && !input.outlineConfirmed && artifact.metadata?.outlineReviewed !== true) {
     throw new Error("Review the deck outline or explicitly confirm it before generating slide content.");
   }
@@ -120,6 +123,7 @@ export async function generateDraft(id: number, input: { outlineConfirmed?: bool
 
 export function regenerateSection(id: number, input: { sectionKey: string; instruction?: string; mode: string }) {
   const artifact = requireArtifact(id);
+  salesArtifactsRepo.assertGenericVersioningAllowed(id);
   if (!artifact.markdownContent) throw new Error("Generate a draft before regenerating sections.");
   const content = { ...artifact.content } as any;
   const key = input.sectionKey;
@@ -196,6 +200,7 @@ export function archiveArtifact(id: number, note = "") {
 }
 
 export function rollbackArtifactVersion(id: number, versionId: number, input: { actor?: string; instruction?: string }) {
+  salesArtifactsRepo.assertGenericVersioningAllowed(id);
   salesArtifactsRepo.rollbackVersion(id, versionId, {
     createdBy: input.actor || "local_user",
     userInstruction: input.instruction || ""

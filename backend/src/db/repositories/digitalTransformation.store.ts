@@ -50,7 +50,7 @@ export function createDigitalTransformationStore(database:Database.Database){
       const rows=all(`SELECT p.artifact_id artifactId,p.artifact_version_id versionId FROM artifact_version_transformation_provenance p
         JOIN sales_artifacts a ON a.id=p.artifact_id AND a.current_version_id=p.artifact_version_id
         WHERE p.opportunity_id=? AND p.opportunity_inofit_version_id=? ORDER BY p.artifact_version_id`,opportunityId,inofitVersionId);
-      return rows.length===1?rows[0]:null;
+      return rows.length===1?rows[0]:rows.length>1?{ambiguous:true}:null;
     }
   };
 }

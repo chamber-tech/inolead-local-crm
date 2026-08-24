@@ -14,7 +14,41 @@ export type SaveArtifactVersionInput = {
   changeNote?: string;
 };
 
+export class DigitalTransformationProposalCompatibilityError extends Error {
+  readonly status = 409;
+  readonly code = "GOVERNED_TRANSFORMATION_PROPOSAL_REQUIRES_EXPLICIT_ADOPTION";
+  constructor() {
+    super("A governed Transformation Proposal is active. Create the next reviewed Transformation Proposal Version through the explicit adoption workflow.");
+    this.name = "DigitalTransformationProposalCompatibilityError";
+  }
+}
+
 export function createArtifactVersioningStore(database: Database.Database) {
+  function assertGenericVersioningAllowed(artifactId: number) {
+    const provenanceTable = database.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='artifact_version_transformation_provenance'").get();
+    if (!provenanceTable) return;
+    const governedHistory = database.prepare(`SELECT 1
+      FROM artifact_version_transformation_provenance p
+      LEFT JOIN artifact_versions v ON v.id=p.artifact_version_id
+      WHERE p.artifact_id=? OR v.artifact_id=? LIMIT 1`).get(artifactId, artifactId);
+    if (!governedHistory) return;
+    const current = database.prepare(`SELECT a.current_version_id currentVersionId,
+      v.artifact_id versionArtifactId,p.artifact_id provenanceArtifactId
+      FROM sales_artifacts a
+      LEFT JOIN artifact_versions v ON v.id=a.current_version_id
+      LEFT JOIN artifact_version_transformation_provenance p ON p.artifact_version_id=a.current_version_id
+      WHERE a.id=?`).get(artifactId) as {
+        currentVersionId: number | null;
+        versionArtifactId: number | null;
+        provenanceArtifactId: number | null;
+      } | undefined;
+    if (!current || current.currentVersionId === null || Number(current.versionArtifactId) !== artifactId ||
+        Number(current.provenanceArtifactId) !== artifactId) {
+      throw new DigitalTransformationProposalCompatibilityError();
+    }
+    throw new DigitalTransformationProposalCompatibilityError();
+  }
+
   function getVersion(id: number) {
     const row = database.prepare(`SELECT id, artifact_id AS artifactId, version_number AS versionNumber,
       content_json AS contentJson, markdown_content AS markdownContent, change_note AS changeNote,
@@ -30,7 +64,9 @@ export function createArtifactVersioningStore(database: Database.Database) {
     const artifact = database.prepare("SELECT id, current_version_id AS currentVersionId FROM sales_artifacts WHERE id=?")
       .get(artifactId) as { id: number; currentVersionId: number | null } | undefined;
     if (!artifact) throw new Error("Sales artifact not found.");
+    assertGenericVersioningAllowed(artifactId);
     const transaction = database.transaction(() => {
+      assertGenericVersioningAllowed(artifactId);
       const next = database.prepare("SELECT COALESCE(MAX(version_number),0)+1 AS value FROM artifact_versions WHERE artifact_id=?")
         .get(artifactId) as { value: number };
       const parentVersionId = input.parentVersionId === undefined ? artifact.currentVersionId : input.parentVersionId;
@@ -69,7 +105,7 @@ export function createArtifactVersioningStore(database: Database.Database) {
     });
   }
 
-  return { getVersion, save, rollback };
+  return { getVersion, save, rollback, assertGenericVersioningAllowed };
 }
 
 function parseObject(value: unknown): Record<string, unknown> {
