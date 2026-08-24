@@ -34,6 +34,7 @@
     "test:digital-transformation:initiative-promotion": "npm run test:digital-transformation:initiative-promotion --workspace backend",
     "test:digital-transformation:opportunity-inofit-adoption": "npm run test:digital-transformation:opportunity-inofit-adoption --workspace backend",
     "test:digital-transformation:proposal-adoption": "npm run test:digital-transformation:proposal-adoption --workspace backend",
+    "test:digital-transformation:lead-entry-inofit-adoption": "npm run test:digital-transformation:lead-entry-inofit-adoption --workspace backend",
     "apply:digital-transformation:corrective-authoritative": "npm run apply:digital-transformation:corrective-authoritative --workspace backend --",
     "validate:digital-transformation:corrective-legacy-copy": "npm run validate:digital-transformation:corrective-legacy-copy --workspace backend --",
     "audit:digital-transformation:post-application": "npm run audit:digital-transformation:post-application --workspace backend --",

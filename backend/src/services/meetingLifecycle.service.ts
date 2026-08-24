@@ -311,7 +311,8 @@ function getContext(leadId: number, companyId?: number | null) {
   const company = companyId ? db.prepare(`SELECT c.*, b.snapshot AS b3_snapshot, b.card AS b3_card FROM companies c
     LEFT JOIN b3_profiles b ON b.company_id=c.id WHERE c.id=?`).get(companyId) as any : null;
   const companyInofit = companyId ? db.prepare("SELECT * FROM inofit_offers WHERE scope_type='company' AND company_id=? ORDER BY id DESC LIMIT 1").get(companyId) : null;
-  const leadInofit = db.prepare("SELECT * FROM inofit_offers WHERE scope_type='lead_entry' AND lead_id=? ORDER BY id DESC LIMIT 1").get(leadId);
+  const leadInofit = companyId ? db.prepare(`SELECT * FROM inofit_offers
+    WHERE scope_type='lead_entry' AND lead_id=? AND company_id=? AND status='active'`).get(leadId, companyId) : null;
   const leadBrief = decisionBriefsRepo.latest("lead_decision", "lead", leadId, false);
   const companyBrief = companyId ? decisionBriefsRepo.latest("company_entry", "company", companyId, false) : null;
   const events = communicationEventsRepo.listForLead(leadId) as any[];

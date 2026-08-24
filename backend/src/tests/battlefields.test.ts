@@ -226,7 +226,7 @@ function fixtureDatabase() {
     CREATE TABLE b3_analysis (lead_id INTEGER PRIMARY KEY, snapshot TEXT DEFAULT '', card TEXT DEFAULT '');
     CREATE TABLE b3_profiles (id INTEGER PRIMARY KEY, company_id INTEGER, snapshot TEXT DEFAULT '', card TEXT DEFAULT '');
     CREATE TABLE inofit_offers (id INTEGER PRIMARY KEY, scope_type TEXT, lead_id INTEGER, company_id INTEGER,
-      offer TEXT DEFAULT '', updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+      offer TEXT DEFAULT '', status TEXT DEFAULT 'active', updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE communication_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT, lead_id INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
       company_id INTEGER REFERENCES companies(id) ON DELETE SET NULL, type TEXT NOT NULL, channel TEXT NOT NULL DEFAULT '',

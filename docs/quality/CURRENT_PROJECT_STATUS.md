@@ -2,6 +2,29 @@
 
 This file is the current operational documentation entry point for InoLead.
 
+## Governed Lead Entry InoFit Adoption Foundation — Phase 51G-D2
+
+Status: **PASS**.
+
+- Exactly one backend route, `POST /api/digital-transformation/opportunities/:opportunityId/leads/:leadId/entry-inofit/adopt`, adopts explicit human-reviewed Lead Entry InoFit content under one-click confirmation. It performs no AI generation.
+- Existing Company-and-Lead-scoped `inofit_offers` with `scope_type = 'lead_entry'` remains current authority and compatibility materialization; existing `inofit_offer_versions` remains immutable Version history. No schema or migration changed.
+- Adoption requires the exact Opportunity, Lead, Company, and `opportunity_leads` relation without requiring or mutating `leads.primary_company_id`; the exact current reviewed `direct_customer` Strategy; the exact current governed Opportunity InoFit Version; exactly one usable current governed Proposal for that source Version; and usable persisted P3 evidence for the Lead.
+- The complete Opportunity InoFit Map, selected Initiative, Strategy, Capability Library, Playbook, parent, pointer/CAS, materialization, and provenance chain is validated. The Proposal Artifact/Version, status, materialization, exact source Opportunity InoFit, included selected Initiative, and bounded human-reviewed thesis are also validated without inference or repair.
+- A missing exact Lead Entry parent is created transactionally. A legacy unversioned exact parent adopts Version 1 without fabricated history. Governed parents append N+1, preserve immutable history, and CAS-switch the exact pointer and materialization atomically.
+- A valid prior Lead Entry Version may originate from a different Opportunity for the same Lead and Company. Its historical provenance is validated against its own exact upstream chain; BattleField reads expose Lead Entry InoFit only when the current Version is sourced from that exact BattleField Opportunity.
+- Backend-owned bounded provenance records the exact Opportunity InoFit and Proposal source, thesis snapshot, current relational chain, and a deterministic SHA-256 P3 fingerprint. Evidence is bounded and derived only from persisted P3 and governed upstream records; explicit adopted content comes only from the request.
+- `battlefield_command_audit` is transaction-first. Exact replay remains valid after later authority changes, changed canonical input conflicts, stale CAS commits nothing, and injected failure proves full rollback.
+- The generic Lead Entry writer preserves any governed parent or governed/corrupt Version history. Existing Lead update, Account Automation, and `/leads/:id/build-inofit` paths remain compatible but do not overwrite governed materialization or claim that governed adoption occurred; explicit adoption is required.
+- BattleField Transformation context validates and returns only the exact current same-Opportunity Lead Entry Version. Planning DTOs remain unchanged. Corrupt exact-current lineage fails safely, and legitimate absence or a current Version sourced from another Opportunity returns no BattleField Lead Entry projection.
+- A bounded corrective pass removed Lead-only latest selection from every exact Company-scoped active Lead Entry reader found in BattleField lifecycle, Sales Artifact, Meeting Lifecycle, Meeting Prep, and primary-Company Lead projection. Missing exact Lead+Company authority now returns null rather than another Company's or a null-Company value. Lead Audit already used exact primary-Company authority and was preserved.
+- A disposable Company A/Company B fixture proves that a deliberately newer Company B Lead Entry cannot leak into Company A BattleField lifecycle or Transformation context. Added historical Opportunity/Map/Initiative/Strategy/Library/Playbook corruption fixtures and null-pointer/zero-CAS history prove zero repair.
+- Disposable focused tests pass 26/26. All required Digital Transformation, BattleField, Intake, Entity Context, Directory, Today, IA, workspace, review, and chat regressions pass. All mandatory project checks pass.
+- No authoritative SQLite database was opened or mutated. No frontend, schema, migration, provider/AI, Content Quality check, Communication Event, Action Request/attempt, BattleField, Opportunity Stage/status, export, send, or external mutation occurred.
+
+Still not implemented: AI Lead Entry drafting, automatic adoption, Outreach generation/provenance, Decision Presentation, Transformation UI, Lead Entry Content Quality execution, or Timeline integration.
+
+The next recommended bounded phase is a fresh architecture/source review for governed Outreach adoption/generation boundaries; it must remain downstream of explicit governed Proposal and Lead Entry authorities and must not introduce implicit AI or sending.
+
 ## Governed Transformation Proposal Artifact & Provenance Foundation — Phase 51G-D1
 
 Status: **PASS**.

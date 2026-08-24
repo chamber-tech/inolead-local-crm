@@ -289,12 +289,20 @@ automationRouter.post("/leads/:id/build-inofit", asyncRoute(async (req, res) => 
     }
   }
   const fit = await generateOpportunityAutomation({ research, b3, pdfText: source?.pdf_text || "" });
-  db.prepare("UPDATE leads SET priority_action = COALESCE(NULLIF(?, ''), priority_action), sync_status = 'dirty', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(fit.inofitOffer || "", id);
-  inofitOffersRepo.upsertLeadEntry(id, lead.primaryCompanyId || null, fit.inofitOffer || "", fit.confidence || "");
-  db.prepare(`INSERT INTO inofit_offers_legacy (lead_id, offer) VALUES (?, ?)
-    ON CONFLICT(lead_id) DO UPDATE SET offer=excluded.offer, updated_at=CURRENT_TIMESTAMP`).run(id, fit.inofitOffer || "");
+  const leadEntryWrite = inofitOffersRepo.upsertLeadEntry(id, lead.primaryCompanyId || null,
+    fit.inofitOffer || "", fit.confidence || "");
+  if (!leadEntryWrite.governedCurrentPreserved) {
+    db.prepare("UPDATE leads SET priority_action = COALESCE(NULLIF(?, ''), priority_action), sync_status = 'dirty', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+      .run(fit.inofitOffer || "", id);
+    db.prepare(`INSERT INTO inofit_offers_legacy (lead_id, offer) VALUES (?, ?)
+      ON CONFLICT(lead_id) DO UPDATE SET offer=excluded.offer, updated_at=CURRENT_TIMESTAMP`).run(id, fit.inofitOffer || "");
+  }
   refreshAutomationBriefsSafely(id, lead.primaryCompanyId || null);
-  res.json({ lead: getLead(id), fit });
+  res.json({ lead: getLead(id), fit, leadEntryInoFit: {
+    status: leadEntryWrite.governedCurrentPreserved ? "pending_confirmation" : "persisted",
+    governedCurrentPreserved: leadEntryWrite.governedCurrentPreserved,
+    explicitAdoptionRequired: leadEntryWrite.governedCurrentPreserved
+  } });
 }));
 
 function refreshAutomationBriefsSafely(leadId: number, companyId?: number | null) {

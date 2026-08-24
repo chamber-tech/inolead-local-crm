@@ -45,6 +45,15 @@ export function createDigitalTransformationStore(database:Database.Database){
     evidence:(claimId:number)=>all("SELECT * FROM transformation_claim_evidence WHERE claim_id=? ORDER BY id",claimId),
     currentOpportunityInofit:(opportunityId:number)=>one(`SELECT p.id parentId,p.opportunity_id parentOpportunityId,p.offer parentOffer,p.confidence parentConfidence,p.current_version_id currentVersionId,p.version_row_version parentVersionRowVersion,v.* FROM inofit_offers p LEFT JOIN inofit_offer_versions v ON v.id=p.current_version_id
       WHERE p.scope_type='opportunity' AND p.opportunity_id=?`,opportunityId)||null,
+    currentLeadEntryInofit:(leadId:number,companyId:number)=>one(`SELECT p.id parentId,p.scope_type parentScopeType,p.lead_id parentLeadId,
+      p.company_id parentCompanyId,p.opportunity_id parentOpportunityId,p.offer parentOffer,p.confidence parentConfidence,
+      p.status parentStatus,p.current_version_id currentVersionId,p.version_row_version parentVersionRowVersion,v.*
+      FROM inofit_offers p LEFT JOIN inofit_offer_versions v ON v.id=p.current_version_id
+      WHERE p.scope_type='lead_entry' AND p.lead_id=? AND p.company_id=?`,leadId,companyId)||null,
+    inofitVersion:(id:number)=>one("SELECT * FROM inofit_offer_versions WHERE id=?",id)||null,
+    inofitParent:(id:number)=>one(`SELECT id,scope_type scopeType,lead_id leadId,company_id companyId,opportunity_id opportunityId
+      FROM inofit_offers WHERE id=?`,id)||null,
+    inofitVersionCount:(parentId:number)=>Number(one("SELECT COUNT(*) value FROM inofit_offer_versions WHERE inofit_offer_id=?",parentId)!.value),
     exactProposal:(opportunityId:number,inofitVersionId:number|null)=>{
       if(!inofitVersionId)return null;
       const rows=all(`SELECT p.artifact_id artifactId,p.artifact_version_id versionId FROM artifact_version_transformation_provenance p

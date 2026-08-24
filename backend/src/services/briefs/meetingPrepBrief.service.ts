@@ -17,7 +17,8 @@ export function generateMeetingPrepBrief(meetingId: number, options: { force?: b
   const p3 = lead ? db.prepare("SELECT snapshot, card, confidence FROM p3_analysis WHERE lead_id=?").get(lead.id) as any : null;
   const b3 = lead?.company_id ? db.prepare("SELECT snapshot, card, confidence FROM b3_profiles WHERE company_id=?").get(lead.company_id) as any : null;
   const companyInofit = lead?.company_id ? db.prepare("SELECT offer, confidence FROM inofit_offers WHERE scope_type='company' AND company_id=? ORDER BY id DESC LIMIT 1").get(lead.company_id) as any : null;
-  const leadInofit = lead ? db.prepare("SELECT offer, confidence FROM inofit_offers WHERE scope_type='lead_entry' AND lead_id=? ORDER BY id DESC LIMIT 1").get(lead.id) as any : null;
+  const leadInofit = lead && meeting.company_id ? db.prepare(`SELECT offer, confidence FROM inofit_offers
+    WHERE scope_type='lead_entry' AND lead_id=? AND company_id=? AND status='active'`).get(lead.id, meeting.company_id) as any : null;
   const latestReply = communications.find((event) => event.type === "lead_reply");
   const latestOutreach = communications.find((event) => ["outreach_sent", "follow_up_sent", "outreach_draft"].includes(event.type));
   const objective = compact(meeting.objective || meeting.title, 240);

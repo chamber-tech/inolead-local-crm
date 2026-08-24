@@ -292,7 +292,8 @@ function contextFor(leadId?: number, companyId?: number, meetingId?: number, sou
   const sourceEvent = sourceEventId ? communicationEventsRepo.get(sourceEventId) : null;
   const latestSummary = meetingId ? db.prepare("SELECT * FROM meeting_summaries WHERE meeting_id=? ORDER BY created_at DESC LIMIT 1").get(meetingId) : null;
   const companyInofit = companyId ? db.prepare("SELECT * FROM inofit_offers WHERE scope_type='company' AND company_id=? ORDER BY id DESC LIMIT 1").get(companyId) : null;
-  const leadInofit = leadId ? db.prepare("SELECT * FROM inofit_offers WHERE scope_type='lead_entry' AND lead_id=? ORDER BY id DESC LIMIT 1").get(leadId) : null;
+  const leadInofit = leadId && companyId ? db.prepare(`SELECT * FROM inofit_offers
+    WHERE scope_type='lead_entry' AND lead_id=? AND company_id=? AND status='active'`).get(leadId, companyId) : null;
   const timeline = leadId ? communicationEventsRepo.listForLead(leadId).slice(0, 12) : [];
   const evidence = db.prepare("SELECT source_type, title AS source_label, excerpt, confidence FROM source_evidence WHERE lead_id=? OR company_id=? ORDER BY created_at DESC LIMIT 8").all(leadId || -1, companyId || -1);
   return { lead, company, meeting, sourceEvent, latestSummary, companyInofit, leadInofit, timeline, evidence };

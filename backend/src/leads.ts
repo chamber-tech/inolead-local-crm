@@ -28,11 +28,8 @@ const leadSelect = `
   LEFT JOIN companies c ON c.id = l.primary_company_id
   LEFT JOIN b3_profiles cb ON cb.company_id = l.primary_company_id
   LEFT JOIN b3_analysis b ON b.lead_id = l.id
-  LEFT JOIN inofit_offers o ON o.id = (
-    SELECT io.id FROM inofit_offers io
-    WHERE io.scope_type = 'lead_entry' AND io.lead_id = l.id
-    ORDER BY io.updated_at DESC, io.id DESC LIMIT 1
-  )
+  LEFT JOIN inofit_offers o ON o.scope_type = 'lead_entry' AND o.lead_id = l.id
+    AND o.company_id = l.primary_company_id AND o.status = 'active'
 `;
 
 export function listLeads(where = "", params: unknown[] = []) {
@@ -369,13 +366,16 @@ function upsertAnalysis(id: number, input: LeadInput) {
       sourceLeadId: id
     });
   }
-  inofitOffersRepo.upsertLeadEntry(id, account?.companyId || null, input.inofitOffer || "", input.confidence || "");
+  const leadEntryWrite = inofitOffersRepo.upsertLeadEntry(id, account?.companyId || null,
+    input.inofitOffer || "", input.confidence || "");
   if (account?.companyId && input.companyInofitOffer && !inofitOffersRepo.getCompany(account.companyId)) {
     inofitOffersRepo.upsertCompany(account.companyId, input.companyInofitOffer, input.confidence || "");
   }
-  db.prepare(`INSERT INTO inofit_offers_legacy (lead_id, offer) VALUES (?, ?)
-    ON CONFLICT(lead_id) DO UPDATE SET offer=excluded.offer, updated_at=CURRENT_TIMESTAMP`)
-    .run(id, input.inofitOffer || "");
+  if (!leadEntryWrite.governedCurrentPreserved) {
+    db.prepare(`INSERT INTO inofit_offers_legacy (lead_id, offer) VALUES (?, ?)
+      ON CONFLICT(lead_id) DO UPDATE SET offer=excluded.offer, updated_at=CURRENT_TIMESTAMP`)
+      .run(id, input.inofitOffer || "");
+  }
 }
 
 export function recordError(action: string, error: unknown) {

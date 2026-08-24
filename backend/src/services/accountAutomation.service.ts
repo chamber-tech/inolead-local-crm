@@ -122,8 +122,11 @@ export async function runAccountAutomationFromPdf(pdfText: string) {
     }
 
     const fit = await generateOpportunityAutomation({ scope: "lead_entry", research, b3, companyInofit });
-    inofitOffersRepo.upsertLeadEntry(leadId, companyId, fit.inofitOffer || "", fit.confidence || "");
-    stages.push(stage("lead_entry_inofit", "generated", companyId ? "Generated lead entry strategy using P3 and company context." : "Generated limited lead entry strategy without company B3."));
+    const leadEntryWrite = inofitOffersRepo.upsertLeadEntry(leadId, companyId, fit.inofitOffer || "", fit.confidence || "");
+    stages.push(stage("lead_entry_inofit", leadEntryWrite.governedCurrentPreserved ? "pending_confirmation" : "generated",
+      leadEntryWrite.governedCurrentPreserved
+        ? "Governed Lead Entry InoFit was preserved. Explicit reviewed adoption is required."
+        : companyId ? "Generated lead entry strategy using P3 and company context." : "Generated limited lead entry strategy without company B3."));
 
     const selected = (fit.opportunities || []).find((item: any) => item.id === fit.recommendedId) || fit.opportunities?.[0];
     if (companyId && selected && Number(selected.score || 0) >= 70) {
@@ -160,7 +163,8 @@ export async function runAccountAutomationFromPdf(pdfText: string) {
       outreachInternalNote: outreach.outreachInternalNote || ""
     }) as any;
 
-    saveEvidence({ pdfText, research, initialMatch, b3, fit, outreach, leadId, companyId, opportunityId });
+    saveEvidence({ pdfText, research, initialMatch, b3, fit, outreach, leadId, companyId, opportunityId,
+      leadEntryGovernedPreserved: leadEntryWrite.governedCurrentPreserved });
     stages.push(stage("source_evidence", "generated", "Stored source and generated evidence separately from user-facing messaging."));
     try {
       const leadBriefs = refreshLeadBriefSet(leadId);
@@ -202,7 +206,9 @@ function saveEvidence(input: any) {
   sourceEvidenceRepo.create({ scopeType: input.companyId ? "company" : "lead", ...common, sourceType: "company_match", title: "Company matching evidence", excerpt: input.initialMatch.explanation, confidence: input.initialMatch.confidence, metadata: input.initialMatch });
   sourceEvidenceRepo.create({ scopeType: "lead", ...common, sourceType: "p3_evidence", title: "P3 evidence summary", excerpt: JSON.stringify(input.research.externalEvidenceSummary || []), confidence: input.research.confidence || "" });
   if (input.companyId) sourceEvidenceRepo.create({ scopeType: "company", ...common, sourceType: "b3_evidence", title: "Company B3 evidence", excerpt: input.b3.b3Snapshot || "", confidence: input.b3.confidence || "" });
-  sourceEvidenceRepo.create({ scopeType: "lead", ...common, sourceType: "inofit_evidence", title: "Lead Entry InoFit evidence", excerpt: input.fit.inofitOffer || "", confidence: input.fit.confidence || "" });
+  if (!input.leadEntryGovernedPreserved) {
+    sourceEvidenceRepo.create({ scopeType: "lead", ...common, sourceType: "inofit_evidence", title: "Lead Entry InoFit evidence", excerpt: input.fit.inofitOffer || "", confidence: input.fit.confidence || "" });
+  }
   sourceEvidenceRepo.create({ scopeType: "lead", ...common, sourceType: "outreach_evidence", title: "Outreach generation context", excerpt: input.outreach.outreachInternalNote || "", confidence: input.research.confidence || "" });
 }
 

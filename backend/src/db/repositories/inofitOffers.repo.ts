@@ -3,6 +3,7 @@ import { db } from "../../db";
 
 export type InofitScope = "company" | "lead_entry" | "opportunity";
 export type OpportunityInoFitUpsertResult = { id: number; governedCurrentPreserved: boolean };
+export type LeadEntryInoFitUpsertResult = { id: number; governedCurrentPreserved: boolean };
 
 export function createInofitOffersRepo(database: Database.Database) {
   return {
@@ -13,11 +14,26 @@ export function createInofitOffersRepo(database: Database.Database) {
       return database.prepare(`SELECT * FROM inofit_offers WHERE scope_type='lead_entry' AND lead_id=?
         AND company_id IS ? AND status='active' ORDER BY id DESC LIMIT 1`).get(leadId, companyId || null) as any;
     },
-    upsertLeadEntry(leadId: number, companyId: number | null, offer: string, confidence = "") {
-      const existing = database.prepare(`SELECT id FROM inofit_offers
-        WHERE scope_type='lead_entry' AND lead_id=? AND company_id IS ? ORDER BY id DESC LIMIT 1`).get(leadId, companyId) as { id: number } | undefined;
-      if (existing) database.prepare("UPDATE inofit_offers SET offer=?, confidence=?, updated_at=CURRENT_TIMESTAMP WHERE id=?").run(offer, confidence, existing.id);
-      else database.prepare(`INSERT INTO inofit_offers (scope_type, lead_id, company_id, offer, confidence) VALUES ('lead_entry', ?, ?, ?, ?)`).run(leadId, companyId, offer, confidence);
+    upsertLeadEntry(leadId: number, companyId: number | null, offer: string, confidence = ""): LeadEntryInoFitUpsertResult {
+      const existing = database.prepare(`SELECT p.id,p.current_version_id currentVersionId,
+        EXISTS(SELECT 1 FROM inofit_offer_versions v WHERE v.inofit_offer_id=p.id) governedHistory
+        FROM inofit_offers p WHERE p.scope_type='lead_entry' AND p.lead_id=? AND p.company_id IS ?
+        ORDER BY p.id DESC LIMIT 1`).get(leadId, companyId) as {
+          id: number; currentVersionId: number | null; governedHistory: number;
+        } | undefined;
+      if (existing && (existing.currentVersionId !== null || Boolean(existing.governedHistory))) {
+        return { id: existing.id, governedCurrentPreserved: true };
+      }
+      if (existing) {
+        const changed = database.prepare(`UPDATE inofit_offers SET offer=?,confidence=?,updated_at=CURRENT_TIMESTAMP
+          WHERE id=? AND current_version_id IS NULL AND NOT EXISTS(
+            SELECT 1 FROM inofit_offer_versions v WHERE v.inofit_offer_id=inofit_offers.id)`)
+          .run(offer, confidence, existing.id).changes;
+        return { id: existing.id, governedCurrentPreserved: changed !== 1 };
+      }
+      const result = database.prepare(`INSERT INTO inofit_offers (scope_type,lead_id,company_id,offer,confidence)
+        VALUES ('lead_entry',?,?,?,?)`).run(leadId, companyId, offer, confidence);
+      return { id: Number(result.lastInsertRowid), governedCurrentPreserved: false };
     },
     upsertCompany(companyId: number, offer: string, confidence = "") {
       database.prepare(`INSERT INTO inofit_offers (scope_type, company_id, offer, confidence)

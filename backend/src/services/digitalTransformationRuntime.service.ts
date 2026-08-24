@@ -66,7 +66,38 @@ export function createDigitalTransformationRuntimeService(database:Database.Data
     if(proposal?.ambiguous)contract("Current Transformation Proposal authority is ambiguous.");
     return{opportunityId,companyId,strategy:strategy(opportunityId),industry:classification(companyId),map,selectedInitiative,opportunityInoFitVersion,proposalVersion:proposal?{artifactId:Number(proposal.artifactId),versionId:Number(proposal.versionId)}:null};
   }
-  function battlefieldContext(id:number):BattleFieldTransformationContext{const battlefield=store.battlefield(id);if(!battlefield)missing("BATTLEFIELD_NOT_FOUND","BattleField was not found.");if(!battlefield!.identityValid)contract("BattleField identity is invalid.");return{battlefieldId:id,leadId:Number(battlefield!.leadId),...planning(Number(battlefield!.opportunityId))};}
+  function leadEntryForBattlefield(leadId:number,companyId:number,opportunityId:number){
+    const current=store.currentLeadEntryInofit(leadId,companyId);if(!current)return null;
+    if(current.parentScopeType!=="lead_entry"||Number(current.parentLeadId)!==leadId||Number(current.parentCompanyId)!==companyId||
+      current.parentOpportunityId!==null||current.parentStatus!=="active")contract("Current Lead Entry InoFit parent scope is invalid.");
+    if(current.currentVersionId===null){if(Number(current.parentVersionRowVersion)!==0||store.inofitVersionCount(Number(current.parentId))!==0)contract("Current Lead Entry InoFit pointer state is invalid.");return null;}
+    if(Number(current.parentVersionRowVersion)<1||Number(current.id)!==Number(current.currentVersionId)||
+      Number(current.inofit_offer_id)!==Number(current.parentId)||current.opportunity_id===null||
+      current.source_opportunity_inofit_version_id===null||current.map_version_id===null||current.initiative_id===null||
+      current.strategy_version_id===null||current.capability_library_version_id===null||current.playbook_version_id===null||
+      current.parentOffer!==current.offer||current.parentConfidence!==current.confidence)contract("Current Lead Entry InoFit scope is invalid.");
+    const source=store.inofitVersion(Number(current.source_opportunity_inofit_version_id));
+    const sourceParent=source?store.inofitParent(Number(source.inofit_offer_id)):null;
+    const map=store.mapVersion(companyId,Number(current.map_version_id));
+    const initiative=store.initiative(Number(current.initiative_id));
+    const strategyVersion=store.strategyVersion(Number(current.strategy_version_id));
+    const playbook=store.playbook(Number(current.playbook_version_id));
+    if(!source||!sourceParent||sourceParent.scopeType!=="opportunity"||Number(sourceParent.companyId)!==companyId||
+      Number(sourceParent.opportunityId)!==Number(current.opportunity_id)||Number(source.opportunity_id)!==Number(current.opportunity_id)||
+      Number(source.map_version_id)!==Number(current.map_version_id)||Number(source.initiative_id)!==Number(current.initiative_id)||
+      Number(source.strategy_version_id)!==Number(current.strategy_version_id)||
+      Number(source.capability_library_version_id)!==Number(current.capability_library_version_id)||
+      Number(source.playbook_version_id)!==Number(current.playbook_version_id)||source.source_opportunity_inofit_version_id!==null||
+      !map||!["reviewed","superseded"].includes(String(map.lifecycle))||!initiative||
+      Number(initiative.map_version_id)!==Number(map.id)||initiative.status!=="candidate"||!strategyVersion||
+      Number(strategyVersion.opportunityId)!==Number(current.opportunity_id)||
+      Number(map.capability_library_version_id)!==Number(current.capability_library_version_id)||
+      Number(map.playbook_version_id)!==Number(current.playbook_version_id)||!playbook||
+      Number(playbook.capability_library_version_id)!==Number(current.capability_library_version_id))contract("Current Lead Entry InoFit provenance is invalid.");
+    if(Number(current.opportunity_id)!==opportunityId)return null;
+    return{id:Number(current.id),versionNumber:Number(current.version_number)};
+  }
+  function battlefieldContext(id:number):BattleFieldTransformationContext{const battlefield=store.battlefield(id);if(!battlefield)missing("BATTLEFIELD_NOT_FOUND","BattleField was not found.");if(!battlefield!.identityValid)contract("BattleField identity is invalid.");const opportunityId=Number(battlefield!.opportunityId),leadId=Number(battlefield!.leadId),context=planning(opportunityId);return{battlefieldId:id,leadId,...context,leadEntryInoFitVersion:leadEntryForBattlefield(leadId,context.companyId,opportunityId)};}
   return{
     activeCapabilityLibrary:()=>({active:(row=>row?library(row):null)(store.activeCapabilityVersion())}),
     capabilityLibraryVersions:(input:{page?:unknown;pageSize?:unknown}={})=>{const p=page(input.page),s=pageSize(input.pageSize),result=store.capabilityVersions(p,s);return paged(p,s,result.total,result.rows.map(library));},

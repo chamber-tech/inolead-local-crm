@@ -136,8 +136,8 @@ export function createBattlefieldsStore(database: Database.Database) {
         LEFT JOIN p3_analysis p ON p.lead_id=l.id
         LEFT JOIN b3_profiles cb ON cb.company_id=b.company_id
         LEFT JOIN b3_analysis legacy ON legacy.lead_id=l.id
-        LEFT JOIN inofit_offers lead_fit ON lead_fit.id=(SELECT id FROM inofit_offers
-          WHERE scope_type='lead_entry' AND lead_id=l.id ORDER BY updated_at DESC, id DESC LIMIT 1)
+        LEFT JOIN inofit_offers lead_fit ON lead_fit.scope_type='lead_entry'
+          AND lead_fit.lead_id=l.id AND lead_fit.company_id=b.company_id AND lead_fit.status='active'
         LEFT JOIN inofit_offers company_fit ON company_fit.id=(SELECT id FROM inofit_offers
           WHERE scope_type='company' AND company_id=b.company_id ORDER BY updated_at DESC, id DESC LIMIT 1)
         WHERE b.id=?`).get(id);

@@ -29,6 +29,7 @@ This file is the navigation index for historical phase reports.
 
 | Phase | File | Title |
 | --- | --- | --- |
+| 51G-D2 | `51gd2_governed_lead_entry_inofit_adoption_foundation_report.md` | Governed Lead Entry InoFit Adoption Foundation |
 | 51G-D1 | `51gd1_transformation_proposal_artifact_provenance_foundation_report.md` | Governed Transformation Proposal Artifact & Provenance Foundation |
 | 51G-C4 | `51gc4_opportunity_inofit_adoption_version_materialization_report.md` | Opportunity InoFit Adoption & Version Materialization |
 | 51G-C3 | `51gc3_explicit_initiative_promotion_governed_adoption_foundation_report.md` | Explicit Initiative Promotion & Governed Adoption Foundation |
